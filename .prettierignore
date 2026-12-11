@@ -1,0 +1,11 @@
+# Docs written by people, not tools
+*.md
+
+# Generated or vendored
+pnpm-lock.yaml
+.next/
+next-env.d.ts
+types/database.ts
+playwright-report/
+test-results/
+supabase/.temp/

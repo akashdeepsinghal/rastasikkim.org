@@ -1,0 +1,40 @@
+import type { Metadata, Viewport } from "next";
+import { Fraunces, Inter } from "next/font/google";
+import "./globals.css";
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://rastasikkim.org";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "RASTA: Sikkim is a place to build",
+    template: "%s | RASTA",
+  },
+  description:
+    "Sikkim's home for founders: grow your business in Gangtok, build your startup in Rey, or host the people who do.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#faf7f1",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en-IN" className={`${fraunces.variable} ${inter.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-paper text-ink">{children}</body>
+    </html>
+  );
+}

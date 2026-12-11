@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+/*
+ * RASTA design tokens (CLAUDE.md, "Design tokens"; plan section J).
+ * Colours are exposed as Tailwind utilities: bg-paper, text-ink, border-line, ...
+ * Spacing: Tailwind's 4px base is kept so library components stay intact,
+ * but layouts use even steps only (2, 4, 6, 8, 12, 16, 24, 32 = 8px multiples).
+ */
+@theme {
+  --color-paper: #faf7f1;
+  --color-cream: #f1ece2;
+  --color-line: #e3dbcd;
+  --color-ink: #1f1a17;
+  --color-ink-soft: #5b524c;
+  --color-wine: #5a1e1c;
+  --color-teal: #2f6f73;
+  --color-saffron: #d99a2b;
+
+  /* Layout widths: max-w-content, max-w-text, max-w-form */
+  --container-content: 75rem; /* 1200px */
+  --container-text: 42.5rem; /* 680px */
+  --container-form: 40rem; /* 640px */
+
+  --radius-button: 0.5rem; /* 8px */
+}
+
+/*
+ * Type scale. Desktop 56 / 40 / 28 / 20 / 17 / 14, mobile 40 / 30 / 24 / 18 / 16 / 13.
+ * Use text-h1 ... text-small; text-app is the 15px admin size.
+ */
+:root {
+  --step-h1: 2.5rem;
+  --step-h2: 1.875rem;
+  --step-h3: 1.5rem;
+  --step-h4: 1.125rem;
+  --step-body: 1rem;
+  --step-small: 0.8125rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --step-h1: 3.5rem;
+    --step-h2: 2.5rem;
+    --step-h3: 1.75rem;
+    --step-h4: 1.25rem;
+    --step-body: 1.0625rem;
+    --step-small: 0.875rem;
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --text-h1: var(--step-h1);
+  --text-h1--line-height: 1.08;
+  --text-h1--letter-spacing: -0.015em;
+  --text-h2: var(--step-h2);
+  --text-h2--line-height: 1.12;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: var(--step-h3);
+  --text-h3--line-height: 1.2;
+  --text-h4: var(--step-h4);
+  --text-h4--line-height: 1.3;
+  --text-body: var(--step-body);
+  --text-body--line-height: 1.6;
+  --text-small: var(--step-small);
+  --text-small--line-height: 1.5;
+  --text-app: 0.9375rem;
+  --text-app--line-height: 1.5;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    font-family: var(--font-sans);
+    font-size: var(--step-body);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+  }
+}
+
+/* Motion: nothing moves for readers who ask for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
