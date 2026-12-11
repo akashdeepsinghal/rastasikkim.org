@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { Container } from "@/components/site/container";
+import { Fact, Tbc } from "@/components/site/fact";
+import { factUrl, tbc, facts } from "@/content/facts";
 import { footerColumns, isExternal, type FooterLink } from "@/content/site";
 
 const linkClass =
@@ -8,15 +10,17 @@ const linkClass =
 
 function FooterItem({ link }: { link: FooterLink }) {
   if (isExternal(link)) {
-    // Unconfirmed URLs render as text, never as a guessed link.
-    if (!link.href)
+    const href = factUrl(link.urlFact);
+    // Unconfirmed URLs render a TBC marker, never a guessed link.
+    if (!href) {
       return (
-        <span className="inline-flex min-h-11 items-center text-small text-ink-soft">
-          {link.label}
+        <span className="inline-flex min-h-11 items-center gap-1 text-small text-ink-soft">
+          {link.label} <Tbc>{tbc(facts[link.urlFact].label)}</Tbc>
         </span>
       );
+    }
     return (
-      <a href={link.href} className={linkClass} rel="noopener" target="_blank">
+      <a href={href} className={linkClass} rel="noopener" target="_blank">
         {link.label}
         <span aria-hidden className="ml-1">
           ↗
@@ -55,7 +59,10 @@ export function Footer() {
         <div className="mt-12 border-t border-line pt-8">
           <p className="font-serif text-h4 font-semibold text-wine">RASTA</p>
           <p className="mt-2 max-w-text text-small text-ink-soft">
-            RASTA is run by Sarvahitey with the District Administration, Gangtok.
+            RASTA is run by <Fact k="runBy" />.
+          </p>
+          <p className="mt-2 text-small text-ink-soft">
+            <Fact k="socialLinks" />
           </p>
         </div>
       </Container>

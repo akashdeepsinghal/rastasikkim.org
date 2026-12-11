@@ -1,10 +1,13 @@
 // Site-wide navigation and footer structure (plan section D, with the footer
 // changes agreed for Phase 1: no Startups, Jobs, newsletter or partner marks).
+// Client components import this file, so it must not import content/facts at runtime.
+
+import type { TextFactKey } from "@/content/facts";
 
 export type InternalLink = { label: string; href: string };
 
-/** An external link whose URL is not confirmed yet renders as plain text. */
-export type ExternalLink = { label: string; href: string | null; external: true };
+/** An external link whose URL is a fact; it renders as a TBC marker until confirmed. */
+export type ExternalLink = { label: string; urlFact: TextFactKey; external: true };
 
 export type FooterLink = InternalLink | ExternalLink;
 
@@ -55,8 +58,8 @@ export const footerColumns: readonly { heading: string; links: readonly FooterLi
     heading: "Organisation",
     links: [
       { label: "About RASTA", href: "/about" },
-      { label: "Nomad Sikkim", href: null, external: true },
-      { label: "Sarvahitey", href: null, external: true },
+      { label: "Nomad Sikkim", urlFact: "nomadSikkimUrl", external: true },
+      { label: "Sarvahitey", urlFact: "sarvahiteyUrl", external: true },
       { label: "Contact", href: "/contact" },
     ],
   },
