@@ -149,7 +149,7 @@ export const homestays = {
   },
   commitment: {
     heading: "What your family commits to",
-    paragraphs: [c`${fact("hostCommitment")}`],
+    paragraphs: [c`${fact("hostCommitment")}.`],
   },
   yakten: {
     heading: "What Yakten's families found",
@@ -255,7 +255,7 @@ export const about = {
         value:
           "Local founders in Gangtok district, founders from across India and the world, and homestay owners in Rey.",
       },
-      { label: "How to apply", value: "Choose your path at rastasikkim.org/apply." },
+      { label: "How to apply", value: "Choose your path at www.rastasikkim.org/apply." },
       { label: "Contact", value: c`${fact("contactEmail")}` },
     ] satisfies { label: string; value: Copy }[],
   },

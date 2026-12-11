@@ -88,9 +88,9 @@ export const build = {
     { name: "Homestays", status: "facilityHomestays", photo: "a homestay in Rey" },
     { name: "Coworking space", status: "facilityCoworking", photo: "the Rey coworking space" },
     {
-      name: "Music library and community spaces",
-      status: "facilityCommunitySpaces",
-      photo: "a community space in Rey",
+      name: "Music library",
+      status: "facilityMusicLibrary",
+      photo: "the site of the Rey music library",
     },
   ] satisfies Facility[],
   primary: applyPaths.residency,
@@ -137,10 +137,12 @@ export const story = {
   ] satisfies Stop[],
   /** Shown only once confirmed; no Yakten numbers until the team signs off one set. */
   figures: [
-    { fact: "yaktenFamilies", label: "homestay families" },
+    { fact: "yaktenTravellers", label: "travellers hosted" },
     { fact: "yaktenNationalities", label: "nationalities hosted" },
     { fact: "yaktenNights", label: "guest nights" },
   ] satisfies { fact: TextFactKey; label: string }[],
+  /** Where and when the figures come from, shown under them. */
+  figuresSource: "Nomad Sikkim records, July 2025 to November 2026.",
   primary: { label: "Our story", href: "/about" } satisfies Cta,
 };
 

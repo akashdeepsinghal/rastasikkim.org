@@ -1,14 +1,11 @@
 /**
  * The public origin for canonical URLs, the sitemap, OG images and JSON-LD.
- * Set NEXT_PUBLIC_SITE_URL per environment; on Vercel it falls back to the
- * project's production domain.
+ * Production is https://www.rastasikkim.org (the bare domain should redirect to it).
+ * Override with NEXT_PUBLIC_SITE_URL for local builds.
  */
-const vercelProduction = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+export const SITE_ORIGIN = "https://www.rastasikkim.org";
 
-export const siteUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (vercelProduction ? `https://${vercelProduction}` : "https://rastasikkim.org")
-).replace(/\/$/, "");
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? SITE_ORIGIN).replace(/\/$/, "");
 
 export function absoluteUrl(path: string): string {
   return `${siteUrl}${path === "/" ? "/" : path}`;

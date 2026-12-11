@@ -65,25 +65,26 @@ describe("content/facts", () => {
     expect(factCount("stages", "digits")).toBe("6");
   });
 
-  it("marks the count of an unconfirmed list as TBC", () => {
-    expect(isTbc(factCount("meetups"))).toBe(true);
+  it("lists the confirmed meetups", () => {
+    expect(factCount("meetups")).toBe("three");
+    expect(factItems("meetups")).toContain("Entrepreneurs Coffee Meetup at Sikkim Coffee");
   });
 
   it("only returns links for confirmed http(s) URLs", () => {
-    expect(factUrl("nomadSikkimUrl")).toBeNull();
+    expect(factUrl("nomadSikkimUrl")).toBe("https://www.nomadsikkim.org/");
+    expect(factUrl("sarvahiteyUrl")).toBeNull();
     expect(factUrl("runBy")).toBeNull();
   });
 
-  it("keeps the facts the plan marks as open unconfirmed", () => {
-    // Plan section M: these need a team decision before they can ship.
+  it("keeps facts without an agreed source unconfirmed", () => {
+    // Sources disagree (Yakten families and rooms) or none states them yet.
     const open: TextFactKey[] = [
-      "localFounderCount",
-      "reyAdminName",
       "yaktenFamilies",
       "yaktenRooms",
       "cohortDates",
-      "residencyStay",
+      "eligibility",
       "contactEmail",
+      "localCommitment",
     ];
     for (const key of open) expect(isTbc(factText(key)), key).toBe(true);
   });

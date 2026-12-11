@@ -35,14 +35,17 @@ function ConfirmedFigures() {
     .filter((f) => !isTbc(f.value));
   if (figures.length === 0) return null;
   return (
-    <dl className="mt-10 grid gap-6 sm:grid-cols-3">
-      {figures.map((f) => (
-        <div key={f.fact}>
-          <dt className="text-small text-ink-soft">{f.label}</dt>
-          <dd className="font-serif text-h2">{f.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="mt-10">
+      <dl className="grid gap-8 md:grid-cols-3">
+        {figures.map((f) => (
+          <div key={f.fact}>
+            <dt className="text-small text-ink-soft">{f.label}</dt>
+            <dd className="font-serif text-h2">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 text-small text-ink-soft">{story.figuresSource}</p>
+    </div>
   );
 }
 

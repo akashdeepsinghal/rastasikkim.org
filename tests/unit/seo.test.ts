@@ -103,3 +103,13 @@ describe("sitemap.xml", () => {
     expect(urls).not.toContain("/apply/status");
   });
 });
+
+describe("canonical origin", () => {
+  it("defaults to https://www.rastasikkim.org", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", undefined as unknown as string);
+    vi.resetModules();
+    const site = await import("@/lib/seo/site");
+    expect(site.siteUrl).toBe("https://www.rastasikkim.org");
+    expect(site.absoluteUrl("/rey")).toBe("https://www.rastasikkim.org/rey");
+  });
+});
