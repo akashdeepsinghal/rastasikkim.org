@@ -5,6 +5,7 @@
  * Colours are exposed as Tailwind utilities: bg-paper, text-ink, border-line, ...
  * Spacing: Tailwind's 4px base is kept so library components stay intact,
  * but layouts use even steps only (2, 4, 6, 8, 12, 16, 24, 32 = 8px multiples).
+ * Light theme only: the palette is designed for paper, not for a dark mode.
  */
 @theme {
   --color-paper: #faf7f1;
@@ -22,6 +23,22 @@
   --container-form: 40rem; /* 640px */
 
   --radius-button: 0.5rem; /* 8px */
+
+  /* Motion: fades and 150ms hovers only. */
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-fade-out: fade-out 150ms ease-in;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
 }
 
 /*
@@ -35,6 +52,27 @@
   --step-h4: 1.125rem;
   --step-body: 1rem;
   --step-small: 0.8125rem;
+
+  /* shadcn/ui semantic colours, mapped onto the RASTA palette. */
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --card: var(--color-paper);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-paper);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-wine);
+  --primary-foreground: var(--color-paper);
+  --secondary: var(--color-cream);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-cream);
+  --muted-foreground: var(--color-ink-soft);
+  --accent: var(--color-cream);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-wine);
+  --border: var(--color-line);
+  --input: var(--color-ink-soft);
+  --ring: var(--color-teal);
+  --radius: 0.5rem;
 }
 
 @media (min-width: 48rem) {
@@ -51,6 +89,7 @@
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-heading: var(--font-fraunces), ui-serif, Georgia, serif;
 
   --text-h1: var(--step-h1);
   --text-h1--line-height: 1.08;
@@ -68,9 +107,79 @@
   --text-small--line-height: 1.5;
   --text-app: 0.9375rem;
   --text-app--line-height: 1.5;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+}
+
+/*
+ * State variants used by shadcn/ui components. They match Radix's data-state
+ * attributes. Copied from shadcn's tailwind.css so the package is not a
+ * runtime dependency.
+ */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
 }
 
 @layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+
   html {
     background-color: var(--color-paper);
     color: var(--color-ink);
@@ -79,6 +188,7 @@
 
   body {
     background-color: var(--color-paper);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: var(--step-body);
     line-height: 1.6;
@@ -96,6 +206,11 @@
   :focus-visible {
     outline: 2px solid var(--color-teal);
     outline-offset: 2px;
+  }
+
+  /* On the wine band, a paper focus ring keeps 3:1 contrast. */
+  [data-surface="dark"] :focus-visible {
+    outline-color: var(--color-paper);
   }
 
   ::selection {
