@@ -24,6 +24,7 @@ export const publicRoutes: readonly PublicRoute[] = [
   { path: "/apply/residency", applyBand: false, indexable: true },
   { path: "/apply/host", applyBand: false, indexable: true },
   { path: "/apply/status", applyBand: false, indexable: false },
+  { path: "/sign-in", applyBand: false, indexable: false },
   { path: "/privacy", applyBand: false, indexable: true },
   { path: "/terms", applyBand: false, indexable: true },
   { path: "/accessibility", applyBand: false, indexable: true },

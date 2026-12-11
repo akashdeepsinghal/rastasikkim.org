@@ -6,7 +6,7 @@ The public site and application platform for RASTA, Sikkim's startup ecosystem. 
 
 - Node 24 (`nvm use`), pnpm 10
 - `pnpm install`
-- `cp .env.example .env.local`
+- `pnpm db:start`, then `pnpm db:env` to write the local Supabase URL and keys into `.env.local`
 - `pnpm dev` and open http://localhost:3000
 
 ## Database (Supabase)
@@ -29,6 +29,15 @@ update public.profiles set roles = array['admin']::public.app_role[] where email
 ```
 
 The local seed creates `admin@rasta.test` (an admin) and one open test cohort. It never runs against a hosted project.
+
+## Sign-in
+
+People sign in with an email link or Google (`/sign-in`). Local sign-in emails land in the mail catcher at http://127.0.0.1:54324.
+
+- Links use a token hash (`supabase/templates/magic-link.html`, verified at `/auth/confirm`), so they work when opened on another device or inside an email app. Copy this template into the hosted project's Magic Link and Confirm signup templates.
+- Google is off locally. To try it, set `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in `supabase/.env`, set `enabled` to `true` under `auth.external.google` in `supabase/config.jsonc`, and restart the stack. In production, configure it in the Supabase dashboard.
+- Add every site origin (production, Vercel previews) to the hosted project's redirect allow-list.
+- Server code checks the user with `lib/auth/session.ts` (`getUser`, `requireUser`, `isAdmin`, `requireAdmin`). Never check roles in the browser.
 
 ## Checks
 
