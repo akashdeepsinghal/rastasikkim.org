@@ -320,7 +320,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      save_application_step: {
+        Args: { p_application_id: string; p_step: string; p_values: Json };
+        Returns: Json;
+      };
     };
     Enums: {
       app_role: "admin" | "staff";

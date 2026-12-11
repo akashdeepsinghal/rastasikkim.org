@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
+import { MyApplications } from "@/components/forms/my-applications";
 import { Container } from "@/components/site/container";
 import { PageHeader } from "@/components/site/section";
 import { applyChoices, applyPage as page } from "@/content/apply";
@@ -12,7 +14,10 @@ export default function ApplyPage() {
   return (
     <>
       <PageHeader title={page.heading} intro={page.intro} />
-      <Container className="py-12 md:py-16">
+      <Container className="space-y-12 py-12 md:py-16">
+        <Suspense fallback={null}>
+          <MyApplications heading="Continue where you left off" />
+        </Suspense>
         <ul className="grid gap-4 md:grid-cols-3">
           {applyChoices.map((choice) => (
             <li key={choice.door}>

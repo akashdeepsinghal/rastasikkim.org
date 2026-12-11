@@ -1,7 +1,9 @@
+import { Suspense } from "react";
+
+import { ApplicationLoader } from "@/components/forms/application-loader";
 import { Container } from "@/components/site/container";
-import { MaybeTbc } from "@/components/site/fact";
 import { PageHeader } from "@/components/site/section";
-import { applyForms, formComingNote } from "@/content/apply";
+import { applyForms } from "@/content/apply";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 const page = applyForms.residency;
@@ -12,11 +14,15 @@ export default function ApplyResidencyPage() {
   return (
     <>
       <PageHeader title={page.heading} intro={page.intro} />
-      <Container className="py-12">
-        <p className="max-w-form">
-          <MaybeTbc value={formComingNote} />
-        </p>
-      </Container>
+      <Suspense
+        fallback={
+          <Container className="py-12">
+            <p className="text-ink-soft">Loading your application…</p>
+          </Container>
+        }
+      >
+        <ApplicationLoader type="residency" />
+      </Suspense>
     </>
   );
 }

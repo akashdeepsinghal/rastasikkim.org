@@ -1,0 +1,309 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { FormProvider, useForm, useWatch, type Resolver } from "react-hook-form";
+
+import { submitApplication } from "@/app/(site)/apply/actions";
+import { FormField } from "@/components/forms/fields";
+import { Review } from "@/components/forms/review";
+import { SaveStatus } from "@/components/forms/save-status";
+import { useAutosave } from "@/components/forms/use-autosave";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import {
+  formDefaults,
+  isVisible,
+  strictFormSchema,
+  type Answers,
+  type ApplicationType,
+  type Option,
+  type StepValues,
+} from "@/lib/forms/engine";
+import { INDIA } from "@/lib/forms/options";
+import { formContext, getForm } from "@/lib/forms/registry";
+import { cn } from "@/lib/utils";
+
+export type ApplicationFormProps = {
+  type: ApplicationType;
+  applicationId: string;
+  initialAnswers: Answers;
+  status: "draft" | "submitted";
+  submittedAt: string | null;
+  email: string | null;
+  cohorts: Option[];
+  /** Shown to founders outside India once the permit guidance is confirmed; null until then. */
+  internationalNote: string | null;
+  /** Rendered on every step, for example "Request a call instead" on the local form. */
+  aside?: React.ReactNode;
+};
+
+const REVIEW = "review";
+
+// A fixed time zone so the server and the browser print the same date.
+const sentDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
+
+export function ApplicationForm({
+  type,
+  applicationId,
+  initialAnswers,
+  status,
+  submittedAt,
+  email,
+  cohorts,
+  internationalNote,
+  aside,
+}: ApplicationFormProps) {
+  const form = getForm(type);
+  const ctx = useMemo(() => formContext(cohorts), [cohorts]);
+  const schema = useMemo(() => strictFormSchema(form, ctx), [form, ctx]);
+  const defaults = useMemo(() => formDefaults(form, initialAnswers), [form, initialAnswers]);
+
+  const methods = useForm<Answers>({
+    defaultValues: defaults,
+    resolver: zodResolver(schema) as Resolver<Answers>,
+    mode: "onTouched",
+    reValidateMode: "onChange",
+  });
+  const { control, trigger, getValues, getFieldState, setError, setFocus, subscribe } = methods;
+
+  // A field showing an error re-checks as soon as it changes, so the message clears
+  // the moment the answer is fixed (by default it would wait for the field to lose focus).
+  useEffect(
+    () =>
+      subscribe({
+        formState: { values: true },
+        callback: ({ name, type }) => {
+          if (type !== "change" || !name) return;
+          const [stepId, fieldName] = name.split(".");
+          const fieldPath = stepId && fieldName ? `${stepId}.${fieldName}` : name;
+          if (getFieldState(name).invalid || getFieldState(fieldPath).invalid) {
+            void trigger(fieldPath);
+          }
+        },
+      }),
+    [subscribe, getFieldState, trigger],
+  );
+
+  const stepIds = [...form.steps.map((s) => s.id), REVIEW];
+  const searchParams = useSearchParams();
+  const requested = searchParams.get("step");
+  const currentId = requested && stepIds.includes(requested) ? requested : stepIds[0]!;
+  const index = stepIds.indexOf(currentId);
+  const step = form.steps.find((s) => s.id === currentId);
+
+  const autosave = useAutosave(applicationId, defaults);
+  const stepValues = useWatch({ control, name: step?.id ?? REVIEW }) as StepValues | undefined;
+  const snapshot = JSON.stringify(stepValues ?? {});
+  const { schedule, flush } = autosave;
+
+  useEffect(() => {
+    if (step) schedule(step.id, JSON.parse(snapshot) as StepValues);
+  }, [step, snapshot, schedule]);
+
+  // Move focus to the step heading after navigating, so screen readers hear where they are.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const navigated = useRef(false);
+  useEffect(() => {
+    if (!navigated.current) return;
+    heading.current?.focus();
+    window.scrollTo({ top: 0 });
+  }, [currentId]);
+
+  const goTo = useCallback(
+    async (id: string) => {
+      if (step) await flush(step.id, getValues(step.id));
+      navigated.current = true;
+      window.history.pushState(null, "", `?step=${id}`);
+    },
+    [flush, getValues, step],
+  );
+
+  const visibleFieldPaths = (stepId: string) => {
+    const s = form.steps.find((x) => x.id === stepId);
+    if (!s) return [];
+    const values = getValues(stepId);
+    return s.fields.filter((f) => isVisible(f, values, ctx)).map((f) => `${stepId}.${f.name}`);
+  };
+
+  const next = async () => {
+    if (!step) return;
+    const ok = await trigger(visibleFieldPaths(step.id), { shouldFocus: true });
+    if (!ok) return;
+    await goTo(stepIds[index + 1]!);
+  };
+
+  const [submitting, startSubmit] = useTransition();
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const submit = () =>
+    startSubmit(async () => {
+      setSubmitError(null);
+      await flush();
+      const result = await submitApplication(applicationId);
+      // On success the action redirects to the confirmation page.
+      if (result.reason === "incomplete") {
+        const first = result.issues[0];
+        for (const issue of result.issues) {
+          setError(`${issue.step}.${issue.path}`, { type: "server", message: issue.message });
+        }
+        if (first) {
+          await goTo(first.step);
+          setTimeout(() => setFocus(`${first.step}.${first.path}`), 50);
+        }
+        setSubmitError("Some answers need attention before you can send this application.");
+      } else if (result.reason === "signed-out") {
+        setSubmitError("You have been signed out. Sign in again; your answers are saved.");
+      } else if (result.reason === "locked") {
+        setSubmitError("Review has started, so this application can no longer change.");
+      } else {
+        setSubmitError(
+          "We could not send your application. Your answers are saved; try again in a moment.",
+        );
+      }
+    });
+
+  const total = stepIds.length;
+  const title = step?.title ?? "Review and send";
+  const country = useWatch({ control, name: "founders.country" }) as string | undefined;
+  const signInHref = `/sign-in?next=${encodeURIComponent(`/apply/${type}?step=${currentId}`)}`;
+
+  return (
+    <FormProvider {...methods}>
+      <div className="sticky top-16 z-30 border-b border-line bg-paper md:top-20">
+        <div className="mx-auto flex max-w-form flex-col gap-2 px-6 py-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-small">
+            <span className="font-medium">
+              Step {index + 1} of {total}: {title}
+            </span>
+            <SaveStatus
+              state={autosave.state}
+              onRetry={() => autosave.retry(getValues())}
+              signInHref={signInHref}
+            />
+          </div>
+          <Progress
+            value={((index + 1) / total) * 100}
+            aria-label={`Step ${index + 1} of ${total}`}
+          />
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-form px-6 py-10 md:py-12">
+        {status === "submitted" ? (
+          <p className="mb-8 rounded-lg border border-line bg-cream p-4 text-small">
+            You sent this application
+            {submittedAt ? ` on ${sentDate.format(new Date(submittedAt))}` : ""}. You can still
+            change your answers until review starts; changes save automatically.
+          </p>
+        ) : null}
+
+        <nav aria-label="Application steps" className="mb-8">
+          <ol className="flex flex-wrap gap-2">
+            {stepIds.map((id, i) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => goTo(id)}
+                  aria-current={id === currentId ? "step" : undefined}
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-full border px-3 text-small transition-colors duration-150",
+                    id === currentId
+                      ? "border-ink bg-ink text-paper"
+                      : "border-line hover:border-ink-soft",
+                  )}
+                >
+                  <span className="sr-only">Step {i + 1}: </span>
+                  {form.steps.find((s) => s.id === id)?.title ?? "Review"}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        {submitError ? (
+          <p
+            role="alert"
+            className="mb-8 rounded-lg border border-wine/40 p-4 font-medium text-wine"
+          >
+            {submitError}
+          </p>
+        ) : null}
+
+        <h2 ref={heading} tabIndex={-1} className="text-h2 focus:outline-none">
+          {title}
+        </h2>
+
+        {step ? (
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void next();
+            }}
+            className="mt-6"
+          >
+            {step.intro ? <p className="text-ink-soft">{step.intro}</p> : null}
+            {index === 0 && email ? (
+              <p className="mt-4 text-small text-ink-soft">
+                Signed in as <strong className="font-medium text-ink">{email}</strong>. We will
+                write to this address.
+              </p>
+            ) : null}
+            <div className="mt-8 space-y-8">
+              {step.fields
+                .filter((field) => isVisible(field, stepValues, ctx))
+                .map((field) => (
+                  <FormField
+                    key={field.name}
+                    stepId={step.id}
+                    field={field}
+                    ctx={ctx}
+                    note={
+                      field.kind === "country" &&
+                      field.name === "country" &&
+                      internationalNote &&
+                      country &&
+                      country !== INDIA ? (
+                        <p className="text-small text-ink-soft">{internationalNote}</p>
+                      ) : undefined
+                    }
+                  />
+                ))}
+            </div>
+            <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              {index > 0 ? (
+                <Button type="button" variant="outline" onClick={() => goTo(stepIds[index - 1]!)}>
+                  Back
+                </Button>
+              ) : (
+                <span />
+              )}
+              <Button type="submit">Next</Button>
+            </div>
+          </form>
+        ) : (
+          <div className="mt-6">
+            <Review form={form} ctx={ctx} answers={getValues()} onEdit={goTo} />
+            <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <Button type="button" variant="outline" onClick={() => goTo(stepIds[index - 1]!)}>
+                Back
+              </Button>
+              {status === "draft" ? (
+                <Button type="button" onClick={submit} disabled={submitting}>
+                  {submitting ? "Sending…" : "Send application"}
+                </Button>
+              ) : (
+                <p className="text-small text-ink-soft">
+                  Your changes are saved. There is nothing else to send.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {aside ? <div className="mt-12 border-t border-line pt-8">{aside}</div> : null}
+      </div>
+    </FormProvider>
+  );
+}

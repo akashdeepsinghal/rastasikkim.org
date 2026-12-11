@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -13,6 +14,9 @@ export type SessionUser = { id: string; email: string | null };
  * Cached per request. Call it inside <Suspense>, a server action or a route handler.
  */
 export const getUser = cache(async (): Promise<SessionUser | null> => {
+  // Supabase checks token expiry against the clock. Keep that out of prerenders
+  // (including runtime prefetch prerenders), so it always runs per request.
+  await io();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;

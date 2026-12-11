@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(38);
+select plan(43);
 
 -- Users: an applicant, another applicant and an admin.
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
@@ -144,6 +144,25 @@ select is(
   'applicants cannot back-date submitted_at'
 );
 
+-- Autosave function ------------------------------------------------------------------
+
+select is(
+  public.save_application_step('a1000000-0000-4000-8000-000000000001', 'vision', '{"fiveYears": "Bigger"}') -> 'vision' ->> 'fiveYears',
+  'Bigger',
+  'applicants can save a step through save_application_step'
+);
+select is(
+  (select answers -> 'founders' ->> 'fullName' from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
+  'Asha R.',
+  'saving one step keeps the other steps'
+);
+select throws_ok(
+  $$ select public.save_application_step('a1000000-0000-4000-8000-000000000001', 'bad step', '{}') $$,
+  '22023',
+  null,
+  'step ids are checked'
+);
+
 -- Co-founders -------------------------------------------------------------------
 
 select lives_ok(
@@ -172,6 +191,11 @@ select pg_temp.act_as('22222222-2222-4222-8222-222222222222');
 
 select is((select count(*)::int from public.applications), 0, 'other applicants cannot see the application');
 select is((select count(*)::int from public.application_cofounders), 0, 'other applicants cannot see its co-founders');
+select is(
+  public.save_application_step('a1000000-0000-4000-8000-000000000001', 'vision', '{}'),
+  null,
+  'other applicants cannot save into the application'
+);
 update public.applications set answers = '{}' where id = 'a1000000-0000-4000-8000-000000000001';
 select pg_temp.act_as_owner();
 select isnt(
@@ -184,7 +208,11 @@ select isnt(
 
 select pg_temp.act_as('33333333-3333-4333-8333-333333333333');
 
-select is((select count(*)::int from public.applications), 1, 'admins read all applications');
+select is(
+  (select count(*)::int from public.applications where applicant_id = '11111111-1111-4111-8111-111111111111'),
+  1,
+  'admins read other people''s applications'
+);
 select is(
   (select count(*)::int from public.profiles where email like '%@test.local'),
   3,
@@ -233,6 +261,11 @@ select is(
 );
 
 select pg_temp.act_as('11111111-1111-4111-8111-111111111111');
+select is(
+  public.save_application_step('a1000000-0000-4000-8000-000000000001', 'vision', '{}'),
+  null,
+  'autosave stops once review starts'
+);
 select is(
   (select status::text from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
   'in_review',

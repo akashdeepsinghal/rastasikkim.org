@@ -1,0 +1,190 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+import { factText, isTbc } from "@/content/facts";
+import { requestOrigin } from "@/lib/auth/origin";
+import { getUser } from "@/lib/auth/session";
+import { sendEmail } from "@/lib/email/send";
+import { applicationReceivedEmail } from "@/lib/email/templates/application-received";
+import {
+  draftStepSchema,
+  findStep,
+  strictStepSchema,
+  validateApplication,
+  type Answers,
+  type Cofounder,
+  type FormDefinition,
+  type Issue,
+} from "@/lib/forms/engine";
+import { formContext, getForm } from "@/lib/forms/registry";
+import { openCohortOptions, syncCofounders } from "@/lib/forms/server";
+import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database";
+
+export type SaveResult =
+  | { ok: true; savedAt: string }
+  | { ok: false; reason: "signed-out" | "locked" | "invalid" | "error" };
+
+export type SubmitResult =
+  | { ok: false; reason: "signed-out" | "locked" | "error" }
+  | { ok: false; reason: "incomplete"; issues: Issue[] };
+
+const saveInput = z.object({
+  applicationId: z.uuid(),
+  stepId: z.string().regex(/^[a-z][a-zA-Z0-9]{0,40}$/),
+  values: z.record(z.string(), z.unknown()),
+});
+
+function cofounderField(form: FormDefinition) {
+  for (const step of form.steps) {
+    const field = step.fields.find((f) => f.kind === "cofounders");
+    if (field) return { step, field };
+  }
+  return null;
+}
+
+/**
+ * Autosave: stores one step's answers. Values only need the right shape here
+ * (half-typed answers still save); the full checks run on submit.
+ */
+export async function saveStep(input: unknown): Promise<SaveResult> {
+  const parsed = saveInput.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const { applicationId, stepId } = parsed.data;
+
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+
+  const supabase = await createClient();
+  const { data: app } = await supabase
+    .from("applications")
+    .select("id, type, status, consented_at")
+    .eq("id", applicationId)
+    .eq("applicant_id", user.id)
+    .maybeSingle();
+  if (!app) return { ok: false, reason: "error" };
+  if (app.status !== "draft" && app.status !== "submitted") return { ok: false, reason: "locked" };
+
+  const form = getForm(app.type);
+  const step = findStep(form, stepId);
+  if (!step) return { ok: false, reason: "invalid" };
+  const values = draftStepSchema(step).safeParse(parsed.data.values);
+  if (!values.success) return { ok: false, reason: "invalid" };
+
+  const { data: answers, error } = await supabase.rpc("save_application_step", {
+    p_application_id: app.id,
+    p_step: step.id,
+    p_values: values.data as Json,
+  });
+  if (error) return { ok: false, reason: "error" };
+  if (answers === null) return { ok: false, reason: "locked" };
+
+  const promoted = form.promote(answers as Answers);
+  const update: {
+    applicant_name: string | null;
+    organisation_name: string | null;
+    phone: string | null;
+    consented_at?: string | null;
+    cohort_id?: string | null;
+  } = {
+    applicant_name: promoted.applicant_name,
+    organisation_name: promoted.organisation_name,
+    phone: promoted.phone,
+  };
+  // Consent can be withdrawn on a draft; once sent, the recorded consent stays.
+  if (app.status === "draft") {
+    update.consented_at = promoted.consented
+      ? (app.consented_at ?? new Date().toISOString())
+      : null;
+  }
+  if (step.fields.some((f) => f.kind === "cohort")) {
+    const cohorts = await openCohortOptions(app.type);
+    update.cohort_id = cohorts.some((c) => c.value === promoted.cohort_id)
+      ? promoted.cohort_id
+      : null;
+  }
+  const updated = await supabase.from("applications").update(update).eq("id", app.id);
+  if (updated.error) return { ok: false, reason: "error" };
+
+  // After submitting, keep the co-founder records in step with valid edits.
+  const cofounders = cofounderField(form);
+  if (app.status === "submitted" && cofounders?.step.id === step.id) {
+    const ctx = formContext(await openCohortOptions(app.type));
+    const checked = strictStepSchema(step, ctx).safeParse(values.data);
+    if (checked.success) {
+      await syncCofounders(
+        supabase,
+        app.id,
+        (values.data[cofounders.field.name] as Cofounder[] | undefined) ?? [],
+      );
+    }
+  }
+
+  return { ok: true, savedAt: new Date().toISOString() };
+}
+
+/** Checks every answer on the server, sends the application and emails a confirmation. */
+export async function submitApplication(applicationId: string): Promise<SubmitResult> {
+  if (!z.uuid().safeParse(applicationId).success) return { ok: false, reason: "error" };
+  const user = await getUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+
+  const supabase = await createClient();
+  const { data: app } = await supabase
+    .from("applications")
+    .select("id, type, status, answers, consented_at")
+    .eq("id", applicationId)
+    .eq("applicant_id", user.id)
+    .maybeSingle();
+  if (!app) return { ok: false, reason: "error" };
+  if (app.status === "submitted") redirect(`/apply/${app.type}/submitted`);
+  if (app.status !== "draft") return { ok: false, reason: "locked" };
+
+  const form = getForm(app.type);
+  const answers = (app.answers ?? {}) as Answers;
+  const cohorts = await openCohortOptions(app.type);
+  const issues = validateApplication(form, answers, formContext(cohorts));
+  if (issues.length > 0) return { ok: false, reason: "incomplete", issues };
+
+  const cofounders = cofounderField(form);
+  if (cofounders) {
+    const list =
+      (answers[cofounders.step.id]?.[cofounders.field.name] as Cofounder[] | undefined) ?? [];
+    try {
+      await syncCofounders(supabase, app.id, list);
+    } catch {
+      return { ok: false, reason: "error" };
+    }
+  }
+
+  const promoted = form.promote(answers);
+  const { error } = await supabase
+    .from("applications")
+    .update({
+      status: "submitted",
+      consented_at: app.consented_at ?? new Date().toISOString(),
+      applicant_name: promoted.applicant_name,
+      organisation_name: promoted.organisation_name,
+      phone: promoted.phone,
+      cohort_id: cohorts.some((c) => c.value === promoted.cohort_id) ? promoted.cohort_id : null,
+    })
+    .eq("id", app.id);
+  if (error) return { ok: false, reason: "error" };
+
+  if (user.email) {
+    const timeline = factText("decisionTimeline");
+    await sendEmail(
+      applicationReceivedEmail({
+        to: user.email,
+        type: app.type,
+        name: promoted.applicant_name,
+        statusUrl: `${await requestOrigin()}/apply/status`,
+        timeline: isTbc(timeline) ? null : `When you will hear back: ${timeline}.`,
+      }),
+    );
+  }
+
+  redirect(`/apply/${app.type}/submitted`);
+}
