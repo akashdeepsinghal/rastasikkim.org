@@ -189,13 +189,10 @@ export const rey = {
     paragraphs: [c`${fact("permitGuidance")}.`],
   },
   map: { heading: "Map", label: "Open Rey in Google Maps" },
+  lead: photos.reyMonastery satisfies PhotoRef,
   gallery: {
     heading: "Photos",
-    photos: [
-      "the path through Rey village",
-      "a homestay window in Rey",
-      "the valley seen from Rey",
-    ],
+    photos: [photos.reyFields, photos.reyStream] satisfies PhotoRef[],
   },
 } satisfies PageCopy & Record<string, unknown>;
 

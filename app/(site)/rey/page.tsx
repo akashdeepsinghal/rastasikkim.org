@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/site/section";
 import { LastUpdated, StatusTag } from "@/components/site/status-tag";
 import { facts, factUrl, tbc } from "@/content/facts";
 import { rey as page } from "@/content/pages";
+import { photoProps } from "@/content/photos";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { reyPlaceSchema } from "@/lib/seo/schema";
 
@@ -24,7 +25,13 @@ export default function ReyPage() {
         </p>
       </PageHeader>
       <Rows>
-        <Photo subject="Rey village and the valley" aspect="16/9" className="mb-8" priority />
+        <Photo
+          {...photoProps(page.lead)}
+          aspect="16/9"
+          className="mb-8"
+          sizes="(min-width: 1200px) 1152px, calc(100vw - 48px)"
+          priority
+        />
         {page.groups.map((group) => (
           <Row key={group.heading} heading={group.heading}>
             <ul className="divide-y divide-line border-y border-line">
@@ -44,10 +51,10 @@ export default function ReyPage() {
           </Row>
         ))}
         <Row heading={page.gallery.heading}>
-          <ul className="grid gap-4 sm:grid-cols-3">
-            {page.gallery.photos.map((subject) => (
-              <li key={subject}>
-                <Photo subject={subject} aspect="4/3" sizes="(min-width: 640px) 25vw, 100vw" />
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {page.gallery.photos.map((ref) => (
+              <li key={ref.src}>
+                <Photo {...photoProps(ref)} aspect="3/4" sizes="(min-width: 640px) 33vw, 100vw" />
               </li>
             ))}
           </ul>

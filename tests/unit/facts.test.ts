@@ -72,7 +72,8 @@ describe("content/facts", () => {
 
   it("only returns links for confirmed http(s) URLs", () => {
     expect(factUrl("nomadSikkimUrl")).toBe("https://www.nomadsikkim.org/");
-    expect(factUrl("sarvahiteyUrl")).toBeNull();
+    expect(factUrl("sarvahiteyUrl")).toBe("https://sarvahitey.org/");
+    expect(factUrl("reyMapUrl")).toBeNull();
     expect(factUrl("runBy")).toBeNull();
   });
 

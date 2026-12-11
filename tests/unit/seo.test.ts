@@ -58,7 +58,7 @@ describe("structured data", () => {
       "@type": "Organization",
       name: "RASTA",
       alternateName: "Reach, Advise, Support, Train, Accelerate",
-      parentOrganization: { name: "Sarvahitey" },
+      parentOrganization: { name: "Sarvahitey", url: "https://sarvahitey.org/" },
     });
     expect(json(reyPlaceSchema())).toContain("about 20 km from Gangtok");
   });

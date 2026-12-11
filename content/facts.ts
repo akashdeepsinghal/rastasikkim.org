@@ -448,11 +448,11 @@ export const facts = {
     confirmed: true,
   }),
   sarvahiteyUrl: text({
-    value: "",
+    value: "https://sarvahitey.org/",
     label: "Sarvahitey link",
-    source: `${PLAN}, section D`,
-    asOf: KICKOFF,
-    confirmed: false,
+    source: TEAM,
+    asOf: CHECKED,
+    confirmed: true,
   }),
   socialLinks: text({
     value: "",

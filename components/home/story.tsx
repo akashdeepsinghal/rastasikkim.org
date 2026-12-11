@@ -18,7 +18,7 @@ export function StoryTimeline() {
           </p>
           <Photo
             {...photoProps(stop.photo)}
-            aspect="3/2"
+            aspect="4/3"
             className="mt-4"
             sizes="(min-width: 768px) 33vw, 100vw"
           />

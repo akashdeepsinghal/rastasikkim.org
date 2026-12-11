@@ -56,7 +56,7 @@ export const doors = {
       detail: "Residency in Rey, for the dates that suit you",
       line: c`Live and build in ${fact("reyTitle")}, and mentor local businesses in return.`,
       href: "/residency",
-      photo: "founders working together in Rey",
+      photo: photos.reyMonastery,
     },
   ] satisfies DoorPanel[],
 };
@@ -124,9 +124,13 @@ export const story = {
   headline: "We have done this before.",
   supporting: c`On ${fact("yaktenDate")}, Yakten became ${fact("yaktenTitle")}. Guests who came to work from the mountains ended up mentoring ${fact("businessesMentored")} local businesses. Rey makes that exchange the point.`,
   stops: [
-    { place: c`${fact("yaktenPlace")}`, when: c`${fact("yaktenDate")}`, photo: "Yakten" },
-    { place: c`${fact("gumpadaraPlace")}`, when: c`${fact("gumpadaraDate")}`, photo: "Gumpadara" },
-    { place: "Rey, Gangtok", when: "Now", photo: "Rey" },
+    { place: c`${fact("yaktenPlace")}`, when: c`${fact("yaktenDate")}`, photo: photos.yaktenDidis },
+    {
+      place: c`${fact("gumpadaraPlace")}`,
+      when: c`${fact("gumpadaraDate")}`,
+      photo: photos.gumpadaraFamilies,
+    },
+    { place: "Rey, Gangtok", when: "Now", photo: photos.reyFields },
   ] satisfies Stop[],
   primary: { label: "Our story", href: "/about" } satisfies Cta,
 };
