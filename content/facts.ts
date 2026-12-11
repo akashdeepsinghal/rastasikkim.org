@@ -132,6 +132,14 @@ export const facts = {
     asOf: KICKOFF,
     confirmed: true,
   }),
+  levelRule: text({
+    value:
+      "A business's level is set by its weakest track, and each month it picks 1 to 3 milestones to work on next.",
+    label: "how a business's level is set",
+    source: `${PLAN}, sections I and M`,
+    asOf: KICKOFF,
+    confirmed: false,
+  }),
   localCommitment: text({
     value: "2 to 3 hours a week and the Friday review",
     label: "time local founders commit each week",
@@ -348,16 +356,30 @@ export const facts = {
     confirmed: false,
   }),
   residencyStay: text({
-    value: "a place to live and work",
+    value: "A place to live and work",
     label: "living arrangements and terms for resident founders",
     source: `${PLAN}, sections E and M`,
     asOf: KICKOFF,
     confirmed: false,
   }),
   residencyCommitment: text({
-    value: "a few hours a week on one of the support desks",
-    label: "time resident founders give each week",
+    value: "A few hours a week on one of the support desks, and openings for local interns",
+    label: "what resident founders give in return",
     source: `${PLAN}, section M`,
+    asOf: KICKOFF,
+    confirmed: false,
+  }),
+  eligibility: text({
+    value: "Idea stage to early revenue, any sector, solo founders or teams",
+    label: "who is eligible for the residency",
+    source: `${PLAN}, section M`,
+    asOf: KICKOFF,
+    confirmed: false,
+  }),
+  hostCommitment: text({
+    value: "",
+    label: "what homestay families commit to",
+    source: `${PLAN}, section F`,
     asOf: KICKOFF,
     confirmed: false,
   }),
@@ -385,6 +407,13 @@ export const facts = {
   }),
 
   // Contact and links
+  reyMapUrl: text({
+    value: "",
+    label: "Google Maps link for Rey",
+    source: `${PLAN}, section F`,
+    asOf: KICKOFF,
+    confirmed: false,
+  }),
   contactEmail: text({
     value: "",
     label: "contact email",

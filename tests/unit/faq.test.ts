@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+
+import { faqGroups, homeFaq, TO_BE_ANNOUNCED } from "@/content/faq";
+import { copyText } from "@/lib/copy";
+
+const items = faqGroups.flatMap((g) => g.items);
+
+describe("content/faq", () => {
+  it("has the six groups from the plan, none empty", () => {
+    expect(faqGroups.map((g) => g.title)).toEqual([
+      "Local founders",
+      "Residency",
+      "Living in Rey",
+      "Homestay owners",
+      "Applying",
+      "International founders",
+    ]);
+    for (const group of faqGroups) expect(group.items.length).toBeGreaterThan(0);
+  });
+
+  it("uses unique anchors across groups and questions", () => {
+    const ids = [...faqGroups.map((g) => g.id), ...items.map((i) => i.id)];
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("puts six questions on the homepage", () => {
+    expect(homeFaq).toHaveLength(6);
+  });
+
+  it("answers cost and benefit questions with 'To be announced.'", () => {
+    const tba = items.filter((i) => i.answer === TO_BE_ANNOUNCED).map((i) => i.question);
+    for (const q of tba) expect(q).toMatch(/cost|pay|funding|stipend|equity|visa|permit/i);
+  });
+
+  it("resolves every answer to text", () => {
+    for (const item of items) expect(copyText(item.answer).trim()).not.toBe("");
+  });
+});

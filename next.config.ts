@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +11,16 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async redirects() {
+    return [
+      // CLAUDE.md: /who-should-apply redirects to the anchor on /residency.
+      {
+        source: "/who-should-apply",
+        destination: "/residency#who-should-apply",
+        permanent: true,
+      },
+    ];
   },
 };
 

@@ -1,15 +1,36 @@
+import { Community } from "@/components/home/community";
+import { Build, Grow, Host } from "@/components/home/door-sections";
+import { Doors } from "@/components/home/doors";
+import { Hero } from "@/components/home/hero";
+import { Loop } from "@/components/home/loop";
+import { Questions } from "@/components/home/questions";
+import { Story } from "@/components/home/story";
 import { ApplyBand } from "@/components/site/apply-band";
-import { Container } from "@/components/site/container";
+import { pageMetadata } from "@/lib/seo/metadata";
 
+export const metadata = {
+  ...pageMetadata({
+    title: "RASTA: Sikkim is a place to build",
+    description:
+      "RASTA is Sikkim's startup ecosystem: grow your business in Gangtok, build your startup in Rey, or host the founders who come to build there.",
+    path: "/",
+  }),
+  title: { absolute: "RASTA: Sikkim is a place to build" },
+};
+
+/** The ten homepage sections (plan section E). */
 export default function HomePage() {
   return (
     <>
-      <Container className="py-16 md:py-24">
-        <h1 className="text-h1">Sikkim is a place to build.</h1>
-        <p className="mt-4 max-w-text text-ink-soft">
-          RASTA is Sikkim&apos;s startup ecosystem. This site is being built.
-        </p>
-      </Container>
+      <Hero />
+      <Doors />
+      <Grow />
+      <Build />
+      <Host />
+      <Loop />
+      <Story />
+      <Community />
+      <Questions />
       <ApplyBand />
     </>
   );
