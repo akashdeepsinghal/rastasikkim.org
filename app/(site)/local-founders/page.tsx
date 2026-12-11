@@ -6,12 +6,12 @@ import { ArrowLink, PageHeader } from "@/components/site/section";
 import { localFounders as page } from "@/content/pages";
 import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = pageMetadata(page);
+export const metadata = pageMetadata({ ...page, ownOgImage: true });
 
 export default function LocalFoundersPage() {
   return (
     <>
-      <PageHeader eyebrow={page.eyebrow} title={page.heading} intro={page.intro}>
+      <PageHeader path={page.path} eyebrow={page.eyebrow} title={page.heading} intro={page.intro}>
         <ArrowLink href={page.callback.href} className="mt-6">
           {page.callback.label}
         </ArrowLink>

@@ -1,3 +1,4 @@
+import { JsonLd } from "@/components/seo/json-ld";
 import { ApplyBand } from "@/components/site/apply-band";
 import { Tbc } from "@/components/site/fact";
 import { Photo } from "@/components/site/photo";
@@ -8,14 +9,16 @@ import { LastUpdated, StatusTag } from "@/components/site/status-tag";
 import { facts, factUrl, tbc } from "@/content/facts";
 import { rey as page } from "@/content/pages";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { reyPlaceSchema } from "@/lib/seo/schema";
 
-export const metadata = pageMetadata(page);
+export const metadata = pageMetadata({ ...page, ownOgImage: true });
 
 export default function ReyPage() {
   const mapUrl = factUrl("reyMapUrl");
   return (
     <>
-      <PageHeader eyebrow={page.eyebrow} title={page.heading} intro={page.intro}>
+      <JsonLd data={reyPlaceSchema()} />
+      <PageHeader path={page.path} eyebrow={page.eyebrow} title={page.heading} intro={page.intro}>
         <p className="mt-4 text-small text-ink-soft">
           <Rich copy={page.adminName} />
         </p>
@@ -40,6 +43,15 @@ export default function ReyPage() {
             </ul>
           </Row>
         ))}
+        <Row heading={page.gallery.heading}>
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {page.gallery.photos.map((subject) => (
+              <li key={subject}>
+                <Photo subject={subject} aspect="4/3" sizes="(min-width: 640px) 25vw, 100vw" />
+              </li>
+            ))}
+          </ul>
+        </Row>
         <CopyRow section={page.travel} />
         <CopyRow section={page.permits} />
         <Row heading={page.map.heading}>

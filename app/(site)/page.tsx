@@ -5,8 +5,11 @@ import { Hero } from "@/components/home/hero";
 import { Loop } from "@/components/home/loop";
 import { Questions } from "@/components/home/questions";
 import { Story } from "@/components/home/story";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ApplyBand } from "@/components/site/apply-band";
+import { homeFaq } from "@/content/faq";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { faqSchema, organizationSchema, websiteSchema } from "@/lib/seo/schema";
 
 export const metadata = {
   ...pageMetadata({
@@ -20,8 +23,12 @@ export const metadata = {
 
 /** The ten homepage sections (plan section E). */
 export default function HomePage() {
+  const faq = faqSchema(homeFaq);
   return (
     <>
+      <JsonLd data={organizationSchema()} />
+      <JsonLd data={websiteSchema()} />
+      {faq ? <JsonLd data={faq} /> : null}
       <Hero />
       <Doors />
       <Grow />

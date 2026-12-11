@@ -33,7 +33,7 @@ export function Row({
   return (
     <section
       id={id}
-      className="grid scroll-mt-24 gap-6 border-t border-line py-10 first:border-t-0 md:py-12 lg:grid-cols-12"
+      className="grid scroll-mt-24 gap-6 border-t border-line py-10 first:border-t-0 md:py-12 lg:scroll-mt-40 lg:grid-cols-12"
     >
       <h2 className="text-h3 lg:col-span-4">
         <Rich copy={heading} />

@@ -11,7 +11,7 @@ export const metadata = pageMetadata(page);
 export default function ApplyPage() {
   return (
     <>
-      <PageHeader title={page.heading} intro={page.intro} />
+      <PageHeader path={page.path} title={page.heading} intro={page.intro} />
       <Container className="py-12 md:py-16">
         <ul className="grid gap-4 md:grid-cols-3">
           {applyChoices.map((choice) => (

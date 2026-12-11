@@ -9,7 +9,7 @@ export const metadata = pageMetadata(page);
 export default function TermsPage() {
   return (
     <>
-      <PageHeader title={page.heading} intro={page.intro}>
+      <PageHeader path={page.path} title={page.heading} intro={page.intro}>
         {page.review ? (
           <p className="mt-6 text-small">
             <Rich copy={page.review} />

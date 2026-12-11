@@ -1,8 +1,10 @@
 import Link from "next/link";
 
 import { Container } from "@/components/site/container";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Rich } from "@/components/site/rich";
 import type { Copy } from "@/content/copy";
+import { breadcrumbSchema } from "@/lib/seo/schema";
 import { cn } from "@/lib/utils";
 
 type SectionProps = React.ComponentProps<"section"> & {
@@ -65,15 +67,20 @@ export function PageHeader({
   eyebrow,
   title,
   intro,
+  path,
   children,
 }: {
   eyebrow?: string;
   title: Copy;
   intro: Copy;
+  /** The page's path, for its BreadcrumbList structured data. */
+  path?: string;
   children?: React.ReactNode;
 }) {
+  const breadcrumbs = path ? breadcrumbSchema(path) : null;
   return (
     <header className="border-b border-line">
+      {breadcrumbs ? <JsonLd data={breadcrumbs} /> : null}
       <Container className="py-16 md:py-24">
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
         <h1 className={cn("max-w-text text-h1", eyebrow && "mt-3")}>

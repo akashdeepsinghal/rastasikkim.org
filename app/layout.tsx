@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Fraunces, Inter } from "next/font/google";
+import { siteUrl } from "@/lib/seo/site";
+
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -15,8 +18,6 @@ const inter = Inter({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://rastasikkim.org";
-
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
   },
   description:
     "Sikkim's home for founders: grow your business in Gangtok, build your startup in Rey, or host the people who do.",
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -34,7 +36,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-IN" className={`${fraunces.variable} ${inter.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-paper font-sans text-ink">{children}</body>
+      <body className="flex min-h-full flex-col bg-paper font-sans text-ink">
+        {children}
+        {/* Cookieless page analytics; only reports on Vercel deployments. */}
+        <Analytics />
+      </body>
     </html>
   );
 }

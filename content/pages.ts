@@ -81,6 +81,7 @@ export const residency = {
   intro: c`The RASTA residency brings founders from across India and the world to live and build in Rey, ${fact("reyDistance")}, and asks them to give time to local founders in return.`,
   door: "residency",
   glance: {
+    id: "at-a-glance",
     heading: "The residency at a glance",
     rows: [
       { label: "Length", value: fact("residencyLength") },
@@ -90,10 +91,12 @@ export const residency = {
     ],
   },
   week: {
+    id: "a-week-in-rey",
     heading: "A week in Rey",
     paragraphs: ["[TBC: a typical week in Rey, once the programme schedule is set]"],
   },
   youGet: {
+    id: "what-you-get",
     heading: "What you get",
     items: [
       c`${fact("residencyStay")}`,
@@ -103,6 +106,7 @@ export const residency = {
     ],
   },
   youGive: {
+    id: "what-you-give",
     heading: "What you give",
     items: [c`${fact("residencyCommitment")}`],
   },
@@ -203,6 +207,14 @@ export const rey = {
     paragraphs: [c`${fact("permitGuidance")}.`],
   },
   map: { heading: "Map", label: "Open Rey in Google Maps" },
+  gallery: {
+    heading: "Photos",
+    photos: [
+      "the path through Rey village",
+      "a homestay window in Rey",
+      "the valley seen from Rey",
+    ],
+  },
 } satisfies PageCopy & Record<string, unknown>;
 
 export const communityPage = {

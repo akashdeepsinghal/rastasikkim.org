@@ -10,7 +10,7 @@ export const metadata = pageMetadata(page);
 export default function ContactPage() {
   return (
     <>
-      <PageHeader title={page.heading} intro={page.intro} />
+      <PageHeader path={page.path} title={page.heading} intro={page.intro} />
       <Rows>
         <Row heading="Write or call">
           <ul className="space-y-2">

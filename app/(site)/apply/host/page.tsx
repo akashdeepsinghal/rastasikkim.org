@@ -11,7 +11,7 @@ export const metadata = pageMetadata(page);
 export default function ApplyHostPage() {
   return (
     <>
-      <PageHeader title={page.heading} intro={page.intro} />
+      <PageHeader path={page.path} title={page.heading} intro={page.intro} />
       <Container className="py-12">
         <p className="max-w-form">
           <MaybeTbc value={formComingNote} />

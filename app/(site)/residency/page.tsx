@@ -1,18 +1,27 @@
 import { ApplyBand } from "@/components/site/apply-band";
+import { InPageNav } from "@/components/site/in-page-nav";
 import { CopyRow, GlanceList, Row, Rows } from "@/components/site/rows";
 import { CopyList, PageHeader, Prose } from "@/components/site/section";
 import { residency as page } from "@/content/pages";
 import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = pageMetadata(page);
+export const metadata = pageMetadata({ ...page, ownOgImage: true });
 
 export default function ResidencyPage() {
   const who = page.whoShouldApply;
   return (
     <>
-      <PageHeader eyebrow={page.eyebrow} title={page.heading} intro={page.intro} />
+      <PageHeader path={page.path} eyebrow={page.eyebrow} title={page.heading} intro={page.intro} />
+      <InPageNav
+        links={[page.glance, page.week, page.youGet, page.youGive, page.whoShouldApply].map(
+          (s) => ({
+            id: s.id,
+            label: s.heading,
+          }),
+        )}
+      />
       <Rows>
-        <Row heading={page.glance.heading}>
+        <Row id={page.glance.id} heading={page.glance.heading}>
           <GlanceList rows={page.glance.rows.map((r) => ({ label: r.label, value: [r.value] }))} />
         </Row>
         <CopyRow section={page.week} />

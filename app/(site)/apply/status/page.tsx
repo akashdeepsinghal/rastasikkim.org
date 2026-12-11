@@ -9,7 +9,7 @@ export const metadata = pageMetadata({ ...page, noIndex: true });
 export default function ApplyStatusPage() {
   return (
     <>
-      <PageHeader title={page.heading} intro={page.intro} />
+      <PageHeader path={page.path} title={page.heading} intro={page.intro} />
       <Container className="py-12">
         <p className="max-w-form">
           <MaybeTbc value="[TBC: application status, built after sign-in]" />

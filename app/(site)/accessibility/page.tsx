@@ -8,7 +8,7 @@ export const metadata = pageMetadata(page);
 export default function AccessibilityPage() {
   return (
     <>
-      <PageHeader title={page.heading} intro={page.intro} />
+      <PageHeader path={page.path} title={page.heading} intro={page.intro} />
       <Rows>
         {page.sections.map((section) => (
           <CopyRow key={section.heading} section={section} />

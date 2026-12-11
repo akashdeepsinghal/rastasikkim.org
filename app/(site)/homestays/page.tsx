@@ -5,12 +5,12 @@ import { PageHeader } from "@/components/site/section";
 import { homestays as page } from "@/content/pages";
 import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata = pageMetadata(page);
+export const metadata = pageMetadata({ ...page, ownOgImage: true });
 
 export default function HomestaysPage() {
   return (
     <>
-      <PageHeader eyebrow={page.eyebrow} title={page.heading} intro={page.intro} />
+      <PageHeader path={page.path} eyebrow={page.eyebrow} title={page.heading} intro={page.intro} />
       <Rows>
         <CopyRow section={page.training} />
         <CopyRow section={page.commitment} />
