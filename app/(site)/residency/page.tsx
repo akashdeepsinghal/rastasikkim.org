@@ -22,7 +22,7 @@ export default function ResidencyPage() {
       />
       <Rows>
         <Row id={page.glance.id} heading={page.glance.heading}>
-          <GlanceList rows={page.glance.rows.map((r) => ({ label: r.label, value: [r.value] }))} />
+          <GlanceList rows={page.glance.rows} />
         </Row>
         <CopyRow section={page.week} />
         <CopyRow section={page.youGet} />

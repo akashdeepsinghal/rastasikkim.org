@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  images: {
+    // AVIF first (smaller), WebP for browsers without it. Photos use quality 60.
+    formats: ["image/avif", "image/webp"],
+    qualities: [60, 75],
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -27,6 +32,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // The homestay path was dropped on 11 Dec 2026; Rey's families appear on /rey.
+      { source: "/homestays", destination: "/rey", permanent: false },
+      { source: "/apply/host", destination: "/apply", permanent: false },
       // CLAUDE.md: /who-should-apply redirects to the anchor on /residency.
       {
         source: "/who-should-apply",

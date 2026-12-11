@@ -33,15 +33,15 @@ test.describe("every public route", () => {
   }
 });
 
-test("home has the ten sections in order", async ({ page }) => {
+test("home has its sections in order", async ({ page }) => {
   await page.goto("/");
   const headings = await page.locator("main h1, main h2").allTextContents();
   expect(headings).toEqual([
     "Sikkim is a place to build.",
+    "From the creators of Nomad Sikkim",
     "Find your path.",
     "Grow your business, with a team behind you.",
     expect.stringMatching(/^Build your company from /),
-    "Host the world, from your home.",
     "Everyone builds something.",
     "We have done this before.",
     "Already in motion.",

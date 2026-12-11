@@ -52,6 +52,7 @@ export default function ReyPage() {
             ))}
           </ul>
         </Row>
+        <CopyRow section={page.families} />
         <CopyRow section={page.travel} />
         <CopyRow section={page.permits} />
         <Row heading={page.map.heading}>

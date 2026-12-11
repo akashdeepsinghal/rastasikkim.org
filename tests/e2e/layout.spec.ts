@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const mainLinks = ["Local founders", "Residency", "Homestays", "Community", "FAQ"];
+const mainLinks = ["Founders from Sikkim", "Founders globally", "Community", "FAQ"];
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectNoAxeViolations(page: Page) {

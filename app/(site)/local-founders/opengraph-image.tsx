@@ -9,5 +9,5 @@ export const size = ogSize;
 export const contentType = ogContentType;
 
 export default function Image() {
-  return renderOg({ eyebrow: "Grow in Gangtok", title });
+  return renderOg({ eyebrow: "Founders from Sikkim", title });
 }

@@ -4,6 +4,7 @@ import { Photo } from "@/components/site/photo";
 import { CopyRow, Rows } from "@/components/site/rows";
 import { ArrowLink, PageHeader } from "@/components/site/section";
 import { localFounders as page } from "@/content/pages";
+import { photoProps } from "@/content/photos";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = pageMetadata({ ...page, ownOgImage: true });
@@ -17,6 +18,7 @@ export default function LocalFoundersPage() {
         </ArrowLink>
       </PageHeader>
       <Rows>
+        <CopyRow section={page.cohort} />
         <CopyRow section={page.who} />
         <CopyRow section={page.desks}>
           <h3 className="mt-8 font-sans text-small font-semibold">Support desks</h3>
@@ -31,8 +33,14 @@ export default function LocalFoundersPage() {
         <CopyRow section={page.expected} />
         <CopyRow section={page.met}>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            <Photo subject="local founders at a RASTA meetup" aspect="3/2" />
-            <Photo subject="a local founder with a desk mentor" aspect="3/2" />
+            {page.met.photos.map((ref) => (
+              <Photo
+                key={ref.src}
+                {...photoProps(ref)}
+                aspect="3/2"
+                sizes="(min-width: 640px) 33vw, 100vw"
+              />
+            ))}
           </div>
         </CopyRow>
       </Rows>

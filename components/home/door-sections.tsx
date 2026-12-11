@@ -14,7 +14,8 @@ import {
 import { LastUpdated, StatusTag } from "@/components/site/status-tag";
 import { Button } from "@/components/ui/button";
 import type { Cta } from "@/content/copy";
-import { build, grow, host } from "@/content/home";
+import { build, grow } from "@/content/home";
+import { photoProps } from "@/content/photos";
 
 function Actions({ primary, secondary }: { primary: Cta; secondary: Cta }) {
   return (
@@ -27,7 +28,7 @@ function Actions({ primary, secondary }: { primary: Cta; secondary: Cta }) {
   );
 }
 
-/** Section 3: local founders. */
+/** Founders from Sikkim. */
 export function Grow() {
   return (
     <Section tone="cream" aria-labelledby="grow-heading">
@@ -38,10 +39,13 @@ export function Grow() {
             {grow.headline}
           </SectionHeading>
           <Lead copy={grow.supporting} className="mt-6" />
+          <p className="mt-4 max-w-text font-medium text-ink">
+            <Rich copy={grow.cohort} />
+          </p>
           <h3 className="mt-10 font-sans text-small font-semibold text-ink">{grow.desksLabel}</h3>
           <FactChips k="desks" className="mt-3" />
         </div>
-        <Photo subject={grow.photo} aspect="4/3" className="lg:col-span-5" />
+        <Photo {...photoProps(grow.photo)} aspect="4/3" className="lg:col-span-5" />
       </div>
       <h3 className="mt-12 font-sans text-small font-semibold text-ink">{grow.ladderLabel}</h3>
       <StageLadder className="mt-4" />
@@ -50,7 +54,7 @@ export function Grow() {
   );
 }
 
-/** Section 4: the founders' residency, with the two-way deal stated plainly. */
+/** Founders globally: the residency, with the two-way deal stated plainly. */
 export function Build() {
   return (
     <Section aria-labelledby="build-heading">
@@ -71,7 +75,7 @@ export function Build() {
       <ul className="mt-4 grid gap-6 md:grid-cols-3">
         {build.facilities.map((facility) => (
           <li key={facility.name}>
-            <Photo subject={facility.photo} aspect="3/2" />
+            <Photo {...photoProps(facility.photo)} aspect="3/2" />
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-medium">{facility.name}</span>
               <StatusTag k={facility.status} />
@@ -81,29 +85,6 @@ export function Build() {
         ))}
       </ul>
       <Actions primary={build.primary} secondary={build.secondary} />
-    </Section>
-  );
-}
-
-/** Section 5: homestay owners. */
-export function Host() {
-  return (
-    <Section tone="cream" aria-labelledby="host-heading">
-      <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-        <Photo subject={host.photo} aspect="3/4" className="lg:col-span-5" />
-        <div className="lg:col-span-7">
-          <Eyebrow>{host.eyebrow}</Eyebrow>
-          <SectionHeading id="host-heading" className="mt-3">
-            {host.headline}
-          </SectionHeading>
-          <Lead copy={host.supporting} className="mt-6" />
-          <CopyList items={host.training} className="mt-8" />
-          <p className="mt-8 max-w-text text-small text-ink-soft">
-            <Rich copy={host.yakten} />
-          </p>
-          <Actions primary={host.primary} secondary={host.secondary} />
-        </div>
-      </div>
     </Section>
   );
 }

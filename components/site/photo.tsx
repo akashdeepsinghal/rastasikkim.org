@@ -13,6 +13,8 @@ type PhotoProps = {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  /** 60 keeps photos light for the mobile LCP budget; allowed values are in next.config.ts. */
+  quality?: 60 | 75;
 };
 
 const aspectClass: Record<NonNullable<PhotoProps["aspect"]>, string> = {
@@ -34,6 +36,7 @@ export function Photo({
   className,
   sizes = "(min-width: 1024px) 50vw, 100vw",
   priority,
+  quality = 60,
 }: PhotoProps) {
   const frame = cn("relative overflow-hidden rounded-lg bg-cream", aspectClass[aspect], className);
   if (src) {
@@ -45,6 +48,7 @@ export function Photo({
           fill
           sizes={sizes}
           priority={priority}
+          quality={quality}
           className="object-cover"
         />
       </div>

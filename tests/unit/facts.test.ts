@@ -81,10 +81,9 @@ describe("content/facts", () => {
     const open: TextFactKey[] = [
       "yaktenFamilies",
       "yaktenRooms",
-      "cohortDates",
       "eligibility",
-      "contactEmail",
-      "localCommitment",
+      "decisionTimeline",
+      "travelRoutes",
     ];
     for (const key of open) expect(isTbc(factText(key)), key).toBe(true);
   });

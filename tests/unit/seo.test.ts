@@ -23,7 +23,7 @@ describe("breadcrumbs", () => {
     expect(breadcrumbTrail("/apply/local").map((r) => r.title)).toEqual([
       "Home",
       "Apply",
-      "Apply as a local founder",
+      "Apply as a founder from Sikkim",
     ]);
     expect(breadcrumbTrail("/rey").map((r) => r.path)).toEqual(["/", "/rey"]);
   });
@@ -63,9 +63,9 @@ describe("structured data", () => {
     expect(json(reyPlaceSchema())).toContain("about 20 km from Gangtok");
   });
 
-  it("leaves unconfirmed details out rather than guessing", () => {
-    const org = organizationSchema();
-    expect(org.email).toBeUndefined();
+  it("includes confirmed contact details and leaves unconfirmed ones out", () => {
+    expect(organizationSchema()).toMatchObject({ email: "rastasikkim@gmail.com" });
+    expect(reyPlaceSchema().hasMap).toBeUndefined();
     expect(reyPlaceSchema().amenityFeature).toBeUndefined();
   });
 
@@ -74,7 +74,7 @@ describe("structured data", () => {
     const schema = faqSchema(items) as { mainEntity: { name: string }[] };
     const marked = schema.mainEntity.map((q) => q.name);
     expect(marked).toContain("Can I apply from outside India?");
-    expect(marked).not.toContain("How long is the residency?");
+    expect(marked).not.toContain("When will I hear back?");
     expect(marked.length).toBeLessThan(items.length);
   });
 });

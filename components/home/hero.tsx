@@ -6,6 +6,7 @@ import { Rich } from "@/components/site/rich";
 import { ArrowLink } from "@/components/site/section";
 import { Button } from "@/components/ui/button";
 import { hero } from "@/content/home";
+import { photoProps } from "@/content/photos";
 
 /** Section 1. Text on cream beside the photo, never over it. */
 export function Hero() {
@@ -13,7 +14,7 @@ export function Hero() {
     <section aria-labelledby="hero-heading" className="bg-cream">
       <Container className="grid items-center gap-10 py-16 md:py-24 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-6">
-          <p className="inline-flex flex-wrap items-center gap-x-2 rounded-full border border-line bg-paper px-4 py-1.5 text-small text-ink">
+          <p className="inline-flex flex-wrap items-center gap-x-2 rounded-lg border border-line bg-paper px-4 py-2 text-small text-ink">
             <Rich copy={hero.status} />
           </p>
           <h1 id="hero-heading" className="mt-6 text-h1">
@@ -29,7 +30,13 @@ export function Hero() {
             <ArrowLink href={hero.secondary.href}>{hero.secondary.label}</ArrowLink>
           </div>
         </div>
-        <Photo subject={hero.photo} aspect="4/3" className="lg:col-span-6" priority />
+        <Photo
+          {...photoProps(hero.photo)}
+          aspect="4/3"
+          className="lg:col-span-6"
+          sizes="(min-width: 1200px) 564px, (min-width: 1024px) 47vw, calc(100vw - 48px)"
+          priority
+        />
       </Container>
     </section>
   );

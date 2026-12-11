@@ -9,5 +9,5 @@ export const size = ogSize;
 export const contentType = ogContentType;
 
 export default function Image() {
-  return renderOg({ eyebrow: "Build in Rey", title });
+  return renderOg({ eyebrow: "Founders globally", title });
 }

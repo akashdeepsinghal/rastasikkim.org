@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s | RASTA",
   },
   description:
-    "Sikkim's home for founders: grow your business in Gangtok, build your startup in Rey, or host the people who do.",
+    "Sikkim's home for founders: grow your business with RASTA in Sikkim, or come from anywhere to build your startup in Rey.",
   twitter: { card: "summary_large_image" },
 };
 

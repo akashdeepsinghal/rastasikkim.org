@@ -24,7 +24,7 @@ export function confirmedText(copy: Copy): string | undefined {
 }
 
 export const ORGANIZATION_DESCRIPTION =
-  "RASTA is Sikkim's startup ecosystem. It accelerates local founders in Gangtok, runs a founders' residency in Rey, and trains Rey's homestay families to host the founders who come to build there.";
+  "RASTA is Sikkim's startup ecosystem, from the creators of Nomad Sikkim. It accelerates founders from Sikkim, and brings founders from across India and the world to live and build in Rey, where they mentor local businesses.";
 
 export function organizationSchema(): Schema {
   const runBy = confirmed("runBy");

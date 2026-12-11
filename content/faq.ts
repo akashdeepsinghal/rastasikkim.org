@@ -1,6 +1,6 @@
 import { c, count, fact, listOf, type Copy } from "@/content/copy";
 
-// FAQ grouped by door (plan section F). "To be announced." is an approved answer for
+// FAQ grouped by path (plan section F, revised 11 Dec 2026). "To be announced." is an approved answer for
 // costs, benefits, dates and terms (CLAUDE.md); other unknowns are [TBC] facts.
 
 export type FaqItem = {
@@ -16,9 +16,14 @@ export const TO_BE_ANNOUNCED = "To be announced.";
 
 export const faqGroups: readonly FaqGroup[] = [
   {
-    id: "local-founders",
-    title: "Local founders",
+    id: "founders-from-sikkim",
+    title: "Founders from Sikkim",
     items: [
+      {
+        id: "local-dates",
+        question: "When does the cohort run, and when do applications close?",
+        answer: c`The cohort runs ${fact("sikkimCohortDates")} and closes at ${fact("investorSummit")}. Applications close on ${fact("applicationDeadline")}.`,
+      },
       {
         id: "local-cost",
         question: "What does it cost?",
@@ -42,29 +47,23 @@ export const faqGroups: readonly FaqGroup[] = [
       {
         id: "local-call",
         question: "Can I talk to someone instead of filling in a form?",
-        answer:
-          "Yes. Every step of the local founder application has a Request a call option, and the team will call you back.",
+        answer: c`Yes. Call ${fact("contactPhone")} or write to ${fact("contactEmail")}, and the team will help you.`,
       },
     ],
   },
   {
-    id: "residency",
-    title: "Residency",
+    id: "founders-globally",
+    title: "Founders globally",
     items: [
+      {
+        id: "residency-dates",
+        question: "When can I come, and for how long?",
+        answer: c`${fact("residencyDates")}. There is no fixed cohort, so tell us when you would like to come and for how long.`,
+      },
       {
         id: "residency-who",
         question: "Who should apply?",
         answer: c`${fact("eligibility")}. Founders who want to give time to local businesses and young people.`,
-      },
-      {
-        id: "residency-length",
-        question: "How long is the residency?",
-        answer: c`${fact("residencyLength")}.`,
-      },
-      {
-        id: "residency-dates",
-        question: "When does the next cohort start?",
-        answer: c`${fact("cohortDates")}.`,
       },
       {
         id: "residency-funding",
@@ -85,7 +84,7 @@ export const faqGroups: readonly FaqGroup[] = [
       {
         id: "rey-stay",
         question: "Where do I stay, and what does it cost?",
-        answer: TO_BE_ANNOUNCED,
+        answer: c`${fact("residencyStay")}. Costs are to be announced.`,
       },
       {
         id: "rey-today",
@@ -101,42 +100,13 @@ export const faqGroups: readonly FaqGroup[] = [
     ],
   },
   {
-    id: "homestay-owners",
-    title: "Homestay owners",
-    items: [
-      {
-        id: "host-training",
-        question: "What does the training involve?",
-        answer:
-          "Hospitality, hygiene, online listings, pricing and guest experience. The team visits each family to plan the training with them.",
-      },
-      {
-        id: "host-guests",
-        question: "Who are the guests?",
-        answer:
-          "Founders from across India and the world who come to live and work in Rey during the residency.",
-      },
-      {
-        id: "host-commitment",
-        question: "What does my family commit to?",
-        answer: c`${fact("hostCommitment")}.`,
-      },
-      {
-        id: "host-cost",
-        question: "Do we pay anything?",
-        answer: TO_BE_ANNOUNCED,
-      },
-    ],
-  },
-  {
     id: "applying",
     title: "Applying",
     items: [
       {
         id: "apply-time",
         question: "How long does the application take?",
-        answer:
-          "About 10 minutes for local founders, about 25 minutes for the residency and about 3 minutes for homestay owners.",
+        answer: "About 10 minutes for founders from Sikkim and about 25 minutes for the residency.",
       },
       {
         id: "apply-save",
@@ -182,14 +152,14 @@ export const faqGroups: readonly FaqGroup[] = [
 
 const allItems = new Map(faqGroups.flatMap((g) => g.items).map((item) => [item.id, item]));
 
-/** The six questions on the homepage, two per door (plan section E, section 9). */
+/** The six questions on the homepage, three per path. */
 export const homeFaqIds = [
+  "local-dates",
   "local-cost",
   "local-time",
+  "residency-dates",
   "rey-stay",
   "intl-apply",
-  "host-training",
-  "host-guests",
 ] as const;
 
 export const homeFaq: readonly FaqItem[] = homeFaqIds.map((id) => {

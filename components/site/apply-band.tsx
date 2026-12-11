@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { applyPaths, type Door } from "@/content/site";
 
 type ApplyBandProps = {
-  /** The door this page is about. Without one, the band offers all three paths. */
+  /** The path this page is about. Without one, the band offers both paths. */
   door?: Door;
   heading?: string;
   text?: string;
 };
 
-const order: readonly Door[] = ["local", "residency", "host"];
+const order: readonly Door[] = ["local", "residency"];
 
 /**
  * The page's one wine band (CLAUDE.md). Every page ends with it, offering the

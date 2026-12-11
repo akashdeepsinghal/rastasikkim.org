@@ -44,6 +44,7 @@ const PROPOSAL_DATE = "2026-12-10";
 const PROPOSAL = "Rey and RASTA: Proposal to Sun Pharma (December 2026)";
 const NOMAD_SIKKIM = "nomadsikkim.org";
 const CHECKED = "2026-12-11";
+const TEAM = "Confirmed by the RASTA team, 11 Dec 2026";
 
 export const facts = {
   // RASTA
@@ -147,12 +148,11 @@ export const facts = {
     confirmed: true,
   }),
   localCommitment: text({
-    value: "2 to 3 hours a week and the Friday review",
-    label: "time local founders commit each week",
-    source: `${PLAN}, section G`,
-    asOf: KICKOFF,
-    confirmed: false,
-    note: "The proposal confirms a weekly Friday review (pp10, 16) but states no weekly hours.",
+    value: "4 hours a week",
+    label: "time founders from Sikkim commit each week",
+    source: TEAM,
+    asOf: CHECKED,
+    confirmed: true,
   }),
 
   // Yakten, Gumpadara, Rey
@@ -220,6 +220,20 @@ export const facts = {
     label: "number of guest nights in Yakten",
     source: `${PROPOSAL}, p2 (Nomad Sikkim records, July 2025 to November 2026)`,
     asOf: "2026-11-30",
+    confirmed: true,
+  }),
+  businessesMentored: text({
+    value: "15+",
+    label: "local businesses mentored by long-staying guests in Yakten",
+    source: `${PROPOSAL}, p3`,
+    asOf: PROPOSAL_DATE,
+    confirmed: true,
+  }),
+  nomadSikkimAward: text({
+    value: "Gold at the SKOCH Award 2026",
+    label: "Nomad Sikkim's award",
+    source: `${PROPOSAL}, p2`,
+    asOf: PROPOSAL_DATE,
     confirmed: true,
   }),
   gumpadaraPlace: text({
@@ -322,45 +336,38 @@ export const facts = {
   applicationsOpen: text({
     value: "Applications open",
     label: "whether applications are open",
-    source: `${PLAN}, section E`,
-    asOf: KICKOFF,
-    confirmed: false,
+    source: TEAM,
+    asOf: CHECKED,
+    confirmed: true,
   }),
-  cohortName: text({
-    value: "Cohort 1",
-    label: "name of the first cohort",
-    source: `${PLAN}, section E`,
-    asOf: KICKOFF,
-    confirmed: false,
+  sikkimCohortDates: text({
+    value: "1 January to 15 March 2027",
+    label: "dates of the cohort for founders from Sikkim",
+    source: TEAM,
+    asOf: CHECKED,
+    confirmed: true,
   }),
-  cohortDates: text({
-    value: "",
-    label: "residency cohort dates",
-    source: `${PLAN}, section M`,
-    asOf: KICKOFF,
-    confirmed: false,
-    note: "The proposal dates the local programme (December 2026 to 15 March 2027) but not the residency.",
+  investorSummit: text({
+    value: "the Impact Investors Summit",
+    label: "the event that closes the cohort on 15 March",
+    source: TEAM,
+    asOf: CHECKED,
+    confirmed: true,
   }),
   applicationDeadline: text({
-    value: "",
-    label: "application deadline",
-    source: `${PLAN}, section M`,
-    asOf: KICKOFF,
-    confirmed: false,
+    value: "28 December 2026",
+    label: "application deadline for founders from Sikkim",
+    source: TEAM,
+    asOf: CHECKED,
+    confirmed: true,
   }),
-  residencyLength: text({
-    value: "",
-    label: "length of the residency",
-    source: `${PLAN}, section M`,
-    asOf: KICKOFF,
-    confirmed: false,
-  }),
-  cohortSize: text({
-    value: "",
-    label: "number of founders per cohort",
-    source: `${PLAN}, section M`,
-    asOf: KICKOFF,
-    confirmed: false,
+  residencyDates: text({
+    value: "Flexible: apply for the dates that suit you",
+    label: "residency dates",
+    source: TEAM,
+    asOf: CHECKED,
+    confirmed: true,
+    note: "No cohort for founders globally: they apply for any dates.",
   }),
   residencyStay: text({
     value: "A homestay in Rey set up for long stays, with home-cooked Lepcha food",
@@ -385,14 +392,6 @@ export const facts = {
     asOf: KICKOFF,
     confirmed: false,
     note: "The proposal says only 'founders from India and abroad'.",
-  }),
-  hostCommitment: text({
-    value:
-      "Families take part in hospitality and digital training, then host long-stay guests to a written hospitality standard",
-    label: "what homestay families commit to",
-    source: `${PROPOSAL}, pp10 and 11`,
-    asOf: PROPOSAL_DATE,
-    confirmed: true,
   }),
   decisionTimeline: text({
     value: "",
@@ -428,20 +427,18 @@ export const facts = {
     confirmed: false,
   }),
   contactEmail: text({
-    value: "",
+    value: "rastasikkim@gmail.com",
     label: "contact email",
-    source: `${PLAN}, section M`,
-    asOf: KICKOFF,
-    confirmed: false,
-    note: "team@nomadsikkim.org is Nomad Sikkim's address, not RASTA's.",
+    source: TEAM,
+    asOf: CHECKED,
+    confirmed: true,
   }),
   contactPhone: text({
-    value: "",
+    value: "+91 77389 83120",
     label: "contact phone number",
-    source: `${PLAN}, section M`,
-    asOf: KICKOFF,
-    confirmed: false,
-    note: "Nomad Sikkim's WhatsApp number is not RASTA's.",
+    source: TEAM,
+    asOf: CHECKED,
+    confirmed: true,
   }),
   nomadSikkimUrl: text({
     value: "https://www.nomadsikkim.org/",

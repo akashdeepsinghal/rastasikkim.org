@@ -1,5 +1,6 @@
 import { c, count, fact, type Copy } from "@/content/copy";
 import type { TextFactKey } from "@/content/facts";
+import { photos, type PhotoRef } from "@/content/photos";
 import type { Door } from "@/content/site";
 
 // Copy for every page except the homepage (plan section F). Phase 1 placeholder copy:
@@ -12,7 +13,7 @@ export type PageCopy = PageMeta & {
   heading: Copy;
   /** One sentence that answers what the page is about (CLAUDE.md). */
   intro: Copy;
-  /** The door the Apply band offers; omit for all three. */
+  /** The path the Apply band offers; omit for both. */
   door?: Door;
 };
 
@@ -25,13 +26,21 @@ export type CopySection = {
 
 export const localFounders = {
   path: "/local-founders",
-  title: "For local founders",
+  title: "Founders from Sikkim",
   description:
     "How RASTA helps founders in Gangtok district grow their business with support desks, mentors, market access and a clear growth path.",
-  eyebrow: "Grow in Gangtok",
+  eyebrow: "Founders from Sikkim",
   heading: "Grow your business, with a team behind you.",
   intro: c`RASTA helps founders of startups, businesses and enterprises in Gangtok district grow, with ${count("desks")} support desks and a clear way to measure progress.`,
   door: "local",
+  cohort: {
+    id: "the-cohort",
+    heading: "The cohort",
+    paragraphs: [
+      c`The cohort runs ${fact("sikkimCohortDates")} and closes at ${fact("investorSummit")}.`,
+      c`Applications are open until ${fact("applicationDeadline")}.`,
+    ],
+  },
   who: {
     heading: "Who it is for",
     paragraphs: [
@@ -54,7 +63,7 @@ export const localFounders = {
       "Sessions with the support desks",
       "A Friday review of your plan",
       "An Adda evening with other founders",
-      "Market Connect and Investor Connect",
+      c`Market Connect, and ${fact("investorSummit")} at the end`,
     ],
   },
   expected: {
@@ -67,28 +76,28 @@ export const localFounders = {
   met: {
     heading: "Founders we have met",
     paragraphs: [c`We have spoken with ${fact("foundersMet")}.`],
+    photos: [photos.coffeeMeetup, photos.chaiPeCharcha] satisfies PhotoRef[],
   },
   callback: { label: "Prefer to talk? Request a call", href: "/contact" },
 } satisfies PageCopy & Record<string, unknown>;
 
 export const residency = {
   path: "/residency",
-  title: "Founders' residency",
+  title: "Founders globally",
   description:
-    "A founders' residency in Rey, Sikkim: live and build with other founders and mentors, and give time to local founders in return.",
-  eyebrow: "Build in Rey",
+    "A founders' residency in Rey, Sikkim, for founders from anywhere: live and build with other founders and mentors, for the dates that suit you, and give time to founders from Sikkim in return.",
+  eyebrow: "Founders globally",
   heading: c`Build your company from ${fact("reyTitle")}.`,
-  intro: c`The RASTA residency brings founders from across India and the world to live and build in Rey, ${fact("reyDistance")}, and asks them to give time to local founders in return.`,
+  intro: c`The RASTA residency brings founders from across India and the world to live and build in Rey, ${fact("reyDistance")}, for the dates that suit them, and asks them to give time to founders from Sikkim in return.`,
   door: "residency",
   glance: {
     id: "at-a-glance",
     heading: "The residency at a glance",
     rows: [
-      { label: "Length", value: fact("residencyLength") },
-      { label: "Founders per cohort", value: fact("cohortSize") },
-      { label: "Dates", value: fact("cohortDates") },
-      { label: "Apply by", value: fact("applicationDeadline") },
-    ],
+      { label: "Where", value: c`Rey, ${fact("reyCommunity")} ${fact("reyDistance")}` },
+      { label: "Dates", value: c`${fact("residencyDates")}. There is no fixed cohort.` },
+      { label: "How to apply", value: "Online, in about 25 minutes. Your answers save as you go." },
+    ] satisfies { label: string; value: Copy }[],
   },
   week: {
     id: "a-week-in-rey",
@@ -102,7 +111,7 @@ export const residency = {
       c`${fact("residencyStay")}`,
       "A founder community",
       "Mentors and expert sessions",
-      "Market Connect and Investor Connect",
+      c`Market Connect and ${fact("investorSummit")}`,
     ],
   },
   youGive: {
@@ -126,43 +135,10 @@ export const residency = {
       heading: "Not a fit",
       items: [
         "Looking for a holiday base or a place to work remotely for a few weeks",
-        "Unable to give time to local founders while in Rey",
+        "Unable to give time to founders from Sikkim while in Rey",
       ],
     },
     international: c`International founders are welcome. ${fact("permitGuidance")}.`,
-  },
-} satisfies PageCopy & Record<string, unknown>;
-
-export const homestays = {
-  path: "/homestays",
-  title: "For homestay owners",
-  description:
-    "Training for Rey's homestay families to host founders who come to live and work in the village, to a world-class standard.",
-  eyebrow: "Host in Rey",
-  heading: "Host the world, from your home.",
-  intro:
-    "RASTA trains Rey's homestay families to host the founders who come to live and work in the village, to a world-class standard.",
-  door: "host",
-  training: {
-    heading: "What the training covers",
-    items: ["Hospitality", "Hygiene", "Online listings", "Pricing", "Guest experience"],
-  },
-  commitment: {
-    heading: "What your family commits to",
-    paragraphs: [c`${fact("hostCommitment")}.`],
-  },
-  yakten: {
-    heading: "What Yakten's families found",
-    paragraphs: [
-      c`In Yakten, ${fact("yaktenHosts")} have hosted guests from ${fact("yaktenNationalities")} countries.`,
-      "[TBC: the Yakten story in the families' own words]",
-    ],
-  },
-  join: {
-    heading: "How to join",
-    paragraphs: [
-      c`Fill in a short form, or call ${fact("contactPhone")}. The team will visit your home.`,
-    ],
   },
 } satisfies PageCopy & Record<string, unknown>;
 
@@ -178,6 +154,12 @@ export const rey = {
   intro: c`Rey is the village ${fact("reyDistance")} where resident founders live and work, and every facility on this page is marked Live, Being built or Planned.`,
   door: "residency",
   adminName: c`Administrative name: ${fact("reyAdminName")}.`,
+  families: {
+    heading: "Rey's homestay families",
+    paragraphs: [
+      "Resident founders live with Rey's homestay families. The founders' stays and meals bring the families a steady income, and the families learn from the founders living with them, through mentoring and everyday conversation.",
+    ],
+  },
   groups: [
     {
       heading: "Living",
@@ -227,11 +209,11 @@ export const communityPage = {
   meetups: { heading: "Meetups so far" },
   met: { heading: "Who we have met", paragraphs: [c`We have spoken with ${fact("foundersMet")}.`] },
   photos: [
-    "the Entrepreneurs Coffee Meetup",
+    photos.coffeeMeetup,
+    photos.chaiPeCharcha,
+    photos.foundersMeetup,
     "an Adda evening with Gangtok founders",
-    "Chai pe Charcha with the District Collector",
-    "founders at a RASTA meetup",
-  ],
+  ] satisfies PhotoRef[],
 } satisfies PageCopy & Record<string, unknown>;
 
 export const about = {
@@ -246,23 +228,22 @@ export const about = {
       {
         label: "What",
         value:
-          "Sikkim's startup ecosystem. It accelerates local founders in Gangtok, runs a founders' residency in Rey and trains Rey's homestay families to host them.",
+          "Sikkim's startup ecosystem. It accelerates founders from Sikkim, and brings founders from across India and the world to build in Rey, where they mentor local businesses.",
       },
       { label: "Run by", value: c`${fact("runBy")}` },
       { label: "Where", value: c`Gangtok district, and Rey, ${fact("reyDistance")}` },
       {
         label: "Who it is for",
-        value:
-          "Local founders in Gangtok district, founders from across India and the world, and homestay owners in Rey.",
+        value: "Founders from Sikkim, and founders from across India and the world.",
       },
       { label: "How to apply", value: "Choose your path at www.rastasikkim.org/apply." },
       { label: "Contact", value: c`${fact("contactEmail")}` },
     ] satisfies { label: string; value: Copy }[],
   },
   story: {
-    heading: "From Yakten to Rey",
+    heading: "From the creators of Nomad Sikkim",
     paragraphs: [
-      c`On ${fact("yaktenDate")}, Yakten became ${fact("yaktenTitle")}. Remote professionals lived with ${fact("yaktenHosts")}, and the guests who came to work ended up mentoring local businesses.`,
+      c`RASTA comes from the team behind Nomad Sikkim. On ${fact("yaktenDate")}, Yakten became ${fact("yaktenTitle")}. Remote professionals lived with ${fact("yaktenHosts")}, and the guests who came to work ended up mentoring ${fact("businessesMentored")} local businesses.`,
       c`The model travelled to Gumpadara, ${fact("gumpadaraCommunity")}, in ${fact("gumpadaraDate")}. Rey is the next step: instead of remote workers, founders; instead of mentoring by chance, mentoring by design.`,
     ],
   },
@@ -276,10 +257,11 @@ export const about = {
 export const faqPage = {
   path: "/faq",
   title: "Questions",
-  description: "Answers about RASTA for local founders, resident founders and homestay owners.",
+  description:
+    "Answers about RASTA for founders from Sikkim and founders from across India and the world.",
   heading: "Questions",
   intro:
-    "Answers to the questions local founders, resident founders and homestay owners ask most, grouped by path.",
+    "Answers to the questions founders from Sikkim and founders from across India and the world ask most, grouped by path.",
 } satisfies PageCopy;
 
 export const contact = {
@@ -288,8 +270,6 @@ export const contact = {
   description: "How to reach the RASTA team.",
   heading: "Contact",
   intro:
-    "Write to the RASTA team or ask for a call, whether you are a founder, a homestay owner, a mentor, a partner or the press.",
-  email: c`Email: ${fact("contactEmail")}`,
-  phone: c`Phone: ${fact("contactPhone")}`,
-  form: "[TBC: contact form, wired to Supabase and email in a later step]",
+    "Write to the RASTA team or call, whether you are a founder, a mentor, a partner or the press.",
+  channels: { heading: "Write or call" },
 } satisfies PageCopy & Record<string, unknown>;

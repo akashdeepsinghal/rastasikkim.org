@@ -6,12 +6,11 @@ import { copyText } from "@/lib/copy";
 const items = faqGroups.flatMap((g) => g.items);
 
 describe("content/faq", () => {
-  it("has the six groups from the plan, none empty", () => {
+  it("is grouped by the two paths, then Rey, applying and international founders", () => {
     expect(faqGroups.map((g) => g.title)).toEqual([
-      "Local founders",
-      "Residency",
+      "Founders from Sikkim",
+      "Founders globally",
       "Living in Rey",
-      "Homestay owners",
       "Applying",
       "International founders",
     ]);

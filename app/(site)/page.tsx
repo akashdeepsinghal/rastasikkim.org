@@ -1,8 +1,9 @@
 import { Community } from "@/components/home/community";
-import { Build, Grow, Host } from "@/components/home/door-sections";
+import { Build, Grow } from "@/components/home/door-sections";
 import { Doors } from "@/components/home/doors";
 import { Hero } from "@/components/home/hero";
 import { Loop } from "@/components/home/loop";
+import { NomadSikkim } from "@/components/home/nomad-sikkim";
 import { Questions } from "@/components/home/questions";
 import { Story } from "@/components/home/story";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -15,13 +16,13 @@ export const metadata = {
   ...pageMetadata({
     title: "RASTA: Sikkim is a place to build",
     description:
-      "RASTA is Sikkim's startup ecosystem: grow your business in Gangtok, build your startup in Rey, or host the founders who come to build there.",
+      "RASTA is Sikkim's startup ecosystem: founders from Sikkim grow their businesses, and founders from across India and the world build in Rey, India's first startup village.",
     path: "/",
   }),
   title: { absolute: "RASTA: Sikkim is a place to build" },
 };
 
-/** The ten homepage sections (plan section E). */
+/** The homepage: hero, Nomad Sikkim, the two paths, the loop, the story, community, questions, apply. */
 export default function HomePage() {
   const faq = faqSchema(homeFaq);
   return (
@@ -30,10 +31,10 @@ export default function HomePage() {
       <JsonLd data={websiteSchema()} />
       {faq ? <JsonLd data={faq} /> : null}
       <Hero />
+      <NomadSikkim />
       <Doors />
       <Grow />
       <Build />
-      <Host />
       <Loop />
       <Story />
       <Community />
