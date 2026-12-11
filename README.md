@@ -9,6 +9,27 @@ The public site and application platform for RASTA, Sikkim's startup ecosystem. 
 - `cp .env.example .env.local`
 - `pnpm dev` and open http://localhost:3000
 
+## Database (Supabase)
+
+Docker must be running. Schema changes only go through migrations in `supabase/migrations`.
+
+| Command | What it does |
+| --- | --- |
+| `pnpm db:start` / `pnpm db:stop` | Start or stop the local stack (API, Postgres, Auth, Studio at http://127.0.0.1:54323, mail catcher at http://127.0.0.1:54324) |
+| `pnpm db:reset` | Rebuild the local database from the migrations and `supabase/seed.sql` |
+| `pnpm exec supabase migration new <name>` | Create a migration |
+| `pnpm db:types` | Regenerate `types/database.ts` (run after every migration; CI checks it) |
+| `pnpm db:test` | Row-level security tests in `supabase/tests` (pgTAP) |
+| `pnpm db:lint` | Supabase schema linter |
+
+Every table has row-level security with no access unless a policy grants it. Roles cannot be changed through the API. To make someone an admin, a database owner runs this in the SQL editor:
+
+```sql
+update public.profiles set roles = array['admin']::public.app_role[] where email = 'person@example.com';
+```
+
+The local seed creates `admin@rasta.test` (an admin) and one open test cohort. It never runs against a hosted project.
+
 ## Checks
 
 | Command | What it runs |
