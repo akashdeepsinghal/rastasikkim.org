@@ -7,22 +7,23 @@ import { applyCta, sectionIds } from "@/content/site";
 // businesses in Sikkim, and one application. Rey is one section of the story.
 // Facts come from content/facts.ts and render as [TBC] until confirmed.
 
+export type Logo = { src: string; alt: string; width: number; height: number };
+
+/** The Government of Sikkim emblem, supplied by the team on 12 Dec 2026. */
+export const governmentOfSikkimLogo: Logo = {
+  src: "/logos/government-of-sikkim.png",
+  alt: "Government of Sikkim",
+  width: 276,
+  height: 288,
+};
+
 export const hero = {
   /** Government of Sikkim emblem with "An initiative of ..." (team request, 12 Dec 2026). */
   initiative: {
     lead: "An initiative of",
     fact: "initiativeOf",
-    logo: {
-      src: "/logos/government-of-sikkim.png",
-      alt: "Government of Sikkim",
-      width: 276,
-      height: 288,
-    },
-  } satisfies {
-    lead: string;
-    fact: TextFactKey;
-    logo: { src: string; alt: string; width: number; height: number };
-  },
+    logo: governmentOfSikkimLogo,
+  } satisfies { lead: string; fact: TextFactKey; logo: Logo },
   eyebrow: ["Gangtok, Sikkim", "January to March 2027"],
   headline: "Sikkim is a place to build.",
   supporting: [
@@ -313,6 +314,7 @@ export type TeamGroup = {
   name: string;
   role: Copy;
   link?: { label: string; urlFact: TextFactKey };
+  logo?: Logo;
 };
 
 export const team = {
@@ -325,7 +327,11 @@ export const team = {
       role: "Runs RASTA.",
       link: { label: "Visit Sarvahitey", urlFact: "sarvahiteyUrl" },
     },
-    { name: "District Administration, Gangtok", role: "Runs RASTA with Sarvahitey." },
+    {
+      name: "District Administration, Gangtok",
+      role: "Runs RASTA with Sarvahitey.",
+      logo: governmentOfSikkimLogo,
+    },
     {
       name: "The Nomad Sikkim team",
       role: c`Made Yakten ${fact("yaktenTitle")}, took the idea to Gumpadara, and now builds RASTA and Rey.`,

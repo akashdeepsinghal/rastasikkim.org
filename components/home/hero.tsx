@@ -1,7 +1,7 @@
 import { Fragment } from "react";
-import Image from "next/image";
 import Link from "next/link";
 
+import { LogoImage } from "@/components/home/logo-image";
 import { Container } from "@/components/site/container";
 import { Fact } from "@/components/site/fact";
 import { Photo } from "@/components/site/photo";
@@ -18,16 +18,7 @@ export function Hero() {
       <Container className="grid items-center gap-10 pt-6 pb-16 md:pt-6 md:pb-24 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-6">
           <div className="mb-8 flex items-center gap-4">
-            <Image
-              src={hero.initiative.logo.src}
-              alt={hero.initiative.logo.alt}
-              width={hero.initiative.logo.width}
-              height={hero.initiative.logo.height}
-              // Pre-sized at 3x for crisp thin lines; the optimiser's resampling softens them.
-              unoptimized
-              loading="eager"
-              className="h-20 w-auto shrink-0 md:h-24"
-            />
+            <LogoImage logo={hero.initiative.logo} className="h-20 md:h-24" eager />
             <p className="border-l border-line pl-4 text-small leading-snug text-ink-soft">
               {hero.initiative.lead}
               <span className="block font-semibold text-ink">
