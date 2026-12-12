@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { findStep } from "../../lib/forms/engine";
 import { localForm } from "../../lib/forms/local";
-import { signIn, supabaseReady, uniqueEmail } from "./helpers/auth";
+import { signIn, supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
 import {
   expectSaved,
   expectStep,
@@ -35,7 +35,7 @@ const answers: Record<string, StepAnswers> = {
 };
 
 test.describe("application for founders in Sikkim", () => {
-  test.skip(!supabaseReady, "needs the local Supabase stack: pnpm db:start && pnpm db:env");
+  test.skip(!supabaseReady, supabaseSkipReason);
 
   test("signed-out visitors start straight away, and looking creates nothing", async ({
     page,
@@ -109,6 +109,17 @@ test.describe("application for founders in Sikkim", () => {
     const message = await latestEmailTo(page.request, email, "We have your RASTA application");
     expect(message.Text).toContain("Hello Pema Bhutia");
     expect(message.Text).toContain("Selection results will be announced on 2 January 2027.");
+
+    // The team hears about it too, with every answer, and can reply to the applicant.
+    const alert = await latestEmailTo(
+      page.request,
+      "rastasikkim@gmail.com",
+      "New RASTA application: Pema Bhutia, Kanchen Crafts",
+      email,
+    );
+    expect(alert.Text).toContain("Sales drop sharply outside the tourist season.");
+    expect(alert.Text).toContain("Market and sales, Finance and compliance");
+    expect(alert.ReplyTo?.[0]?.Address).toBe(email);
 
     // One application per person: coming back opens the same one, not a new draft.
     await page.goto("/apply");

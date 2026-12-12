@@ -2,7 +2,14 @@ import "server-only";
 
 import { Resend } from "resend";
 
-export type Email = { to: string; subject: string; text: string; html: string };
+export type Email = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  /** Where replies go, when that is not the sender (for example the applicant). */
+  replyTo?: string;
+};
 
 /**
  * Sends a transactional email. Production uses Resend (RESEND_API_KEY, EMAIL_FROM).
@@ -31,6 +38,7 @@ export async function sendEmail(email: Email): Promise<{ sent: boolean }> {
         body: JSON.stringify({
           From: { Email: address, Name: name },
           To: [{ Email: email.to }],
+          ...(email.replyTo ? { ReplyTo: [{ Email: email.replyTo }] } : {}),
           Subject: email.subject,
           Text: email.text,
           HTML: email.html,

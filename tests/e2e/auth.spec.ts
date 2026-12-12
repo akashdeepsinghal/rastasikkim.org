@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { signIn, signInLinkFor, supabaseReady, uniqueEmail } from "./helpers/auth";
+import { signIn, signInLinkFor, supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
 
 test.describe("sign in", () => {
-  test.skip(!supabaseReady, "needs the local Supabase stack: pnpm db:start && pnpm db:env");
+  test.skip(!supabaseReady, supabaseSkipReason);
 
   test("a magic link signs a new person in and returns them to where they were going", async ({
     page,

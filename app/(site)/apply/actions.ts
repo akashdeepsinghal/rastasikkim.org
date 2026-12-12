@@ -6,8 +6,9 @@ import { z } from "zod";
 import { factText, isTbc } from "@/content/facts";
 import { requestOrigin } from "@/lib/auth/origin";
 import { getUser } from "@/lib/auth/session";
-import { sendEmail } from "@/lib/email/send";
+import { sendEmail, type Email } from "@/lib/email/send";
 import { applicationReceivedEmail } from "@/lib/email/templates/application-received";
+import { newApplicationAlertEmail } from "@/lib/email/templates/new-application-alert";
 import {
   draftStepSchema,
   findStep,
@@ -190,7 +191,8 @@ export async function submitApplication(applicationId: string): Promise<SubmitRe
   const form = getForm(app.type);
   const answers = (app.answers ?? {}) as Answers;
   const cohorts = await openCohortOptions(app.type);
-  const issues = validateApplication(form, answers, formContext(cohorts));
+  const ctx = formContext(cohorts);
+  const issues = validateApplication(form, answers, ctx);
   if (issues.length > 0) return { ok: false, reason: "incomplete", issues };
 
   const cofounders = cofounderField(form);
@@ -205,7 +207,7 @@ export async function submitApplication(applicationId: string): Promise<SubmitRe
   }
 
   const promoted = form.promote(answers);
-  const { error } = await supabase
+  const { data: sent, error } = await supabase
     .from("applications")
     .update({
       status: "submitted",
@@ -215,19 +217,26 @@ export async function submitApplication(applicationId: string): Promise<SubmitRe
       phone: promoted.phone,
       cohort_id: cohorts.some((c) => c.value === promoted.cohort_id) ? promoted.cohort_id : null,
     })
-    .eq("id", app.id);
+    .eq("id", app.id)
+    // Only a draft can be sent, so a double submit sends the emails once.
+    .eq("status", "draft")
+    .select("submitted_at");
   if (error) return { ok: false, reason: "error" };
+  if (!sent || sent.length === 0) redirect(`${formPath(app.type)}/submitted`);
 
   // Write to the address they gave in the form; the sign-in email is the fallback.
-  const to = answerEmail(form, answers) ?? user.email;
-  if (to) {
+  const applicantEmail = answerEmail(form, answers) ?? user.email;
+  const team = factText("contactEmail");
+  const emails: Email[] = [];
+
+  if (applicantEmail) {
     const timeline =
       app.type === "local"
         ? `Selection results will be announced on ${factText("resultsDate")}`
         : factText("decisionTimeline");
-    await sendEmail(
+    emails.push(
       applicationReceivedEmail({
-        to,
+        to: applicantEmail,
         type: app.type,
         name: promoted.applicant_name,
         statusUrl: `${await requestOrigin()}/apply/status`,
@@ -240,6 +249,27 @@ export async function submitApplication(applicationId: string): Promise<SubmitRe
       }),
     );
   }
+
+  // Tell the team (the contact inbox in content/facts.ts) about every new application.
+  if (!isTbc(team)) {
+    emails.push(
+      newApplicationAlertEmail({
+        to: team,
+        type: app.type,
+        form,
+        ctx,
+        answers,
+        applicationId: app.id,
+        name: promoted.applicant_name,
+        organisation: promoted.organisation_name,
+        applicantEmail,
+        submittedAt: new Date(sent[0]?.submitted_at ?? Date.now()),
+      }),
+    );
+  }
+
+  // sendEmail never throws, so one failed email cannot undo the submission.
+  await Promise.all(emails.map(sendEmail));
 
   redirect(`${formPath(app.type)}/submitted`);
 }

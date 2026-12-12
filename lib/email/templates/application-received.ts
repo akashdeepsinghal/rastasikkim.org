@@ -1,3 +1,4 @@
+import { escapeHtml as escape } from "@/lib/email/html";
 import type { Email } from "@/lib/email/send";
 
 const titles = {
@@ -16,12 +17,6 @@ type Input = {
   /** True when they applied without signing in, so the status page opens only in that browser. */
   sameBrowserOnly?: boolean;
 };
-
-const escape = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
-  );
 
 /** Confirmation email after an application is sent. Plain words; no unconfirmed facts. */
 export function applicationReceivedEmail({

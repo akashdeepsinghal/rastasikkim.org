@@ -2,10 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
-/** Values from .env.local (written by `pnpm db:env`). */
-export function localEnv(): Record<string, string> {
-  if (!existsSync(".env.local")) return {};
-  const entries = readFileSync(".env.local", "utf8")
+function readEnvFile(path: string): Record<string, string> {
+  if (!existsSync(path)) return {};
+  const entries = readFileSync(path, "utf8")
     .split("\n")
     .map((line) => line.match(/^([A-Z0-9_]+)=(.*)$/))
     .filter((m): m is RegExpMatchArray => m !== null)
@@ -13,16 +12,38 @@ export function localEnv(): Record<string, string> {
   return Object.fromEntries(entries);
 }
 
+/**
+ * The app's settings as Next.js sees them: .env, then .env.local on top (written by
+ * `pnpm db:env`), then the process environment on top of both.
+ */
+export function localEnv(): Record<string, string> {
+  const files = { ...readEnvFile(".env"), ...readEnvFile(".env.local") };
+  const fromProcess = Object.fromEntries(
+    Object.keys(files)
+      .concat(["NEXT_PUBLIC_SUPABASE_URL", "MAILPIT_URL", "RESEND_API_KEY"])
+      .filter((key) => process.env[key] !== undefined)
+      .map((key) => [key, process.env[key]!]),
+  );
+  return { ...files, ...fromProcess };
+}
+
 const env = localEnv();
+const supabaseIsLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(
+  env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+);
+const sendsRealEmail = Boolean(env.RESEND_API_KEY);
 
 /**
  * Auth tests need the local Supabase stack (pnpm db:start, pnpm db:env). They create
  * users and applications and read mail from the local catcher, so they skip when the
- * app points at a hosted project: never run them against the live database.
+ * app points at a hosted project (never test against the live database) or when
+ * RESEND_API_KEY is set (the app would send real email, including to the team inbox).
  */
-const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-export const supabaseReady = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(supabaseUrl);
-const mailpitUrl = env.MAILPIT_URL ?? process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
+export const supabaseReady = supabaseIsLocal && !sendsRealEmail;
+export const supabaseSkipReason = !supabaseIsLocal
+  ? "needs the local Supabase stack: pnpm db:start && pnpm db:env"
+  : "RESEND_API_KEY is set, so the app would send real email: unset it for e2e runs";
+const mailpitUrl = env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 
 export function uniqueEmail(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@rasta.test`;
