@@ -5,19 +5,54 @@ import { factItems, facts, tbc } from "@/content/facts";
 import { tracks } from "@/content/home";
 import { sectionIds } from "@/content/site";
 
-/** The six growth stages as a staircase: each step a little higher than the last. */
+/**
+ * The six growth stages. On wide screens, a staircase: each step a little higher than
+ * the last. Below that, a vertical climb: numbered points on a line, each a little
+ * more filled than the last. One list either way, so the content is never repeated.
+ */
 function StageClimb() {
   const stages = factItems("stages");
   if (!stages) return <Tbc>{tbc(facts.stages.label)}</Tbc>;
+  const last = stages.length - 1;
   return (
-    <ol className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:items-end lg:gap-x-2">
+    <ol className="max-w-text lg:grid lg:max-w-none lg:grid-cols-6 lg:items-end lg:gap-x-2">
       {stages.map((stage, i) => (
-        <li key={stage} className="flex flex-col">
-          <span className="text-small text-ink-soft">Stage {i + 1}</span>
-          <span className="font-medium">{stage}</span>
+        <li
+          key={stage}
+          className="relative flex items-center gap-4 pb-6 last:pb-0 lg:flex-col lg:items-stretch lg:gap-0 lg:pb-0"
+        >
+          {/* Narrow screens: the line joining this point to the next. */}
+          {i < last ? (
+            <span
+              aria-hidden
+              className="absolute top-9 bottom-1 left-4 w-0.5 -translate-x-1/2 bg-teal/30 lg:hidden"
+            />
+          ) : null}
           <span
             aria-hidden
-            className="mt-3 border-t-2 border-teal bg-teal/10"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-teal font-serif text-small font-semibold lg:hidden"
+            style={
+              i === last
+                ? { backgroundColor: "var(--color-teal)", color: "var(--color-paper)" }
+                : {
+                    backgroundColor: `color-mix(in oklab, var(--color-teal) ${i * 7}%, var(--color-paper))`,
+                    color: "var(--color-teal)",
+                  }
+            }
+          >
+            {i + 1}
+          </span>
+          <span className="flex flex-col">
+            <span className="sr-only text-small text-ink-soft lg:not-sr-only">
+              Stage {i + 1}
+              <span className="sr-only">: </span>
+            </span>
+            <span className="font-medium">{stage}</span>
+          </span>
+          {/* Wide screens: the step itself. */}
+          <span
+            aria-hidden
+            className="mt-3 hidden border-t-2 border-teal bg-teal/10 lg:block"
             style={{ height: `${12 + i * 14}px` }}
           />
         </li>
