@@ -66,13 +66,15 @@ export function Hero() {
             <Rich copy={hero.deadline} />
           </p>
         </div>
-        <Photo
-          {...photoProps(hero.photo)}
-          aspect="4/3"
-          className="lg:col-span-6"
-          sizes="(min-width: 1200px) 564px, (min-width: 1024px) 47vw, calc(100vw - 48px)"
-          priority
-        />
+        <figure className="lg:col-span-6">
+          <Photo
+            {...photoProps(hero.photo)}
+            aspect="4/3"
+            sizes="(min-width: 1200px) 564px, (min-width: 1024px) 47vw, calc(100vw - 48px)"
+            priority
+          />
+          <figcaption className="mt-3 text-small text-ink-soft">{hero.caption}</figcaption>
+        </figure>
       </Container>
     </section>
   );

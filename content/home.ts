@@ -34,7 +34,8 @@ export const hero = {
   secondary: { label: "Explore the Programme", href: `#${sectionIds.programme}` } satisfies Cta,
   promises: ["programmeFee", "equity", "localCommitment"] satisfies TextFactKey[],
   deadline: c`Applications close: ${fact("applicationDeadline")}`,
-  photo: photos.foundersMeetup satisfies PhotoRef,
+  photo: photos.chaiPeCharcha satisfies PhotoRef,
+  caption: "Chai pe Charcha with the District Collector of Gangtok.",
 };
 
 export const founders = {
@@ -228,8 +229,9 @@ export const motion = {
     fact: TextFactKey;
     label: string;
   },
-  photo: photos.chaiPeCharcha satisfies PhotoRef,
-  caption: "Chai pe Charcha with the District Collector of Gangtok.",
+  /** The Chai pe Charcha photo leads the hero, so this section shows another meetup. */
+  photo: photos.foundersMeetup satisfies PhotoRef,
+  caption: "Founders at a RASTA meetup in Gangtok.",
 };
 
 export type Stop = { place: Copy; when: Copy; photo: PhotoRef };
