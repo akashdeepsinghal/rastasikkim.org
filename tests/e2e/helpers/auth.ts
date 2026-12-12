@@ -15,10 +15,13 @@ export function localEnv(): Record<string, string> {
 
 const env = localEnv();
 
-/** Auth tests need the local Supabase stack (pnpm db:start, pnpm db:env). */
-export const supabaseReady = Boolean(
-  env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL,
-);
+/**
+ * Auth tests need the local Supabase stack (pnpm db:start, pnpm db:env). They create
+ * users and applications and read mail from the local catcher, so they skip when the
+ * app points at a hosted project: never run them against the live database.
+ */
+const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+export const supabaseReady = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(supabaseUrl);
 const mailpitUrl = env.MAILPIT_URL ?? process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 
 export function uniqueEmail(prefix: string): string {
