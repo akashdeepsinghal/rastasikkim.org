@@ -61,7 +61,7 @@ test("home offers one programme and sends every Apply button to it", async ({ pa
   const applyLinks = main.getByRole("link", { name: /^Apply/ });
   expect(await applyLinks.count()).toBeGreaterThanOrEqual(2);
   for (const link of await applyLinks.all()) {
-    await expect(link).toHaveAttribute("href", "/apply/local");
+    await expect(link).toHaveAttribute("href", "/apply");
   }
   await expect(main.locator('a[href*="residency"]')).toHaveCount(0);
   // Rey is part of the story: no application link in its section.

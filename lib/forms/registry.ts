@@ -20,6 +20,11 @@ export function isOpenForm(type: ApplicationType): boolean {
   return openForms.includes(type);
 }
 
+/** Where each form lives. The Sikkim founders' form is the main one, so it sits at /apply. */
+export function formPath(type: ApplicationType): string {
+  return type === "local" ? "/apply" : `/apply/${type}`;
+}
+
 export function getForm(type: ApplicationType): FormDefinition {
   const form = forms[type];
   if (!form) throw new Error(`No form is defined for ${type}.`);

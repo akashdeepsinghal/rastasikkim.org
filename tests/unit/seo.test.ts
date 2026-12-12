@@ -20,10 +20,10 @@ afterEach(() => {
 
 describe("breadcrumbs", () => {
   it("runs from home through each parent page", () => {
-    expect(breadcrumbTrail("/apply/local").map((r) => r.title)).toEqual([
+    expect(breadcrumbTrail("/apply/status").map((r) => r.title)).toEqual([
       "Home",
       "Apply",
-      "Apply as a founder from Sikkim",
+      "Application status",
     ]);
     expect(breadcrumbTrail("/rey").map((r) => r.path)).toEqual(["/", "/rey"]);
   });

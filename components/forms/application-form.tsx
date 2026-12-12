@@ -22,7 +22,7 @@ import {
   type StepValues,
 } from "@/lib/forms/engine";
 import { INDIA } from "@/lib/forms/options";
-import { formContext, getForm } from "@/lib/forms/registry";
+import { formContext, formPath, getForm } from "@/lib/forms/registry";
 import { cn } from "@/lib/utils";
 
 export type ApplicationFormProps = {
@@ -178,7 +178,7 @@ export function ApplicationForm({
   const total = stepIds.length;
   const title = step?.title ?? "Review and send";
   const country = useWatch({ control, name: "founders.country" }) as string | undefined;
-  const signInHref = `/sign-in?next=${encodeURIComponent(`/apply/${type}?step=${currentId}`)}`;
+  const signInHref = `/sign-in?next=${encodeURIComponent(`${formPath(type)}?step=${currentId}`)}`;
 
   return (
     <FormProvider {...methods}>

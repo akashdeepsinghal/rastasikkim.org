@@ -21,12 +21,6 @@ export const publicRoutes: readonly PublicRoute[] = [
   { path: "/faq", title: "Questions", applyBand: true, indexable: true },
   { path: "/contact", title: "Contact", applyBand: true, indexable: true },
   { path: "/apply", title: "Apply", applyBand: false, indexable: true },
-  {
-    path: "/apply/local",
-    title: "Apply as a founder from Sikkim",
-    applyBand: false,
-    indexable: true,
-  },
   { path: "/apply/residency", title: "Apply for the residency", applyBand: false, indexable: true },
   { path: "/apply/status", title: "Application status", applyBand: false, indexable: false },
   { path: "/sign-in", title: "Sign in", applyBand: false, indexable: false },
@@ -35,7 +29,7 @@ export const publicRoutes: readonly PublicRoute[] = [
   { path: "/accessibility", title: "Accessibility", applyBand: false, indexable: true },
 ];
 
-/** Home, then each parent that is itself a page, then the page: "/apply/local" -> Home, Apply, Apply as a local founder. */
+/** Home, then each parent that is itself a page, then the page: "/apply/status" -> Home, Apply, Application status. */
 export function breadcrumbTrail(path: string): PublicRoute[] {
   const byPath = new Map(publicRoutes.map((r) => [r.path, r]));
   const parts = path.split("/").filter(Boolean);

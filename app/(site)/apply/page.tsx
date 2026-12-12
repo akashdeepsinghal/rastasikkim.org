@@ -1,39 +1,52 @@
-import Link from "next/link";
+import { Suspense } from "react";
 
+import { ApplicationLoader } from "@/components/forms/application-loader";
 import { Container } from "@/components/site/container";
-import { Rich } from "@/components/site/rich";
+import { Fact } from "@/components/site/fact";
 import { PageHeader } from "@/components/site/section";
-import { applyChoices, applyPage as page } from "@/content/apply";
+import { applyForms } from "@/content/apply";
+import { factText } from "@/content/facts";
 import { pageMetadata } from "@/lib/seo/metadata";
+
+const page = applyForms.local;
 
 export const metadata = pageMetadata(page);
 
-/** The three-way choice, so no one fills in the wrong form (plan section D). */
+/** Shown under every step, for founders who would rather talk than type. */
+function TalkToUs() {
+  const phone = factText("contactPhone");
+  const email = factText("contactEmail");
+  return (
+    <p className="text-small text-ink-soft">
+      Prefer to talk? Call{" "}
+      <a
+        href={`tel:${phone.replace(/[^+\d]/g, "")}`}
+        className="text-teal underline underline-offset-4"
+      >
+        <Fact k="contactPhone" />
+      </a>{" "}
+      or write to{" "}
+      <a href={`mailto:${email}`} className="text-teal underline underline-offset-4">
+        <Fact k="contactEmail" />
+      </a>
+      , and the team will help you apply.
+    </p>
+  );
+}
+
 export default function ApplyPage() {
   return (
     <>
       <PageHeader path={page.path} title={page.heading} intro={page.intro} />
-      <Container className="py-12 md:py-16">
-        <ul className="grid gap-4 md:grid-cols-2">
-          {applyChoices.map((choice) => (
-            <li key={choice.door}>
-              <Link
-                href={choice.href}
-                className="group flex h-full flex-col rounded-lg border border-line bg-paper p-6 transition-colors duration-150 hover:border-ink-soft"
-              >
-                <span className="font-serif text-h3">{choice.label}</span>
-                <span className="mt-3 text-ink-soft">
-                  <Rich copy={choice.who} />
-                </span>
-                <span className="mt-4 text-small text-ink-soft">{choice.time}</span>
-                <span className="mt-6 font-medium text-teal group-hover:underline">
-                  Start <span aria-hidden>→</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Container>
+      <Suspense
+        fallback={
+          <Container className="py-12">
+            <p className="text-ink-soft">Loading your application…</p>
+          </Container>
+        }
+      >
+        <ApplicationLoader type="local" aside={<TalkToUs />} />
+      </Suspense>
     </>
   );
 }

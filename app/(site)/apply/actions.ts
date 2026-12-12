@@ -18,7 +18,7 @@ import {
   type FormDefinition,
   type Issue,
 } from "@/lib/forms/engine";
-import { formContext, getForm, isOpenForm } from "@/lib/forms/registry";
+import { formContext, formPath, getForm, isOpenForm } from "@/lib/forms/registry";
 import { getOrCreateApplication, openCohortOptions, syncCofounders } from "@/lib/forms/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
@@ -184,7 +184,7 @@ export async function submitApplication(applicationId: string): Promise<SubmitRe
     .eq("applicant_id", user.id)
     .maybeSingle();
   if (!app) return { ok: false, reason: "error" };
-  if (app.status === "submitted") redirect(`/apply/${app.type}/submitted`);
+  if (app.status === "submitted") redirect(`${formPath(app.type)}/submitted`);
   if (app.status !== "draft") return { ok: false, reason: "locked" };
 
   const form = getForm(app.type);
@@ -241,5 +241,5 @@ export async function submitApplication(applicationId: string): Promise<SubmitRe
     );
   }
 
-  redirect(`/apply/${app.type}/submitted`);
+  redirect(`${formPath(app.type)}/submitted`);
 }

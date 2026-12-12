@@ -7,7 +7,7 @@ import { parseDateSpan } from "@/lib/format";
 
 describe("homepage content", () => {
   it("sends every Apply button to the one application", () => {
-    expect(APPLY_HREF).toBe("/apply/local");
+    expect(APPLY_HREF).toBe("/apply");
     expect(applyLink.href).toBe(APPLY_HREF);
     expect(applyCta).toEqual({ label: "Apply to RASTA", href: APPLY_HREF });
     expect(hero.primary).toEqual(applyCta);

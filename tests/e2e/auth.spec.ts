@@ -54,6 +54,6 @@ test.describe("sign in", () => {
     await page.getByRole("button", { name: "Email me a sign-in link" }).click();
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     await page.goto(await signInLinkFor(page.request, email));
-    await expect(page).toHaveURL(/\/apply\/local$/);
+    await expect(page).toHaveURL(/\/apply$/);
   });
 });

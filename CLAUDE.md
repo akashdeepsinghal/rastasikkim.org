@@ -45,8 +45,8 @@ Do NOT build yet: member dashboard (/app), public startup/founder directories, j
 /about               includes a "RASTA at a glance" facts block
 /faq                 grouped by door, FAQPage JSON-LD
 /contact
-/apply               three-way choice
-/apply/local         local founder application (4 steps, ~10 min, mobile-first)
+/apply               local founder application (4 steps, ~10 min, mobile-first); /apply/local redirects here
+/apply/submitted     confirmation after sending
 /apply/residency     residency application (7 steps, ~25 min)
 /apply/host          homestay owner interest form (~3 min)
 /apply/status        signed-in applicant's statuses

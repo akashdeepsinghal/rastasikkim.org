@@ -19,7 +19,7 @@ test.describe("site shell", () => {
     }
     const apply = page.getByRole("banner").getByRole("link", { name: "Apply", exact: true });
     await expect(apply).toBeVisible();
-    await expect(apply).toHaveAttribute("href", "/apply/local");
+    await expect(apply).toHaveAttribute("href", "/apply");
     await expect(page.getByRole("button", { name: "Open menu" })).toBeHidden();
   });
 
@@ -67,7 +67,7 @@ test.describe("site shell", () => {
     await expect(footer).toContainText("Gangtok, Sikkim, India.");
     await expect(footer.getByRole("link", { name: "Apply", exact: true })).toHaveAttribute(
       "href",
-      "/apply/local",
+      "/apply",
     );
     await expect(footer.getByRole("link", { name: /residency|globally/i })).toHaveCount(0);
     for (const heading of ["RASTA", "Apply", "Elsewhere", "Legal"]) {

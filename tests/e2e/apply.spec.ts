@@ -40,12 +40,12 @@ test.describe("application for founders in Sikkim", () => {
   test("signed-out visitors start straight away, and looking creates nothing", async ({
     page,
   }) => {
-    await page.goto("/apply/local");
+    await page.goto("/apply");
     await expectStep(page, "About you");
     await expect(page.getByText("No sign-in needed.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute(
       "href",
-      "/sign-in?next=%2Fapply%2Flocal%3Fstep%3Dyou",
+      "/sign-in?next=%2Fapply%3Fstep%3Dyou",
     );
     // Nothing is saved (and no session started) until they type.
     await page.waitForTimeout(1500);
@@ -54,9 +54,15 @@ test.describe("application for founders in Sikkim", () => {
     expect(cookies.some((c) => c.name.includes("auth-token"))).toBe(false);
   });
 
+  test("old /apply/local links land on the form at /apply, keeping the step", async ({ page }) => {
+    await page.goto("/apply/local?step=help");
+    await expect(page).toHaveURL(/\/apply\?step=help$/);
+    await expectStep(page, "What do you need help with?");
+  });
+
   test("signed-in applicants get their sign-in email filled in", async ({ page }) => {
     const email = uniqueEmail("local-signed-in");
-    await signIn(page, email, "/apply/local");
+    await signIn(page, email, "/apply");
     await expectStep(page, "About you");
     await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
     await expect(page.getByLabel("Your email", { exact: true })).toHaveValue(email);
@@ -66,7 +72,7 @@ test.describe("application for founders in Sikkim", () => {
     page,
   }) => {
     const email = uniqueEmail("local");
-    await page.goto("/apply/local");
+    await page.goto("/apply");
     await expectStep(page, "About you");
 
     // Autosave (the first save starts the application), then a reload keeps every answer.
@@ -95,7 +101,7 @@ test.describe("application for founders in Sikkim", () => {
 
     // Submit: stored, confirmed on screen and by email.
     await page.getByRole("button", { name: "Send application" }).click();
-    await expect(page).toHaveURL(/\/apply\/local\/submitted$/);
+    await expect(page).toHaveURL(/\/apply\/submitted$/);
     await expect(page.getByRole("heading", { level: 1, name: "Application sent" })).toBeVisible();
     await expect(
       page.getByText("Selection results will be announced on 2 January 2027."),
@@ -105,7 +111,7 @@ test.describe("application for founders in Sikkim", () => {
     expect(message.Text).toContain("Selection results will be announced on 2 January 2027.");
 
     // One application per person: coming back opens the same one, not a new draft.
-    await page.goto("/apply/local");
+    await page.goto("/apply");
     await expect(page.getByText("You sent this application on")).toBeVisible();
     await page.goto("/apply/status");
     await expect(page.getByTestId("application-status")).toHaveCount(1);
@@ -113,7 +119,7 @@ test.describe("application for founders in Sikkim", () => {
   });
 
   test("the server refuses to send an incomplete application", async ({ page }) => {
-    await page.goto("/apply/local?step=review");
+    await page.goto("/apply?step=review");
     await expectStep(page, "Review and send");
     await page.getByRole("button", { name: "Send application" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "need attention" })).toBeVisible();

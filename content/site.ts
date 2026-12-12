@@ -43,7 +43,7 @@ export const secondaryNav: readonly InternalLink[] = [
 ];
 
 /** The one application. Every Apply button on the site leads here. */
-export const APPLY_HREF = "/apply/local";
+export const APPLY_HREF = "/apply";
 
 export const applyLink: InternalLink = { label: "Apply", href: APPLY_HREF };
 export const applyCta: InternalLink = { label: "Apply to RASTA", href: APPLY_HREF };

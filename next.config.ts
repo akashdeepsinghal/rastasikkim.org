@@ -35,6 +35,10 @@ const nextConfig: NextConfig = {
       // The homestay path was dropped on 11 Dec 2026; Rey's families appear on /rey.
       { source: "/homestays", destination: "/rey", permanent: false },
       { source: "/apply/host", destination: "/apply", permanent: false },
+      // 12 Dec 2026: the Sikkim founders' form moved from /apply/local to /apply.
+      // Query strings (?step=...) carry over, so shared and saved links keep working.
+      { source: "/apply/local", destination: "/apply", permanent: true },
+      { source: "/apply/local/submitted", destination: "/apply/submitted", permanent: true },
       // CLAUDE.md: /who-should-apply redirects to the anchor on /residency.
       {
         source: "/who-should-apply",
