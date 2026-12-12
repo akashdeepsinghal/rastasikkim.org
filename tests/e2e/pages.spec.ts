@@ -68,7 +68,7 @@ test("home offers one programme and sends every Apply button to it", async ({ pa
   await expect(page.locator("#rey").getByRole("link", { name: /apply/i })).toHaveCount(0);
 });
 
-test("home hero shows the Government of Sikkim emblem and whose initiative RASTA is", async ({
+test("home hero shows the Government of Sikkim emblem and whose joint initiative RASTA is", async ({
   page,
 }) => {
   await page.goto("/");
@@ -76,7 +76,9 @@ test("home hero shows the Government of Sikkim emblem and whose initiative RASTA
   const logo = hero.getByRole("img", { name: "Government of Sikkim" });
   await expect(logo).toBeVisible();
   expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await expect(hero).toContainText("An initiative ofDistrict Collectorate, Gangtok, Sikkim");
+  await expect(hero).toContainText(
+    "A joint initiative ofSarvahitey and District Collectorate, Gangtok, Sikkim",
+  );
 });
 
 test("home questions open and show an answer", async ({ page }) => {

@@ -18,9 +18,9 @@ export const governmentOfSikkimLogo: Logo = {
 };
 
 export const hero = {
-  /** Government of Sikkim emblem with "An initiative of ..." (team request, 12 Dec 2026). */
+  /** Government of Sikkim emblem with "A joint initiative of ..." (team request, 12 Dec 2026). */
   initiative: {
-    lead: "An initiative of",
+    lead: "A joint initiative of",
     fact: "initiativeOf",
     logo: governmentOfSikkimLogo,
   } satisfies { lead: string; fact: TextFactKey; logo: Logo },

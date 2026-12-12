@@ -68,10 +68,10 @@ export const facts = {
     confirmed: true,
   }),
   initiativeOf: text({
-    value: "District Collectorate, Gangtok, Sikkim",
-    label: "whose initiative RASTA is",
+    value: "Sarvahitey and District Collectorate, Gangtok, Sikkim",
+    label: "whose joint initiative RASTA is",
     source:
-      "Confirmed by the RASTA team, 12 Dec 2026, with the Government of Sikkim logo to show beside it",
+      "Confirmed by the RASTA team, 12 Dec 2026 (a joint initiative), with the Government of Sikkim logo to show beside it",
     asOf: "2026-12-12",
     confirmed: true,
   }),
