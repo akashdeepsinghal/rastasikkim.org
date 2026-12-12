@@ -3,11 +3,11 @@ import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = pageMetadata({
   title: "Application sent",
-  description: "Your RASTA residency application has been sent.",
-  path: "/apply/residency/submitted",
+  description: "Your RASTA application has been sent.",
+  path: "/apply/local/submitted",
   noIndex: true,
 });
 
-export default function ResidencySubmittedPage() {
-  return <SubmittedPage type="residency" />;
+export default function LocalSubmittedPage() {
+  return <SubmittedPage type="local" />;
 }

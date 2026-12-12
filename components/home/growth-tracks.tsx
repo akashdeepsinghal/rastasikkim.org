@@ -1,0 +1,60 @@
+import { Tbc } from "@/components/site/fact";
+import { Eyebrow, Lead, Section, SectionHeading } from "@/components/site/section";
+import { TrackTabs } from "@/components/home/track-tabs";
+import { factItems, facts, tbc } from "@/content/facts";
+import { tracks } from "@/content/home";
+import { sectionIds } from "@/content/site";
+
+/** The six growth stages as a staircase: each step a little higher than the last. */
+function StageClimb() {
+  const stages = factItems("stages");
+  if (!stages) return <Tbc>{tbc(facts.stages.label)}</Tbc>;
+  return (
+    <ol className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:items-end lg:gap-x-2">
+      {stages.map((stage, i) => (
+        <li key={stage} className="flex flex-col">
+          <span className="text-small text-ink-soft">Stage {i + 1}</span>
+          <span className="font-medium">{stage}</span>
+          <span
+            aria-hidden
+            className="mt-3 border-t-2 border-teal bg-teal/10"
+            style={{ height: `${12 + i * 14}px` }}
+          />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Section 5: five growth tracks (where a business stands) and six stages (how far it has climbed). */
+export function GrowthTracks() {
+  // Show only tracks the facts register confirms, in its order.
+  const confirmed = factItems("tracks") ?? [];
+  const items = confirmed
+    .map((name) => tracks.items.find((t) => t.name === name))
+    .filter((t): t is (typeof tracks.items)[number] => t !== undefined);
+
+  return (
+    <Section
+      id={sectionIds.tracks}
+      aria-labelledby="tracks-heading"
+      className="scroll-mt-16 md:scroll-mt-20"
+    >
+      <Eyebrow>{tracks.eyebrow}</Eyebrow>
+      <SectionHeading id="tracks-heading" className="mt-3">
+        {tracks.headline}
+      </SectionHeading>
+      <Lead copy={tracks.intro} className="mt-6" />
+      <div className="mt-12">
+        <TrackTabs tracks={items} challengesLabel={tracks.challengesLabel} />
+      </div>
+      <div className="mt-16 border-t border-line pt-10 md:mt-20">
+        <h3 className="text-h3">{tracks.stagesHeading}</h3>
+        <p className="mt-3 max-w-text text-ink-soft">{tracks.stagesIntro}</p>
+        <div className="mt-8">
+          <StageClimb />
+        </div>
+      </div>
+    </Section>
+  );
+}

@@ -9,7 +9,7 @@ import type { ApplicationType } from "@/lib/forms/engine";
 
 const titles: Record<ApplicationType, string> = {
   residency: "residency application",
-  local: "local founder application",
+  local: "RASTA application",
   host: "homestay interest form",
 };
 
@@ -46,7 +46,13 @@ export function SubmittedPage({ type }: { type: ApplicationType }) {
             ))}
           </ol>
           <p className="mt-8 text-ink-soft">
-            <Rich copy={c`When you will hear back: ${fact("decisionTimeline")}.`} />
+            <Rich
+              copy={
+                type === "local"
+                  ? c`Selection results will be announced on ${fact("resultsDate")}.`
+                  : c`When you will hear back: ${fact("decisionTimeline")}.`
+              }
+            />
           </p>
           <Button asChild className="mt-8">
             <Link href="/apply/status">See your application status</Link>

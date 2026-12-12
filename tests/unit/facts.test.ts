@@ -79,13 +79,25 @@ describe("content/facts", () => {
 
   it("keeps facts without an agreed source unconfirmed", () => {
     // Sources disagree (Yakten families and rooms) or none states them yet.
-    const open: TextFactKey[] = [
-      "yaktenFamilies",
-      "yaktenRooms",
-      "eligibility",
-      "decisionTimeline",
-      "travelRoutes",
-    ];
+    const open: TextFactKey[] = ["yaktenRooms", "eligibility", "decisionTimeline", "travelRoutes"];
     for (const key of open) expect(isTbc(factText(key)), key).toBe(true);
+  });
+
+  it("states the programme dates from the 12 Dec 2026 brief", () => {
+    expect(factText("applicationsOpenDate")).toBe("1 December 2026");
+    expect(factText("applicationDeadline")).toBe("28 December 2026");
+    expect(factText("resultsDate")).toBe("2 January 2027");
+    expect(factText("cohortStartDate")).toBe("4 January 2027");
+    expect(factText("sikkimCohortDates")).toBe("4 January to 15 March 2027");
+    expect(factText("summitDate")).toBe("15 March 2027");
+  });
+
+  it("never mentions the old 1 January start", () => {
+    for (const key of textKeys) expect(factText(key), key).not.toMatch(/\b1 January\b/);
+  });
+
+  it("states that there is no fee and no equity", () => {
+    expect(factText("programmeFee")).toBe("No programme fee");
+    expect(factText("equity")).toBe("No equity taken");
   });
 });

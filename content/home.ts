@@ -1,128 +1,232 @@
 import { c, count, fact, type Copy, type Cta } from "@/content/copy";
 import type { TextFactKey } from "@/content/facts";
 import { photos, type PhotoRef } from "@/content/photos";
-import { applyPaths, doorNames, type Door } from "@/content/site";
+import { applyCta, sectionIds } from "@/content/site";
 
-// Homepage copy (plan section E, revised 11 Dec 2026): two paths, founders from Sikkim
-// and founders globally, plus a section on Nomad Sikkim. Facts come from
-// content/facts.ts and render as [TBC] until confirmed.
+// Homepage copy (refocus brief, 12 Dec 2026): one programme, for founders and
+// businesses in Sikkim, and one application. Rey is one section of the story.
+// Facts come from content/facts.ts and render as [TBC] until confirmed.
 
 export const hero = {
+  eyebrow: ["Gangtok, Sikkim", "January to March 2027"],
   headline: "Sikkim is a place to build.",
-  supporting: c`RASTA accelerates founders from Sikkim and brings founders from across India and the world to Rey, ${fact("reyTitle")}, where they build their companies and mentor local businesses.`,
-  status: c`${fact("applicationsOpen")} until ${fact("applicationDeadline")} · Sikkim cohort: ${fact("sikkimCohortDates")}`,
-  primary: { label: "Apply", href: "/apply" } satisfies Cta,
-  secondary: { label: "See how RASTA works", href: "#paths" } satisfies Cta,
+  supporting: [
+    "Building a business is hard enough. You shouldn't have to figure everything out alone.",
+    "RASTA brings Sikkim's founders together with mentors, practical support and a community that helps businesses move forward.",
+  ],
+  primary: applyCta satisfies Cta,
+  secondary: { label: "Explore the Programme", href: `#${sectionIds.programme}` } satisfies Cta,
+  promises: ["programmeFee", "equity", "localCommitment"] satisfies TextFactKey[],
+  deadline: c`Applications close: ${fact("applicationDeadline")}`,
   photo: photos.foundersMeetup satisfies PhotoRef,
 };
 
-export const nomadSikkim = {
-  headline: "From the creators of Nomad Sikkim",
-  supporting: c`RASTA is built by the team behind Nomad Sikkim, which made Yakten ${fact("yaktenTitle")} on ${fact("yaktenDate")}, opened Gumpadara in ${fact("gumpadaraDate")} and is now building Rey.`,
-  figures: [
-    { fact: "yaktenTravellers", label: "travellers hosted" },
-    { fact: "yaktenNationalities", label: "nationalities hosted" },
-    { fact: "yaktenNights", label: "guest nights" },
-  ] satisfies { fact: TextFactKey; label: string }[],
-  award: c`Nomad Sikkim won ${fact("nomadSikkimAward")}.`,
-  /** Where and when the figures come from, shown under them. */
-  figuresSource: "Yakten figures from Nomad Sikkim records, July 2025 to November 2026.",
-  link: { label: "Visit Nomad Sikkim" },
-};
-
-export type DoorPanel = {
-  door: Door;
-  name: string;
-  detail: Copy;
-  line: Copy;
-  href: string;
-  photo: PhotoRef;
-};
-
-export const doors = {
-  headline: "Find your path.",
-  panels: [
-    {
-      door: "local",
-      name: doorNames.local,
-      detail: c`Cohort: ${fact("sikkimCohortDates")}`,
-      line: "Support desks, mentors and market access to grow your business.",
-      href: "/local-founders",
-      photo: photos.coffeeMeetup,
-    },
-    {
-      door: "residency",
-      name: doorNames.residency,
-      detail: "Residency in Rey, for the dates that suit you",
-      line: c`Live and build in ${fact("reyTitle")}, and mentor local businesses in return.`,
-      href: "/residency",
-      photo: photos.reyMonastery,
-    },
-  ] satisfies DoorPanel[],
-};
-
-export const grow = {
-  eyebrow: doorNames.local,
-  headline: "Grow your business, with a team behind you.",
-  supporting: c`RASTA works with ${fact("localFounderCount")} founders in Gangtok district. Each business gets a growth plan and help from ${count("desks")} support desks, and we measure how far it climbs.`,
-  cohort: c`The cohort runs ${fact("sikkimCohortDates")} and closes at ${fact("investorSummit")}. Apply by ${fact("applicationDeadline")}.`,
-  desksLabel: "The support desks",
-  ladderLabel: "How a business climbs",
-  primary: applyPaths.local,
-  secondary: { label: "Learn more", href: "/local-founders" } satisfies Cta,
-  photo: "a founder from Sikkim at work" satisfies PhotoRef,
-};
-
-export type Facility = { name: string; status: TextFactKey; photo: PhotoRef };
-
-export const build = {
-  eyebrow: doorNames.residency,
-  headline: c`Build your company from ${fact("reyTitle")}.`,
-  supporting: c`Live and work in Rey, ${fact("reyCommunity")} ${fact("reyDistance")}, with other founders and mentors, for the dates that suit you. In return, give time to founders from Sikkim and young people.`,
-  youGet: {
-    title: "You get",
-    items: [
-      c`${fact("residencyStay")}`,
-      "A founder community",
-      "Mentors and expert sessions",
-      c`Market Connect and ${fact("investorSummit")}`,
-    ] satisfies Copy[],
-  },
-  youGive: {
-    title: "You give",
-    items: [c`${fact("residencyCommitment")}`] satisfies Copy[],
-  },
-  facilitiesLabel: "Rey today",
-  facilities: [
-    { name: "Homestays", status: "facilityHomestays", photo: "a homestay in Rey" },
-    { name: "Coworking space", status: "facilityCoworking", photo: "the Rey coworking space" },
-    {
-      name: "Music library",
-      status: "facilityMusicLibrary",
-      photo: "the site of the Rey music library",
-    },
-  ] satisfies Facility[],
-  primary: applyPaths.residency,
-  secondary: { label: "Explore Rey", href: "/rey" } satisfies Cta,
-};
-
-export const loop = {
-  headline: "Everyone builds something.",
-  intro:
-    "The two paths feed each other, and the village gains too. That loop is what makes RASTA different.",
-  steps: [
-    "Founders globally mentor founders from Sikkim and hire local interns.",
-    "Founders from Sikkim grow their businesses and supply the village.",
-    "Rey's homestay families earn from the founders' stays and meals, and learn from the founders who live with them.",
+export const founders = {
+  headline: "By founders, for founders.",
+  paragraphs: [
+    "Every founder has a different challenge.",
+    "For some, it's finding customers. For others, it's pricing, managing money, building a team or figuring out what comes next.",
+    "RASTA brings people, experience and practical support around those challenges.",
   ],
+  pullQuote: "Less theory. More conversations, real work and progress.",
+  closing: "The programme is built around the problems businesses actually face.",
+  photo: photos.coffeeMeetup satisfies PhotoRef,
+};
+
+export type ProgrammeItem = { title: string; text: Copy; topics?: readonly string[] };
+
+export const programme = {
+  eyebrow: "The programme",
+  headline: "A team behind your business.",
+  intro: c`What selected founders get, from ${fact("sikkimCohortDates")}.`,
+  items: [
+    {
+      title: "Mentors assigned to each startup",
+      text: "Every selected business gets an assigned mentor who can offer guidance, share experience and help you work through your challenges.",
+    },
+    {
+      title: "Practical workshops",
+      text: "Weekly workshops on the everyday work of running a business:",
+      topics: [
+        "Marketing and branding",
+        "Sales and customer acquisition",
+        "Unit economics and pricing",
+        "Bookkeeping and financial management",
+        "Operations",
+        "Hiring and HR",
+        "Soft skills and communication",
+      ],
+    },
+    {
+      title: "One-to-one sessions",
+      text: "Focused sessions with mentors and relevant specialists, on your business and your questions.",
+    },
+    {
+      title: "Peer sessions",
+      text: "Regular conversations with other founders, where you learn from each other's journeys.",
+    },
+    {
+      title: "Specialist support",
+      text: c`Access to the ${count("desks")} RASTA support desks, from legal and compliance to HR and interns.`,
+    },
+    {
+      title: "Business connections",
+      text: "Market Connect, introductions to relevant buyers, government support you may qualify for, lenders, and the chance to meet impact investors.",
+    },
+  ] satisfies ProgrammeItem[],
+  more: { label: "Read the programme in full", href: "/local-founders" } satisfies Cta,
+};
+
+export type Track = {
+  /** Must match an item in facts.tracks. */
+  name: string;
+  summary: string;
+  challenges: readonly string[];
+};
+
+export const tracks = {
+  eyebrow: "Five growth tracks",
+  headline: "Every business has a different climb.",
+  intro:
+    "RASTA looks at every business across five growth tracks. Together they show where your business is strong and where it needs help.",
+  challengesLabel: "Challenges we work on",
+  items: [
+    {
+      name: "Market and sales",
+      summary: "Finding customers, reaching them and turning interest into steady sales.",
+      challenges: [
+        "Not enough customers",
+        "Unsure who to sell to",
+        "Sales that depend on word of mouth",
+        "Prices that leave little profit",
+      ],
+    },
+    {
+      name: "Operations",
+      summary: "Running the day-to-day well: suppliers, stock, quality and delivery.",
+      challenges: [
+        "Supplies that run out or arrive late",
+        "Quality that changes from batch to batch",
+        "Every decision waiting on the founder",
+        "No simple system for orders and stock",
+      ],
+    },
+    {
+      name: "Finance and compliance",
+      summary: "Knowing your numbers, and staying on the right side of the rules.",
+      challenges: [
+        "Personal and business money mixed together",
+        "No regular bookkeeping",
+        "Unsure which registrations and licences you need",
+        "Questions about tax and GST",
+      ],
+    },
+    {
+      name: "People and owner capacity",
+      summary: "Building a team, and growing as the person who runs the business.",
+      challenges: [
+        "Hiring your first person",
+        "Training and keeping good people",
+        "Doing everything yourself",
+        "Speaking with confidence to customers and partners",
+      ],
+    },
+    {
+      name: "Funding readiness",
+      summary: "Getting ready to borrow or raise money, when the time is right.",
+      challenges: [
+        "Not knowing what lenders or investors look for",
+        "No records to show how the business is doing",
+        "Unsure how much money you need, and for what",
+        "Preparing to pitch",
+      ],
+    },
+  ] satisfies Track[],
+  stagesHeading: "Six stages of the climb",
+  stagesIntro:
+    "Every business sits somewhere on this climb. Each one has its own growth plan and works towards a few focus milestones at a time.",
+};
+
+export const desks = {
+  eyebrow: c`${count("desks")} support desks`,
+  headline: "The right help, when you need it.",
+  intro:
+    "Each desk is a team that works with you on one part of the business. Your growth plan decides which desks you work with, and when.",
+  /** One line per desk, keyed by the names in facts.desks. */
+  details: {
+    "Legal and compliance":
+      "Registrations, licences, contracts and the paperwork a business needs to stay legal.",
+    "Marketing and content":
+      "Your brand, your story, and the photos and posts that bring customers to you.",
+    "Mentorship and market connect":
+      "Your assigned mentor, and introductions to buyers and new markets.",
+    Technology:
+      "The right tools for your business, from online payments and listings to simple software.",
+    Finance: "Bookkeeping, pricing, cash flow, and getting ready to borrow or raise money.",
+    "Soft skills":
+      "Communication, negotiation and pitching, with customers, partners and your team.",
+    "HR and interns": "Hiring and managing people, and finding interns who can take on real work.",
+  } satisfies Record<string, string>,
+};
+
+export type Milestone = {
+  date: TextFactKey;
+  label: string;
+  detail?: Copy;
+  /** For a milestone that opens a period: the fact that dates its end, so it shows as "Now" until then. */
+  until?: TextFactKey;
+};
+
+export const timeline = {
+  eyebrow: "Timeline",
+  headline: "The road ahead.",
+  milestones: [
+    { date: "applicationsOpenDate", label: "Applications open", until: "applicationDeadline" },
+    { date: "applicationDeadline", label: "Applications close" },
+    { date: "resultsDate", label: "Selection results announced" },
+    { date: "cohortStartDate", label: "Cohort begins" },
+    {
+      date: "sikkimCohortDates",
+      label: "Acceleration programme",
+      detail: c`Mentors, workshops, desk sessions and peer sessions, about ${fact("localCommitment")}.`,
+    },
+    { date: "summitDate", label: "Impact Investors Summit" },
+  ] satisfies Milestone[],
+};
+
+export const motion = {
+  headline: "Already in motion.",
+  paragraphs: [
+    "We didn't want to build a programme based on assumptions.",
+    "So we started by meeting founders, listening and understanding what the local ecosystem actually needs.",
+  ],
+  activities: [
+    { name: "Entrepreneurs Coffee Meetup", detail: "At Sikkim Coffee." },
+    { name: "A year-end Adda Evening", detail: "An informal gathering of Gangtok entrepreneurs." },
+    {
+      name: "Chai pe Charcha",
+      detail: "A conversation about startups with the District Collector of Gangtok.",
+    },
+  ],
+  highlight: { fact: "foundersMet", label: "spoken to" } satisfies {
+    fact: TextFactKey;
+    label: string;
+  },
+  photo: photos.chaiPeCharcha satisfies PhotoRef,
+  caption: "Chai pe Charcha with the District Collector of Gangtok.",
 };
 
 export type Stop = { place: Copy; when: Copy; photo: PhotoRef };
 
 export const story = {
-  eyebrow: "From Yakten to Rey",
-  headline: "We have done this before.",
-  supporting: c`On ${fact("yaktenDate")}, Yakten became ${fact("yaktenTitle")}. Guests who came to work from the mountains ended up mentoring ${fact("businessesMentored")} local businesses. Rey makes that exchange the point.`,
+  eyebrow: "From the creators of Nomad Sikkim",
+  headline: "We've built something here before.",
+  paragraphs: [
+    "RASTA is built by the team behind Nomad Sikkim.",
+    c`On ${fact("yaktenDate")}, Yakten became ${fact("yaktenTitle")}. What started with ${fact("yaktenLaunchFamilies")} homestay families grew into a community that welcomed travellers from around the world.`,
+    "Along the way, something interesting happened. Guests began helping local businesses, sharing their skills and mentoring entrepreneurs.",
+    "RASTA builds on that experience. We are bringing the same spirit of exchange into a structured programme that helps Sikkim's businesses grow.",
+  ] satisfies Copy[],
   stops: [
     { place: c`${fact("yaktenPlace")}`, when: c`${fact("yaktenDate")}`, photo: photos.yaktenDidis },
     {
@@ -130,19 +234,103 @@ export const story = {
       when: c`${fact("gumpadaraDate")}`,
       photo: photos.gumpadaraFamilies,
     },
-    { place: "Rey, Gangtok", when: "Now", photo: photos.reyFields },
+    { place: "Rey, Gangtok", when: "Current chapter", photo: photos.reyFields },
   ] satisfies Stop[],
-  primary: { label: "Our story", href: "/about" } satisfies Cta,
+  figures: [
+    { fact: "yaktenTravellers", label: "travellers hosted" },
+    { fact: "yaktenNationalities", label: "nationalities" },
+    { fact: "yaktenNights", label: "guest nights" },
+    { fact: "yaktenFamilies", label: "homestay families" },
+    { fact: "businessesMentored", label: "local businesses mentored" },
+  ] satisfies { fact: TextFactKey; label: string }[],
+  figuresSource: "Figures from Nomad Sikkim's records, July 2025 to November 2026.",
+  award: c`Nomad Sikkim won ${fact("nomadSikkimAward")}.`,
+  link: { label: "Visit Nomad Sikkim" },
 };
 
-export const community = {
-  headline: "Already in motion.",
-  spokenWith: c`We have spoken with ${fact("foundersMet")}.`,
-  photo: photos.chaiPeCharcha satisfies PhotoRef,
-  primary: { label: "Meet the community", href: "/community" } satisfies Cta,
+/** The same stops as /about shows them (its copy is unchanged since 11 Dec 2026). */
+export const aboutStoryStops: readonly Stop[] = [
+  ...story.stops.slice(0, 2),
+  { place: "Rey, Gangtok", when: "Now", photo: photos.reyFields },
+];
+
+export type Facility = { name: string; status: TextFactKey };
+export type ReyDimension = { title: string; text: string; facilities: readonly Facility[] };
+
+export const rey = {
+  eyebrow: "Rey village",
+  headline: "And then there's Rey.",
+  paragraphs: [
+    c`A little outside Gangtok, Rey is ${fact("reyCommunity")} with a bigger ambition.`,
+    c`We are building it as ${fact("reyTitle")}, a place where entrepreneurship, community and local opportunity come together.`,
+    "The vision is simple: bring founders closer to the people and places where their ideas can create value. A village where people build companies, share knowledge, support local businesses and become part of the community.",
+  ] satisfies Copy[],
+  dimensions: [
+    {
+      title: "A place to live",
+      text: "Local homestays, and the experience of living in a Sikkim village.",
+      facilities: [{ name: "Homestays", status: "facilityHomestays" }],
+    },
+    {
+      title: "A place to work",
+      text: "A growing workspace and community infrastructure.",
+      facilities: [
+        { name: "Coworking space", status: "facilityCoworking" },
+        { name: "Internet", status: "facilityInternet" },
+      ],
+    },
+    {
+      title: "A place to contribute",
+      text: "Connections between founders, local entrepreneurs, families and young people.",
+      facilities: [{ name: "Music library", status: "facilityMusicLibrary" }],
+    },
+  ] satisfies ReyDimension[],
+  statusNote: "Nothing marked Being built or Planned is open yet.",
+  photos: [photos.reyMonastery, photos.reyStream] satisfies PhotoRef[],
+  /** Nomad Sikkim's story of Rey: informational, never an application. */
+  more: { label: "Discover Rey", urlFact: "nomadSikkimReyUrl" } satisfies {
+    label: string;
+    urlFact: TextFactKey;
+  },
+};
+
+export type TeamGroup = {
+  name: string;
+  role: Copy;
+  link?: { label: string; urlFact: TextFactKey };
+};
+
+export const team = {
+  eyebrow: "Team",
+  headline: "The people behind RASTA.",
+  intro: c`RASTA is run by ${fact("runBy")}, and built by the team behind Nomad Sikkim.`,
+  groups: [
+    {
+      name: "Sarvahitey",
+      role: "Runs RASTA.",
+      link: { label: "Visit Sarvahitey", urlFact: "sarvahiteyUrl" },
+    },
+    { name: "District Administration, Gangtok", role: "Runs RASTA with Sarvahitey." },
+    {
+      name: "The Nomad Sikkim team",
+      role: c`Made Yakten ${fact("yaktenTitle")}, took the idea to Gumpadara, and now builds RASTA and Rey.`,
+      link: { label: "Visit Nomad Sikkim", urlFact: "nomadSikkimUrl" },
+    },
+    {
+      name: "Mentors and specialists",
+      role: "Experienced mentors and support desk specialists who work with each selected business.",
+    },
+  ] satisfies TeamGroup[],
 };
 
 export const questions = {
-  headline: "Questions people ask.",
-  primary: { label: "All questions", href: "/faq" } satisfies Cta,
+  headline: "Good questions. Straight answers.",
+  more: { label: "Still have a question? Call or write to us", href: "/contact" } satisfies Cta,
+};
+
+export const finalCta = {
+  heading: "Let's build something.",
+  text: "If you're building a business in Sikkim and could use the right people around you, we'd like to hear from you.",
+  deadline: c`Applications close on ${fact("applicationDeadline")}.`,
+  reassurance: c`${fact("programmeFee")}. ${fact("equity")}.`,
 };

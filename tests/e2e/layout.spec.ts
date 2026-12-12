@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const mainLinks = ["Founders from Sikkim", "Founders globally", "Community", "FAQ"];
+const mainLinks = ["The Programme", "Growth Tracks", "Our Story", "Rey Village", "Team", "FAQ"];
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectNoAxeViolations(page: Page) {
@@ -17,9 +17,9 @@ test.describe("site shell", () => {
     for (const label of mainLinks) {
       await expect(nav.getByRole("link", { name: label })).toBeVisible();
     }
-    await expect(
-      page.getByRole("banner").getByRole("link", { name: "Apply", exact: true }),
-    ).toBeVisible();
+    const apply = page.getByRole("banner").getByRole("link", { name: "Apply", exact: true });
+    await expect(apply).toBeVisible();
+    await expect(apply).toHaveAttribute("href", "/apply/local");
     await expect(page.getByRole("button", { name: "Open menu" })).toBeHidden();
   });
 
@@ -32,7 +32,7 @@ test.describe("site shell", () => {
 
     await page.getByRole("button", { name: "Open menu" }).click();
     const menu = page.getByRole("dialog", { name: "Menu" });
-    for (const label of [...mainLinks, "Rey village", "About RASTA", "Contact"]) {
+    for (const label of [...mainLinks, "Programme details", "Application status", "Contact"]) {
       await expect(menu.getByRole("link", { name: label })).toBeVisible();
     }
     await expect(menu.getByRole("link", { name: "Apply", exact: true })).toBeVisible();
@@ -47,7 +47,7 @@ test.describe("site shell", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Open menu" }).click();
     await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "FAQ" }).click();
-    await expect(page).toHaveURL(/\/faq$/);
+    await expect(page).toHaveURL(/\/#faq$/);
     await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
   });
 
@@ -60,17 +60,23 @@ test.describe("site shell", () => {
     await expect(page.locator("#main")).toBeFocused();
   });
 
-  test("footer has the four columns and the organisation line", async ({ page }) => {
+  test("footer has the name, tagline, place and link columns", async ({ page }) => {
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
-    for (const heading of ["Programmes", "Ecosystem", "Organisation", "Legal"]) {
+    await expect(footer).toContainText("Reach. Advise. Support. Train. Accelerate.");
+    await expect(footer).toContainText("Gangtok, Sikkim, India.");
+    await expect(footer.getByRole("link", { name: "Apply", exact: true })).toHaveAttribute(
+      "href",
+      "/apply/local",
+    );
+    await expect(footer.getByRole("link", { name: /residency|globally/i })).toHaveCount(0);
+    for (const heading of ["RASTA", "Apply", "Elsewhere", "Legal"]) {
       await expect(footer.getByRole("heading", { name: heading })).toBeVisible();
     }
     await expect(footer.getByRole("link", { name: "Application status" })).toHaveAttribute(
       "href",
       "/apply/status",
     );
-    await expect(footer).toContainText("run by Sarvahitey with the District Administration");
   });
 
   test("home page passes axe (WCAG 2.2 AA rules)", async ({ page }) => {

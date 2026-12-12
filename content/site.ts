@@ -1,7 +1,7 @@
-// Site-wide navigation and footer structure (plan section D). Two paths since
-// 11 Dec 2026: founders from Sikkim and founders globally. Rey's homestay families
-// are supporting points, not a path. Client components import this file, so it
-// must not import content/facts at runtime.
+// Site-wide navigation and footer structure. Since 12 Dec 2026 the homepage, header
+// and footer present one programme, for founders and businesses in Sikkim, and one
+// application. Rey is a section of the story, not a second programme. Client
+// components import this file, so it must not import content/facts at runtime.
 
 import type { TextFactKey } from "@/content/facts";
 
@@ -12,23 +12,47 @@ export type ExternalLink = { label: string; urlFact: TextFactKey; external: true
 
 export type FooterLink = InternalLink | ExternalLink;
 
+/** Homepage sections, by anchor id. Shared by the nav, the footer and the sections themselves. */
+export const sectionIds = {
+  programme: "programme",
+  tracks: "growth-tracks",
+  desks: "support-desks",
+  timeline: "timeline",
+  story: "our-story",
+  rey: "rey",
+  team: "team",
+  faq: "faq",
+} as const;
+
+const onHome = (id: string) => `/#${id}`;
+
 export const primaryNav: readonly InternalLink[] = [
-  { label: "Founders from Sikkim", href: "/local-founders" },
-  { label: "Founders globally", href: "/residency" },
-  { label: "Community", href: "/community" },
-  { label: "FAQ", href: "/faq" },
+  { label: "The Programme", href: onHome(sectionIds.programme) },
+  { label: "Growth Tracks", href: onHome(sectionIds.tracks) },
+  { label: "Our Story", href: onHome(sectionIds.story) },
+  { label: "Rey Village", href: onHome(sectionIds.rey) },
+  { label: "Team", href: onHome(sectionIds.team) },
+  { label: "FAQ", href: onHome(sectionIds.faq) },
 ];
 
 /** Shown in the mobile menu under the main links. */
 export const secondaryNav: readonly InternalLink[] = [
-  { label: "Rey village", href: "/rey" },
-  { label: "About RASTA", href: "/about" },
+  { label: "Programme details", href: "/local-founders" },
+  { label: "Application status", href: "/apply/status" },
   { label: "Contact", href: "/contact" },
 ];
 
-export const applyLink: InternalLink = { label: "Apply", href: "/apply" };
+/** The one application. Every Apply button on the site leads here. */
+export const APPLY_HREF = "/apply/local";
 
-/** The two paths. "local" is founders from Sikkim; "residency" is founders globally. */
+export const applyLink: InternalLink = { label: "Apply", href: APPLY_HREF };
+export const applyCta: InternalLink = { label: "Apply to RASTA", href: APPLY_HREF };
+
+/**
+ * The two paths the other pages still describe (11 Dec 2026). The homepage and the
+ * header no longer offer them; the pages themselves are unchanged for now.
+ * "local" is founders from Sikkim; "residency" is founders globally.
+ */
 export type Door = "local" | "residency";
 
 export const doorNames: Record<Door, string> = {
@@ -37,34 +61,38 @@ export const doorNames: Record<Door, string> = {
 };
 
 export const applyPaths: Record<Door, InternalLink> = {
-  local: { label: "Apply as a founder from Sikkim", href: "/apply/local" },
+  local: { label: "Apply as a founder from Sikkim", href: APPLY_HREF },
   residency: { label: "Apply for the residency", href: "/apply/residency" },
 };
 
+export const footerTagline = "Reach. Advise. Support. Train. Accelerate.";
+export const footerPlace = "Gangtok, Sikkim, India.";
+
 export const footerColumns: readonly { heading: string; links: readonly FooterLink[] }[] = [
   {
-    heading: "Programmes",
+    heading: "RASTA",
     links: [
-      { label: "Founders from Sikkim", href: "/local-founders" },
-      { label: "Founders globally", href: "/residency" },
-      { label: "Apply", href: "/apply" },
+      { label: "Programme", href: onHome(sectionIds.programme) },
+      { label: "Growth Tracks", href: onHome(sectionIds.tracks) },
+      { label: "Our Story", href: onHome(sectionIds.story) },
+      { label: "Rey Village", href: onHome(sectionIds.rey) },
+      { label: "Team", href: onHome(sectionIds.team) },
+      { label: "FAQ", href: onHome(sectionIds.faq) },
+    ],
+  },
+  {
+    heading: "Apply",
+    links: [
+      applyLink,
       { label: "Application status", href: "/apply/status" },
+      { label: "Contact", href: "/contact" },
     ],
   },
   {
-    heading: "Ecosystem",
+    heading: "Elsewhere",
     links: [
-      { label: "Community", href: "/community" },
-      { label: "Rey village", href: "/rey" },
-    ],
-  },
-  {
-    heading: "Organisation",
-    links: [
-      { label: "About RASTA", href: "/about" },
       { label: "Nomad Sikkim", urlFact: "nomadSikkimUrl", external: true },
       { label: "Sarvahitey", urlFact: "sarvahiteyUrl", external: true },
-      { label: "Contact", href: "/contact" },
     ],
   },
   {

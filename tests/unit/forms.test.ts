@@ -9,7 +9,8 @@ import {
   withScheme,
   type Answers,
 } from "@/lib/forms/engine";
-import { formContext } from "@/lib/forms/registry";
+import { localForm } from "@/lib/forms/local";
+import { formContext, getForm, openForms } from "@/lib/forms/registry";
 import { residencyForm } from "@/lib/forms/residency";
 
 const noCohorts = formContext([]);
@@ -199,5 +200,84 @@ describe("display", () => {
 
   it("returns null for empty answers", () => {
     expect(displayValue(wants, [], noCohorts)).toBeNull();
+  });
+});
+
+describe("local founder application (submit)", () => {
+  function validLocal(): Answers {
+    return {
+      you: {
+        fullName: "Pema Bhutia",
+        email: "pema@example.com",
+        phone: "+91 98765 43210",
+        location: "Gangtok, Gangtok district",
+        linkedin: "",
+      },
+      business: {
+        businessName: "Kanchen Crafts",
+        link: "",
+        building: "Handwoven bags, sold to visitors and online.",
+        started: "1-3",
+        teamSize: "2-5",
+        stage: "selling",
+      },
+      help: {
+        areas: ["market-and-sales", "finance-and-compliance"],
+        challenge: "Sales drop sharply outside the tourist season.",
+        goal: "Steady online sales all year.",
+        whyRasta: "We want people around us who have done this before.",
+      },
+      commitment: { hours: "yes", sessions: "yes", consent: true },
+    };
+  }
+  const localPaths = (answers: Answers) =>
+    validateApplication(localForm, answers, noCohorts).map((i) => `${i.step}.${i.path}`);
+
+  it("has the four steps of the brief", () => {
+    expect(localForm.steps.map((s) => s.title)).toEqual([
+      "About you",
+      "About your business",
+      "What do you need help with?",
+      "Commitment",
+    ]);
+  });
+
+  it("accepts a complete application with the optional links left empty", () => {
+    expect(localPaths(validLocal())).toEqual([]);
+  });
+
+  it("asks for a reachable email and phone number", () => {
+    const answers = validLocal();
+    answers.you = { ...answers.you, email: "pema", phone: "call me" };
+    expect(localPaths(answers)).toEqual(["you.email", "you.phone"]);
+  });
+
+  it("needs at least one area of help, an answer to each question and consent", () => {
+    const answers = validLocal();
+    answers.help = { ...answers.help, areas: [], challenge: " " };
+    answers.commitment = { ...answers.commitment, consent: false };
+    expect(localPaths(answers)).toEqual(["help.areas", "help.challenge", "commitment.consent"]);
+  });
+
+  it("refuses options that are not on the form", () => {
+    const answers = validLocal();
+    answers.business = { ...answers.business, stage: "unicorn" };
+    expect(localPaths(answers)).toEqual(["business.stage"]);
+  });
+
+  it("copies name, business and phone into the admin columns", () => {
+    expect(localForm.promote(validLocal())).toEqual({
+      applicant_name: "Pema Bhutia",
+      organisation_name: "Kanchen Crafts",
+      phone: "+91 98765 43210",
+      cohort_id: null,
+      consented: true,
+    });
+  });
+
+  it("is the only form open to new applicants", () => {
+    expect(openForms).toEqual(["local"]);
+    expect(getForm("local")).toBe(localForm);
+    expect(getForm("residency")).toBe(residencyForm);
   });
 });

@@ -1,28 +1,36 @@
-import { Community } from "@/components/home/community";
-import { Build, Grow } from "@/components/home/door-sections";
-import { Doors } from "@/components/home/doors";
+import { Desks } from "@/components/home/desks";
+import { FinalCta } from "@/components/home/final-cta";
+import { Founders } from "@/components/home/founders";
+import { GrowthTracks } from "@/components/home/growth-tracks";
 import { Hero } from "@/components/home/hero";
-import { Loop } from "@/components/home/loop";
-import { NomadSikkim } from "@/components/home/nomad-sikkim";
+import { Motion } from "@/components/home/motion";
+import { Programme } from "@/components/home/programme";
 import { Questions } from "@/components/home/questions";
+import { Rey } from "@/components/home/rey";
 import { Story } from "@/components/home/story";
+import { Team } from "@/components/home/team";
+import { Timeline } from "@/components/home/timeline";
 import { JsonLd } from "@/components/seo/json-ld";
-import { ApplyBand } from "@/components/site/apply-band";
 import { homeFaq } from "@/content/faq";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { faqSchema, organizationSchema, websiteSchema } from "@/lib/seo/schema";
 
+const TITLE = "RASTA | A Founder-First Acceleration Programme in Sikkim";
+
 export const metadata = {
   ...pageMetadata({
-    title: "RASTA: Sikkim is a place to build",
+    title: TITLE,
     description:
-      "RASTA is Sikkim's startup ecosystem: founders from Sikkim grow their businesses, and founders from across India and the world build in Rey, India's first startup village.",
+      "By founders, for founders. RASTA helps entrepreneurs and businesses in Sikkim grow through mentorship, practical support, workshops and market connections.",
     path: "/",
   }),
-  title: { absolute: "RASTA: Sikkim is a place to build" },
+  title: { absolute: TITLE },
 };
 
-/** The homepage: hero, Nomad Sikkim, the two paths, the loop, the story, community, questions, apply. */
+/**
+ * The homepage (refocus brief, 12 Dec 2026): one programme for founders and businesses
+ * in Sikkim, one application. Rey is one section of the story, not a second programme.
+ */
 export default function HomePage() {
   const faq = faqSchema(homeFaq);
   return (
@@ -31,15 +39,17 @@ export default function HomePage() {
       <JsonLd data={websiteSchema()} />
       {faq ? <JsonLd data={faq} /> : null}
       <Hero />
-      <NomadSikkim />
-      <Doors />
-      <Grow />
-      <Build />
-      <Loop />
+      <Founders />
+      <Programme />
+      <GrowthTracks />
+      <Desks />
+      <Timeline />
+      <Motion />
       <Story />
-      <Community />
+      <Rey />
+      <Team />
       <Questions />
-      <ApplyBand />
+      <FinalCta />
     </>
   );
 }

@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { getUser } from "@/lib/auth/session";
 import type { ApplicationType } from "@/lib/forms/engine";
+import { isOpenForm } from "@/lib/forms/registry";
+import { APPLY_HREF } from "@/content/site";
 import { applicationTitles, isEditable, publicStatus } from "@/lib/forms/status";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,8 +43,8 @@ export async function MyApplications({
       {applications.length === 0 ? (
         <p className="text-ink-soft">
           You have not started an application yet.{" "}
-          <Link href="/apply" className="text-teal underline underline-offset-4">
-            Choose one to start
+          <Link href={APPLY_HREF} className="text-teal underline underline-offset-4">
+            Start your application
           </Link>
           .
         </p>
@@ -65,7 +67,8 @@ export async function MyApplications({
                       : `Last saved ${dateFormat.format(new Date(app.updated_at))}`}
                   </p>
                 </div>
-                {isEditable(app.status) ? (
+                {/* Closed forms (the residency) have no page to edit on; their status still shows. */}
+                {isEditable(app.status) && isOpenForm(type) ? (
                   <Link
                     href={`/apply/${type}`}
                     className="inline-flex min-h-11 items-center font-medium text-teal underline-offset-4 hover:underline"

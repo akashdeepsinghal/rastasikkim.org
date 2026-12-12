@@ -22,8 +22,24 @@ describe("content/faq", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("puts six questions on the homepage", () => {
-    expect(homeFaq).toHaveLength(6);
+  it("puts the twelve programme questions on the homepage, with unique anchors", () => {
+    expect(homeFaq).toHaveLength(12);
+    expect(new Set(homeFaq.map((i) => i.id)).size).toBe(12);
+    expect(homeFaq[0]?.question).toBe("Who can apply?");
+    expect(homeFaq.at(-1)?.question).toBe("What happens at the Impact Investors Summit?");
+  });
+
+  it("keeps the homepage questions about founders in Sikkim only", () => {
+    for (const item of homeFaq) {
+      const text = `${item.question} ${copyText(item.answer)}`;
+      expect(text).not.toMatch(/residency|globally|outside India|permit|visa/i);
+      expect(copyText(item.answer)).not.toContain("[TBC");
+    }
+  });
+
+  it("never promises funding on the homepage", () => {
+    const funding = homeFaq.find((i) => i.id === "funding")!;
+    expect(copyText(funding.answer)).toMatch(/does not promise funding/);
   });
 
   it("answers cost and benefit questions with 'To be announced.'", () => {

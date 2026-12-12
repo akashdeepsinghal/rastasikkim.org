@@ -1,14 +1,17 @@
+import { ExternalLink } from "@/components/home/external-link";
 import { Photo } from "@/components/site/photo";
 import { Rich } from "@/components/site/rich";
-import { ArrowLink, Eyebrow, Lead, Section, SectionHeading } from "@/components/site/section";
-import { story } from "@/content/home";
+import { Eyebrow, Prose, Section, SectionHeading } from "@/components/site/section";
+import { factText, isTbc } from "@/content/facts";
+import { aboutStoryStops, story, type Stop } from "@/content/home";
 import { photoProps } from "@/content/photos";
+import { sectionIds } from "@/content/site";
 
-/** Yakten, Gumpadara, Rey. Reused on /about. */
-export function StoryTimeline() {
+/** Yakten, Gumpadara, Rey. Also used on /about, which keeps its own labels. */
+export function StoryTimeline({ stops = aboutStoryStops }: { stops?: readonly Stop[] }) {
   return (
     <ol className="grid gap-8 md:grid-cols-3">
-      {story.stops.map((stop, i) => (
+      {stops.map((stop, i) => (
         <li key={i} className="border-t-2 border-ink pt-4">
           <p className="text-small text-ink-soft">
             <Rich copy={stop.when} />
@@ -28,21 +31,50 @@ export function StoryTimeline() {
   );
 }
 
-/** From Yakten to Rey: how the guests-as-mentors idea grew into RASTA. */
+/** Section 9: from the creators of Nomad Sikkim. The track record and the idea RASTA grew from. */
 export function Story() {
+  // Figures render only once confirmed (CLAUDE.md: Yakten figures need one signed-off set).
+  const figures = story.figures
+    .map((f) => ({ ...f, value: factText(f.fact) }))
+    .filter((f) => !isTbc(f.value));
+
   return (
-    <Section tone="cream" aria-labelledby="story-heading">
-      <Eyebrow>{story.eyebrow}</Eyebrow>
-      <SectionHeading id="story-heading" className="mt-3">
-        {story.headline}
-      </SectionHeading>
-      <Lead copy={story.supporting} className="mt-6" />
-      <div className="mt-12">
-        <StoryTimeline />
+    <Section
+      id={sectionIds.story}
+      aria-labelledby="story-heading"
+      className="scroll-mt-16 md:scroll-mt-20"
+    >
+      <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-7">
+          <Eyebrow>{story.eyebrow}</Eyebrow>
+          <SectionHeading id="story-heading" className="mt-3">
+            {story.headline}
+          </SectionHeading>
+          <Prose paragraphs={story.paragraphs} className="mt-6" />
+        </div>
+        {figures.length > 0 ? (
+          <div className="lg:col-span-5 lg:pt-12">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-8">
+              {figures.map((f) => (
+                <div key={f.fact} className="flex flex-col-reverse">
+                  <dt className="text-small text-ink-soft">{f.label}</dt>
+                  <dd className="font-serif text-h2 text-ink">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-6 text-small text-ink-soft">{story.figuresSource}</p>
+            <p className="mt-2 text-small text-ink-soft">
+              <Rich copy={story.award} />
+            </p>
+            <ExternalLink urlFact="nomadSikkimUrl" className="mt-4">
+              {story.link.label}
+            </ExternalLink>
+          </div>
+        ) : null}
       </div>
-      <ArrowLink href={story.primary.href} className="mt-10">
-        {story.primary.label}
-      </ArrowLink>
+      <div className="mt-14">
+        <StoryTimeline stops={story.stops} />
+      </div>
     </Section>
   );
 }

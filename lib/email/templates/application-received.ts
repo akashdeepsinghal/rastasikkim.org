@@ -2,7 +2,7 @@ import type { Email } from "@/lib/email/send";
 
 const titles = {
   residency: "residency application",
-  local: "local founder application",
+  local: "RASTA application",
   host: "homestay interest form",
 } as const;
 

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { factText, isTbc } from "@/content/facts";
 import { signInPath } from "@/lib/auth/next-path";
 import { getUser } from "@/lib/auth/session";
-import type { ApplicationType } from "@/lib/forms/engine";
+import type { Answers, ApplicationType, FormDefinition } from "@/lib/forms/engine";
 import { getForm } from "@/lib/forms/registry";
 import { getOrCreateApplication, openCohortOptions } from "@/lib/forms/server";
 
@@ -17,6 +17,21 @@ const statusLabels: Record<string, string> = {
   declined: "decided",
   withdrawn: "withdrawn",
 };
+
+/** Fills empty email questions with the address the person signed in with; they can change it. */
+function withAccountEmail(form: FormDefinition, answers: Answers, email: string | null): Answers {
+  if (!email) return answers;
+  const filled: Answers = { ...answers };
+  for (const step of form.steps) {
+    for (const field of step.fields) {
+      if (field.kind !== "email") continue;
+      const current = filled[step.id]?.[field.name];
+      if (typeof current === "string" && current.trim() !== "") continue;
+      filled[step.id] = { ...filled[step.id], [field.name]: email };
+    }
+  }
+  return filled;
+}
 
 /**
  * Loads (or starts) the signed-in person's application and renders the form.
@@ -76,7 +91,7 @@ export async function ApplicationLoader({
     <ApplicationForm
       type={type}
       applicationId={application.id}
-      initialAnswers={application.answers}
+      initialAnswers={withAccountEmail(form, application.answers, user.email)}
       status={application.status}
       submittedAt={application.submittedAt}
       email={user.email}

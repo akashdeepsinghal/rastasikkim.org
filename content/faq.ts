@@ -150,20 +150,73 @@ export const faqGroups: readonly FaqGroup[] = [
   },
 ];
 
-const allItems = new Map(faqGroups.flatMap((g) => g.items).map((item) => [item.id, item]));
-
-/** The six questions on the homepage, three per path. */
-export const homeFaqIds = [
-  "local-dates",
-  "local-cost",
-  "local-time",
-  "residency-dates",
-  "rey-stay",
-  "intl-apply",
-] as const;
-
-export const homeFaq: readonly FaqItem[] = homeFaqIds.map((id) => {
-  const item = allItems.get(id);
-  if (!item) throw new Error(`Homepage FAQ id not found: ${id}`);
-  return item;
-});
+/**
+ * The homepage questions (refocus brief, 12 Dec 2026): only about the programme for
+ * founders and businesses in Sikkim. The /faq page keeps its groups above for now.
+ */
+export const homeFaq: readonly FaqItem[] = [
+  {
+    id: "who-can-apply",
+    question: "Who can apply?",
+    answer:
+      "Founders of startups and businesses in Sikkim. RASTA is run with the District Administration, Gangtok, so this first cohort works mainly with businesses in and around Gangtok district.",
+  },
+  {
+    id: "cost",
+    question: "Do I need to pay anything?",
+    answer: c`No. ${fact("programmeFee")}.`,
+  },
+  {
+    id: "equity",
+    question: "Does RASTA take equity?",
+    answer: "No. RASTA takes no equity in your business.",
+  },
+  {
+    id: "what-you-get",
+    question: "What will I get from the programme?",
+    answer: c`An assigned mentor, weekly workshops, one-to-one sessions with mentors and specialists, peer sessions with other founders, help from the ${count("desks")} support desks, and business connections through Market Connect.`,
+  },
+  {
+    id: "mentors",
+    question: "Are mentors assigned to each startup?",
+    answer:
+      "Yes. Every selected business gets an assigned mentor who can offer guidance, share experience and help you work through your challenges.",
+  },
+  {
+    id: "time",
+    question: "How much time do I need to commit?",
+    answer: c`About ${fact("localCommitment")}, from ${fact("sikkimCohortDates")}. That covers programme sessions and work on the growth milestones agreed for your business.`,
+  },
+  {
+    id: "sectors",
+    question: "Is the programme only for technology startups?",
+    answer:
+      "No. RASTA is for businesses in any sector. The growth tracks cover customers, operations, money, people and funding, which every business deals with.",
+  },
+  {
+    id: "established",
+    question: "Can established small businesses apply?",
+    answer:
+      "Yes. The programme is built around the problems businesses actually face, whether you started last year or many years ago.",
+  },
+  {
+    id: "funding",
+    question: "Will RASTA provide funding?",
+    answer: c`RASTA does not promise funding or investment. It helps you get ready for it, and introduces you to relevant lenders, government support and impact investors, including at ${fact("investorSummit")}.`,
+  },
+  {
+    id: "start",
+    question: "When does the programme start?",
+    answer: c`The cohort begins on ${fact("cohortStartDate")} and runs until ${fact("summitDate")}. Applications close on ${fact("applicationDeadline")}.`,
+  },
+  {
+    id: "results",
+    question: "When will results be announced?",
+    answer: c`Selection results will be announced on ${fact("resultsDate")}.`,
+  },
+  {
+    id: "summit",
+    question: "What happens at the Impact Investors Summit?",
+    answer: c`The summit closes the programme on ${fact("summitDate")}. It is a chance for founders to meet impact investors and talk about their businesses. RASTA cannot promise investment, but it will help you prepare.`,
+  },
+];

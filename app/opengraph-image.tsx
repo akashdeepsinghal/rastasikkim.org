@@ -5,5 +5,8 @@ export const size = ogSize;
 export const contentType = ogContentType;
 
 export default function Image() {
-  return renderOg({ eyebrow: "Sikkim's startup ecosystem", title: "Sikkim is a place to build." });
+  return renderOg({
+    eyebrow: "By founders, for founders",
+    title: "Sikkim is a place to build.",
+  });
 }

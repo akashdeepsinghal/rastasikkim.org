@@ -26,8 +26,8 @@ export const publicStatus: Record<ApplicationStatus, string> = {
 };
 
 export const applicationTitles: Record<ApplicationType, string> = {
-  local: "Local founder application",
-  residency: "Residency application",
+  local: "RASTA application",
+  residency: "Residency application (closed to new applicants)",
   host: "Homestay owner interest form",
 };
 

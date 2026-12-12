@@ -1,9 +1,15 @@
 import Link from "next/link";
 
 import { Container } from "@/components/site/container";
-import { Fact, Tbc } from "@/components/site/fact";
+import { Tbc } from "@/components/site/fact";
 import { factUrl, tbc, facts } from "@/content/facts";
-import { footerColumns, isExternal, type FooterLink } from "@/content/site";
+import {
+  footerColumns,
+  footerPlace,
+  footerTagline,
+  isExternal,
+  type FooterLink,
+} from "@/content/site";
 
 const linkClass =
   "inline-flex min-h-11 items-center text-small text-ink transition-colors duration-150 hover:text-teal";
@@ -36,11 +42,17 @@ function FooterItem({ link }: { link: FooterLink }) {
   );
 }
 
+/** Minimal footer: the name, what it stands for, where it is, and the links people look for. */
 export function Footer() {
   return (
     <footer className="border-t border-line bg-cream">
-      <Container className="py-16">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
+      <Container className="grid gap-12 py-16 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <p className="font-serif text-h4 font-semibold text-wine">RASTA</p>
+          <p className="mt-2 text-small text-ink">{footerTagline}</p>
+          <p className="mt-2 text-small text-ink-soft">{footerPlace}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:col-span-8">
           {footerColumns.map((column) => (
             <div key={column.heading}>
               <h2 className="font-sans text-small font-semibold tracking-wide text-ink-soft uppercase">
@@ -55,15 +67,6 @@ export function Footer() {
               </ul>
             </div>
           ))}
-        </div>
-        <div className="mt-12 border-t border-line pt-8">
-          <p className="font-serif text-h4 font-semibold text-wine">RASTA</p>
-          <p className="mt-2 max-w-text text-small text-ink-soft">
-            RASTA is run by <Fact k="runBy" />.
-          </p>
-          <p className="mt-2 text-small text-ink-soft">
-            <Fact k="socialLinks" />
-          </p>
         </div>
       </Container>
     </footer>

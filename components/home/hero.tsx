@@ -1,34 +1,60 @@
+import { Fragment } from "react";
 import Link from "next/link";
 
 import { Container } from "@/components/site/container";
+import { Fact } from "@/components/site/fact";
 import { Photo } from "@/components/site/photo";
 import { Rich } from "@/components/site/rich";
-import { ArrowLink } from "@/components/site/section";
+import { ArrowLink, Eyebrow } from "@/components/site/section";
 import { Button } from "@/components/ui/button";
 import { hero } from "@/content/home";
 import { photoProps } from "@/content/photos";
 
-/** Section 1. Text on cream beside the photo, never over it. */
+/** Section 2. Text on cream beside the photo, never over it. */
 export function Hero() {
   return (
     <section aria-labelledby="hero-heading" className="bg-cream">
       <Container className="grid items-center gap-10 py-16 md:py-24 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-6">
-          <p className="inline-flex flex-wrap items-center gap-x-2 rounded-lg border border-line bg-paper px-4 py-2 text-small text-ink">
-            <Rich copy={hero.status} />
-          </p>
-          <h1 id="hero-heading" className="mt-6 text-h1">
+          <Eyebrow>
+            {hero.eyebrow.map((part, i) => (
+              <Fragment key={part}>
+                {i > 0 ? (
+                  <>
+                    <span aria-hidden className="mx-2 text-ink-soft/60">
+                      |
+                    </span>
+                    <span className="sr-only">, </span>
+                  </>
+                ) : null}
+                {part}
+              </Fragment>
+            ))}
+          </Eyebrow>
+          <h1 id="hero-heading" className="mt-4 text-h1">
             {hero.headline}
           </h1>
-          <p className="mt-6 max-w-text text-h4 leading-snug text-ink-soft">
-            <Rich copy={hero.supporting} />
-          </p>
+          <div className="mt-6 max-w-text space-y-4 text-h4 leading-snug text-ink-soft">
+            {hero.supporting.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
           <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
             <Button asChild>
               <Link href={hero.primary.href}>{hero.primary.label}</Link>
             </Button>
             <ArrowLink href={hero.secondary.href}>{hero.secondary.label}</ArrowLink>
           </div>
+          <ul className="mt-10 grid max-w-text grid-cols-3 gap-4 border-t border-line pt-6">
+            {hero.promises.map((key) => (
+              <li key={key} className="text-small font-semibold text-ink md:text-body">
+                <Fact k={key} />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-small text-ink-soft">
+            <Rich copy={hero.deadline} />
+          </p>
         </div>
         <Photo
           {...photoProps(hero.photo)}

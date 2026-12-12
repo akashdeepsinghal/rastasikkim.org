@@ -174,14 +174,21 @@ export async function submitApplication(applicationId: string): Promise<SubmitRe
   if (error) return { ok: false, reason: "error" };
 
   if (user.email) {
-    const timeline = factText("decisionTimeline");
+    const timeline =
+      app.type === "local"
+        ? `Selection results will be announced on ${factText("resultsDate")}`
+        : factText("decisionTimeline");
     await sendEmail(
       applicationReceivedEmail({
         to: user.email,
         type: app.type,
         name: promoted.applicant_name,
         statusUrl: `${await requestOrigin()}/apply/status`,
-        timeline: isTbc(timeline) ? null : `When you will hear back: ${timeline}.`,
+        timeline: isTbc(timeline)
+          ? null
+          : app.type === "local"
+            ? `${timeline}.`
+            : `When you will hear back: ${timeline}.`,
       }),
     );
   }

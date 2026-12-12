@@ -47,6 +47,9 @@ const PROPOSAL = "Rey and RASTA: Proposal to Sun Pharma (December 2026)";
 const NOMAD_SIKKIM = "nomadsikkim.org";
 const CHECKED = "2026-12-11";
 const TEAM = "Confirmed by the RASTA team, 11 Dec 2026";
+// The written brief that refocused the site on the Sikkim founder programme.
+const BRIEF_DATE = "2026-12-12";
+const REFOCUS = "RASTA website refactor brief from the team, 12 Dec 2026";
 
 export const facts = {
   // RASTA
@@ -175,11 +178,18 @@ export const facts = {
   }),
   yaktenFamilies: text({
     value: "22",
-    label: "number of Yakten homestay families",
-    source: `${PROPOSAL}, p2`,
-    asOf: PROPOSAL_DATE,
-    confirmed: false,
-    note: "Sources disagree. Proposal p2: 22 families today, 8 at launch. Proposal p4: 11 Limbu families, 8 at launch. nomadsikkim.org: ten families, eight households at the start. Earlier: 10 (press, July 2025).",
+    label: "number of homestay families in the Nomad Sikkim network",
+    source: `${REFOCUS} ("22 homestay families", listed as a verified figure); ${PROPOSAL}, p2`,
+    asOf: BRIEF_DATE,
+    confirmed: true,
+    note: "The team confirmed 22 in writing on 12 Dec 2026. Older sources disagree: proposal p4 says 11 Limbu families, nomadsikkim.org says ten families. Shown with Nomad Sikkim's other figures, not as a Yakten-only count.",
+  }),
+  yaktenLaunchFamilies: text({
+    value: "eight",
+    label: "number of homestay families Yakten started with",
+    source: `${REFOCUS}; ${PROPOSAL}, pp2 and 4 (8 at launch); ${NOMAD_SIKKIM} (eight households at the start)`,
+    asOf: BRIEF_DATE,
+    confirmed: true,
   }),
   yaktenRooms: text({
     value: "44",
@@ -320,7 +330,7 @@ export const facts = {
     note: "Not mentioned in the proposal or on nomadsikkim.org.",
   }),
 
-  // Residency terms (plan section M)
+  // The programme for founders from Sikkim
   applicationsOpen: text({
     value: "Applications open",
     label: "whether applications are open",
@@ -329,15 +339,58 @@ export const facts = {
     confirmed: true,
   }),
   sikkimCohortDates: text({
-    value: "1 January to 15 March 2027",
-    label: "dates of the cohort for founders from Sikkim",
-    source: TEAM,
-    asOf: CHECKED,
+    value: "4 January to 15 March 2027",
+    label: "dates of the programme for founders from Sikkim",
+    source: REFOCUS,
+    asOf: BRIEF_DATE,
+    confirmed: true,
+    note: "Was 1 January to 15 March 2027 until the 12 Dec 2026 brief moved the start to 4 January.",
+  }),
+  applicationsOpenDate: text({
+    value: "1 December 2026",
+    label: "the date applications opened",
+    source: REFOCUS,
+    asOf: BRIEF_DATE,
+    confirmed: true,
+  }),
+  resultsDate: text({
+    value: "2 January 2027",
+    label: "the date selection results are announced",
+    source: REFOCUS,
+    asOf: BRIEF_DATE,
+    confirmed: true,
+  }),
+  cohortStartDate: text({
+    value: "4 January 2027",
+    label: "the date the cohort begins",
+    source: REFOCUS,
+    asOf: BRIEF_DATE,
+    confirmed: true,
+  }),
+  summitDate: text({
+    value: "15 March 2027",
+    label: "the date of the Impact Investors Summit",
+    source: REFOCUS,
+    asOf: BRIEF_DATE,
+    confirmed: true,
+  }),
+  programmeFee: text({
+    value: "No programme fee",
+    label: "what the programme costs founders",
+    source: REFOCUS,
+    asOf: BRIEF_DATE,
+    confirmed: true,
+  }),
+  equity: text({
+    value: "No equity taken",
+    label: "whether RASTA takes equity",
+    source: REFOCUS,
+    asOf: BRIEF_DATE,
     confirmed: true,
   }),
   investorSummit: text({
     value: "the Impact Investors Summit",
-    label: "the event that closes the cohort on 15 March",
+    label: "the event that closes the programme on 15 March",
     source: TEAM,
     asOf: CHECKED,
     confirmed: true,
@@ -349,6 +402,8 @@ export const facts = {
     asOf: CHECKED,
     confirmed: true,
   }),
+
+  // The residency for founders globally. Its pages stay live but are no longer linked from the homepage.
   residencyDates: text({
     value: "Flexible: apply for the dates that suit you",
     label: "residency dates",
@@ -434,6 +489,14 @@ export const facts = {
     source: NOMAD_SIKKIM,
     asOf: CHECKED,
     confirmed: true,
+  }),
+  nomadSikkimReyUrl: text({
+    value: "https://www.nomadsikkim.org/rey",
+    label: "Nomad Sikkim's page about Rey",
+    source: `${NOMAD_SIKKIM}/rey`,
+    asOf: CHECKED,
+    confirmed: true,
+    note: "The homepage's Discover Rey link goes here while /rey still carries residency copy.",
   }),
   sarvahiteyUrl: text({
     value: "https://sarvahitey.org/",

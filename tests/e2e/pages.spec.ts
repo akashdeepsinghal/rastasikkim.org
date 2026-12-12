@@ -38,24 +38,71 @@ test("home has its sections in order", async ({ page }) => {
   const headings = await page.locator("main h1, main h2").allTextContents();
   expect(headings).toEqual([
     "Sikkim is a place to build.",
-    "From the creators of Nomad Sikkim",
-    "Find your path.",
-    "Grow your business, with a team behind you.",
-    expect.stringMatching(/^Build your company from /),
-    "Everyone builds something.",
-    "We have done this before.",
+    "By founders, for founders.",
+    "A team behind your business.",
+    "Every business has a different climb.",
+    "The right help, when you need it.",
+    "The road ahead.",
     "Already in motion.",
-    "Questions people ask.",
-    "Build here.",
+    "We've built something here before.",
+    "And then there's Rey.",
+    "The people behind RASTA.",
+    "Good questions. Straight answers.",
+    "Let's build something.",
   ]);
+});
+
+test("home offers one programme and sends every Apply button to it", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await expect(main).not.toContainText(/founders globally|residency/i);
+  await expect(main).not.toContainText("1 January");
+  await expect(main.locator("[data-tbc]")).toHaveCount(0);
+  const applyLinks = main.getByRole("link", { name: /^Apply/ });
+  expect(await applyLinks.count()).toBeGreaterThanOrEqual(2);
+  for (const link of await applyLinks.all()) {
+    await expect(link).toHaveAttribute("href", "/apply/local");
+  }
+  await expect(main.locator('a[href*="residency"]')).toHaveCount(0);
+  // Rey is part of the story: no application link in its section.
+  await expect(page.locator("#rey").getByRole("link", { name: /apply/i })).toHaveCount(0);
 });
 
 test("home questions open and show an answer", async ({ page }) => {
   await page.goto("/");
-  const question = page.getByRole("button", { name: "What does it cost?", exact: true });
+  const question = page.getByRole("button", { name: "Do I need to pay anything?", exact: true });
   await question.click();
   await expect(question).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByText("To be announced.").first()).toBeVisible();
+  await expect(page.getByText("No. No programme fee.")).toBeVisible();
+});
+
+test("home growth tracks switch with a click and the arrow keys", async ({ page }) => {
+  await page.goto("/");
+  const tabs = page.getByRole("tablist", { name: "Growth tracks" });
+  await expect(tabs.getByRole("tab")).toHaveCount(5);
+  await tabs.getByRole("tab", { name: /Operations/ }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("suppliers, stock, quality and delivery");
+  await page.keyboard.press("ArrowDown");
+  await expect(tabs.getByRole("tab", { name: /Finance and compliance/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+test("home timeline shows the canonical dates and what is next", async ({ page }) => {
+  await page.goto("/");
+  const timeline = page.locator("#timeline");
+  for (const date of [
+    "1 December 2026",
+    "28 December 2026",
+    "2 January 2027",
+    "4 January 2027",
+    "4 January to 15 March 2027",
+    "15 March 2027",
+  ]) {
+    await expect(timeline.getByText(date, { exact: true })).toBeVisible();
+  }
+  await expect(timeline.getByText(/^(Now|Next)$/).first()).toBeVisible();
 });
 
 test("/who-should-apply redirects to the residency anchor", async ({ page }) => {

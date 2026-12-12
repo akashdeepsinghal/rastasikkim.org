@@ -23,12 +23,12 @@ describe("safeNextPath", () => {
     [42],
     ["/" + "a".repeat(600)],
   ])("falls back for %s", (input) => {
-    expect(safeNextPath(input)).toBe("/apply");
+    expect(safeNextPath(input)).toBe("/apply/local");
   });
 
   it("never sends someone back to the auth routes", () => {
-    expect(safeNextPath("/auth/confirm?token_hash=x")).toBe("/apply");
-    expect(safeNextPath("/sign-in")).toBe("/apply");
+    expect(safeNextPath("/auth/confirm?token_hash=x")).toBe("/apply/local");
+    expect(safeNextPath("/sign-in")).toBe("/apply/local");
   });
 
   it("uses the given fallback", () => {
@@ -37,6 +37,6 @@ describe("safeNextPath", () => {
 
   it("builds a sign-in path with an encoded next", () => {
     expect(signInPath("/apply/residency")).toBe("/sign-in?next=%2Fapply%2Fresidency");
-    expect(signInPath("https://evil.example")).toBe("/sign-in?next=%2Fapply");
+    expect(signInPath("https://evil.example")).toBe("/sign-in?next=%2Fapply%2Flocal");
   });
 });

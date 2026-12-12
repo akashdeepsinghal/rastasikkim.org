@@ -37,6 +37,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <>
       <PageHeader
+        path="/sign-in"
         title="Sign in"
         intro="Sign in with a link sent to your email, or with Google, to start or continue an application."
       />

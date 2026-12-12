@@ -2,7 +2,7 @@
  * Where to send someone after they sign in. Only same-site paths are allowed,
  * so a crafted ?next= cannot redirect to another site (open redirect).
  */
-export function safeNextPath(value: unknown, fallback = "/apply"): string {
+export function safeNextPath(value: unknown, fallback = "/apply/local"): string {
   if (typeof value !== "string" || value.length === 0 || value.length > 512) return fallback;
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
   try {
