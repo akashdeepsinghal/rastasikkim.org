@@ -68,10 +68,10 @@ export const facts = {
     confirmed: true,
   }),
   initiativeOf: text({
-    value: "Sarvahitey and District Collectorate, Gangtok, Sikkim",
+    value: "Sarvahitey and Gangtok District Administrative Centre",
     label: "whose joint initiative RASTA is",
     source:
-      "Confirmed by the RASTA team, 12 Dec 2026 (a joint initiative), with the Government of Sikkim logo to show beside it",
+      "Confirmed by the RASTA team, 12 Dec 2026 (a joint initiative), with the Government of Sikkim logo to show beside it; the team renamed District Collectorate, Gangtok, Sikkim to Gangtok District Administrative Centre the same day",
     asOf: "2026-12-12",
     confirmed: true,
   }),
@@ -506,6 +506,14 @@ export const facts = {
     confirmed: true,
     note: "The homepage's Discover Rey link goes here while /rey still carries residency copy.",
   }),
+  sarvahiteySince: text({
+    value: "2015",
+    label: "the year Sarvahitey started",
+    source:
+      "Given by the RASTA team, 12 Dec 2026 (an NGO since 2015), with Sarvahitey's vision and mission: education centres and 1000+ libraries in secluded communities across India",
+    asOf: "2026-12-12",
+    confirmed: true,
+  }),
   sarvahiteyUrl: text({
     value: "https://sarvahitey.org/",
     label: "Sarvahitey link",
@@ -513,13 +521,28 @@ export const facts = {
     asOf: CHECKED,
     confirmed: true,
   }),
-  socialLinks: text({
-    value: "",
-    label: "social links",
-    source: `${PLAN}, section D`,
-    asOf: KICKOFF,
-    confirmed: false,
-    note: "Nomad Sikkim's Instagram and LinkedIn are not RASTA's.",
+  sikkimInspiresUrl: text({
+    value: "https://sikkiminspires.in/",
+    label: "Sikkim Inspires link",
+    source:
+      "Given by the RASTA team, 12 Dec 2026, to add Sikkim Inspires to the team section; description read from sikkiminspires.in the same day",
+    asOf: "2026-12-12",
+    confirmed: true,
+  }),
+  // RASTA's own accounts (Nomad Sikkim's Instagram and LinkedIn are not RASTA's).
+  linkedinUrl: text({
+    value: "https://www.linkedin.com/company/rasta-sikkim",
+    label: "RASTA on LinkedIn",
+    source: "Given by the RASTA team, 12 Dec 2026",
+    asOf: "2026-12-12",
+    confirmed: true,
+  }),
+  instagramUrl: text({
+    value: "https://www.instagram.com/rasta.sikkim/",
+    label: "RASTA on Instagram",
+    source: "Given by the RASTA team, 12 Dec 2026 (handle rasta.sikkim)",
+    asOf: "2026-12-12",
+    confirmed: true,
   }),
 } satisfies Record<string, Fact>;
 

@@ -65,6 +65,17 @@ export const applyPaths: Record<Door, InternalLink> = {
   residency: { label: "Apply for the residency", href: "/apply/residency" },
 };
 
+/** The RASTA logo, supplied by the team on 12 Dec 2026 (600 x 120, 3x its header height). */
+export const rastaLogo = { src: "/logos/rasta.jpg", alt: "RASTA", width: 600, height: 120 } as const;
+
+export type SocialLink = { label: string; urlFact: TextFactKey; icon: "linkedin" | "instagram" };
+
+/** RASTA's own accounts, shown as icons in the footer and listed as sameAs in JSON-LD. */
+export const socialLinks: readonly SocialLink[] = [
+  { label: "LinkedIn", urlFact: "linkedinUrl", icon: "linkedin" },
+  { label: "Instagram", urlFact: "instagramUrl", icon: "instagram" },
+];
+
 export const footerTagline = "Reach. Advise. Support. Train. Accelerate.";
 export const footerPlace = "Gangtok, Sikkim, India.";
 

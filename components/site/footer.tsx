@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { Container } from "@/components/site/container";
 import { Tbc } from "@/components/site/fact";
+import { SocialLinks } from "@/components/site/social-links";
+import { RastaLogo } from "@/components/site/wordmark";
 import { factUrl, tbc, facts } from "@/content/facts";
 import {
   footerColumns,
@@ -48,9 +50,10 @@ export function Footer() {
     <footer className="border-t border-line bg-cream">
       <Container className="grid gap-12 py-16 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <p className="font-serif text-h4 font-semibold text-wine">RASTA</p>
-          <p className="mt-2 text-small text-ink">{footerTagline}</p>
+          <RastaLogo className="h-8" />
+          <p className="mt-4 text-small text-ink">{footerTagline}</p>
           <p className="mt-2 text-small text-ink-soft">{footerPlace}</p>
+          <SocialLinks className="mt-4" />
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 lg:col-span-8">
           {footerColumns.map((column) => (

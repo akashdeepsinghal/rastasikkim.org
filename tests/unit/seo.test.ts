@@ -59,6 +59,10 @@ describe("structured data", () => {
       name: "RASTA",
       alternateName: "Reach, Advise, Support, Train, Accelerate",
       parentOrganization: { name: "Sarvahitey", url: "https://sarvahitey.org/" },
+      sameAs: [
+        "https://www.linkedin.com/company/rasta-sikkim",
+        "https://www.instagram.com/rasta.sikkim/",
+      ],
     });
     expect(json(reyPlaceSchema())).toContain("about 20 km from Gangtok");
   });

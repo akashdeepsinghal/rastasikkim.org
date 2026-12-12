@@ -4,6 +4,7 @@ import { Rich } from "@/components/site/rich";
 import { Eyebrow, Lead, Section, SectionHeading } from "@/components/site/section";
 import { team } from "@/content/home";
 import { sectionIds } from "@/content/site";
+import { cn } from "@/lib/utils";
 
 /**
  * Section 11. A collective introduction: no names, photos or bios appear until the
@@ -22,8 +23,15 @@ export function Team() {
       </SectionHeading>
       <Lead copy={team.intro} className="mt-6" />
       <ul className="mt-12 grid gap-4 md:grid-cols-2">
-        {team.groups.map((group) => (
-          <li key={group.name} className="flex gap-6 rounded-lg border border-line p-6">
+        {team.groups.map((group, i, all) => (
+          <li
+            key={group.name}
+            className={cn(
+              "flex gap-6 rounded-lg border border-line p-6",
+              // An odd last card spans the row, so the grid has no gap.
+              all.length % 2 === 1 && i === all.length - 1 && "md:col-span-2",
+            )}
+          >
             <div className="flex flex-1 flex-col">
               <h3 className="text-h4 font-semibold">{group.name}</h3>
               <p className="mt-2 text-ink-soft">

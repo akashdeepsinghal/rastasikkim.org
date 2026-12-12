@@ -77,6 +77,15 @@ test.describe("site shell", () => {
       "href",
       "/apply/status",
     );
+    const social = footer.getByRole("list", { name: "RASTA on social media" });
+    await expect(social.getByRole("link", { name: /^RASTA on LinkedIn/ })).toHaveAttribute(
+      "href",
+      "https://www.linkedin.com/company/rasta-sikkim",
+    );
+    await expect(social.getByRole("link", { name: /^RASTA on Instagram/ })).toHaveAttribute(
+      "href",
+      "https://www.instagram.com/rasta.sikkim/",
+    );
   });
 
   test("home page passes axe (WCAG 2.2 AA rules)", async ({ page }) => {

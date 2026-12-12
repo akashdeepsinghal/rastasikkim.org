@@ -63,7 +63,7 @@ test.describe("search and answer engines", () => {
   });
 
   test("icons and OG images are served as PNG", async ({ request }) => {
-    for (const path of ["/icon", "/apple-icon", "/opengraph-image"]) {
+    for (const path of ["/icon.png", "/apple-icon.png", "/opengraph-image"]) {
       const response = await request.get(path);
       expect(response.status(), path).toBe(200);
       expect(response.headers()["content-type"], path).toBe("image/png");

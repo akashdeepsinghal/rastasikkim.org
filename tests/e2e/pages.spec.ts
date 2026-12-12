@@ -77,7 +77,29 @@ test("home hero shows the Government of Sikkim emblem and whose joint initiative
   await expect(logo).toBeVisible();
   expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(hero).toContainText(
-    "A joint initiative ofSarvahitey and District Collectorate, Gangtok, Sikkim",
+    "A joint initiative ofSarvahitey and Gangtok District Administrative Centre",
+  );
+});
+
+test("home team section shows each group's logo and Sikkim Inspires", async ({ page }) => {
+  await page.goto("/");
+  const team = page.locator("#team");
+  for (const name of ["Sarvahitey", "Government of Sikkim", "Sikkim Inspires", "Nomad Sikkim"]) {
+    const logo = team.getByRole("img", { name, exact: true });
+    await logo.scrollIntoViewIfNeeded();
+    await expect(logo).toBeVisible();
+    // Logos load lazily: wait for the file, not just the reserved space.
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+  await expect(team).toContainText(
+    "An NGO creating impact in India's remote communities since 2015.",
+  );
+  await expect(team.getByRole("heading", { name: "Sikkim Inspires" })).toBeVisible();
+  await expect(team.getByRole("link", { name: /Visit Sikkim Inspires/ })).toHaveAttribute(
+    "href",
+    "https://sikkiminspires.in/",
   );
 });
 

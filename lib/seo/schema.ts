@@ -4,6 +4,7 @@ import type { Copy } from "@/content/copy";
 import { factText, factUrl, isTbc, type TextFactKey } from "@/content/facts";
 import type { FaqItem } from "@/content/faq";
 import { breadcrumbTrail } from "@/content/routes";
+import { rastaLogo, socialLinks } from "@/content/site";
 import { copyText } from "@/lib/copy";
 import { absoluteUrl, siteUrl } from "@/lib/seo/site";
 
@@ -35,11 +36,12 @@ export function organizationSchema(): Schema {
     name: "RASTA",
     alternateName: confirmed("rastaExpansion"),
     url: absoluteUrl("/"),
-    logo: absoluteUrl("/apple-icon"),
+    logo: absoluteUrl(rastaLogo.src),
     description: ORGANIZATION_DESCRIPTION,
     email: confirmed("contactEmail"),
     telephone: confirmed("contactPhone"),
     areaServed: { "@type": "AdministrativeArea", name: "Sikkim, India" },
+    sameAs: socialLinks.flatMap((link) => factUrl(link.urlFact) ?? []),
     parentOrganization: runBy
       ? { "@type": "Organization", name: "Sarvahitey", url: factUrl("sarvahiteyUrl") ?? undefined }
       : undefined,

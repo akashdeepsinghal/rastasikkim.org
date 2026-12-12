@@ -17,6 +17,30 @@ export const governmentOfSikkimLogo: Logo = {
   height: 288,
 };
 
+/** Sarvahitey's logo, supplied by the team on 12 Dec 2026. */
+export const sarvahiteyLogo: Logo = {
+  src: "/logos/sarvahitey.png",
+  alt: "Sarvahitey",
+  width: 164,
+  height: 148,
+};
+
+/** Sikkim Inspires' logo, supplied by the team on 12 Dec 2026 (resized to 3x display size). */
+export const sikkimInspiresLogo: Logo = {
+  src: "/logos/sikkim-inspires.png",
+  alt: "Sikkim Inspires",
+  width: 234,
+  height: 240,
+};
+
+/** Nomad Sikkim's logo, supplied by the team on 12 Dec 2026 (resized to 3x display size). */
+export const nomadSikkimLogo: Logo = {
+  src: "/logos/nomad-sikkim.png",
+  alt: "Nomad Sikkim",
+  width: 240,
+  height: 240,
+};
+
 export const hero = {
   /** Government of Sikkim emblem with "A joint initiative of ..." (team request, 12 Dec 2026). */
   initiative: {
@@ -326,8 +350,9 @@ export const team = {
   groups: [
     {
       name: "Sarvahitey",
-      role: "Runs RASTA.",
+      role: c`An NGO creating impact in India's remote communities since ${fact("sarvahiteySince")}.`,
       link: { label: "Visit Sarvahitey", urlFact: "sarvahiteyUrl" },
+      logo: sarvahiteyLogo,
     },
     {
       name: "District Administration, Gangtok",
@@ -335,9 +360,18 @@ export const team = {
       logo: governmentOfSikkimLogo,
     },
     {
+      // Added at the team's request, 12 Dec 2026. Described from sikkiminspires.in;
+      // its role in RASTA is not stated until the team confirms one.
+      name: "Sikkim Inspires",
+      role: "An initiative of the Government of Sikkim's Tourism and Civil Aviation Department that builds skills and entrepreneurship among women and youth.",
+      link: { label: "Visit Sikkim Inspires", urlFact: "sikkimInspiresUrl" },
+      logo: sikkimInspiresLogo,
+    },
+    {
       name: "The Nomad Sikkim team",
       role: c`Made Yakten ${fact("yaktenTitle")}, took the idea to Gumpadara, and now builds RASTA and Rey.`,
       link: { label: "Visit Nomad Sikkim", urlFact: "nomadSikkimUrl" },
+      logo: nomadSikkimLogo,
     },
     {
       name: "Mentors and specialists",
