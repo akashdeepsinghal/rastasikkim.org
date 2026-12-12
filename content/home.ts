@@ -74,7 +74,7 @@ export const founders = {
   photo: photos.coffeeMeetup satisfies PhotoRef,
 };
 
-export type ProgrammeItem = { title: string; text: Copy; topics?: readonly string[] };
+export type ProgrammeItem = { title: string; text: Copy };
 
 export const programme = {
   eyebrow: "The programme",
@@ -87,16 +87,7 @@ export const programme = {
     },
     {
       title: "Practical workshops",
-      text: "Weekly workshops on the everyday work of running a business:",
-      topics: [
-        "Marketing and branding",
-        "Sales and customer acquisition",
-        "Unit economics and pricing",
-        "Bookkeeping and financial management",
-        "Operations",
-        "Hiring and HR",
-        "Soft skills and communication",
-      ],
+      text: "Weekly workshops on the everyday work of running a business.",
     },
     {
       title: "One-to-one sessions",

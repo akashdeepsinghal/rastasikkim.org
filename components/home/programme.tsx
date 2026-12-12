@@ -27,18 +27,6 @@ export function Programme() {
             <p className="mt-3 text-ink-soft">
               <Rich copy={item.text} />
             </p>
-            {item.topics ? (
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {item.topics.map((topic) => (
-                  <li
-                    key={topic}
-                    className="rounded-full border border-line bg-paper px-3 py-1 text-small text-ink"
-                  >
-                    {topic}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
           </li>
         ))}
       </ol>
