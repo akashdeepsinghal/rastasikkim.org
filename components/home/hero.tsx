@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { Container } from "@/components/site/container";
@@ -14,8 +15,26 @@ import { photoProps } from "@/content/photos";
 export function Hero() {
   return (
     <section aria-labelledby="hero-heading" className="bg-cream">
-      <Container className="grid items-center gap-10 py-16 md:py-24 lg:grid-cols-12 lg:gap-12">
+      <Container className="grid items-center gap-10 pt-6 pb-16 md:pt-6 md:pb-24 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-6">
+          <div className="mb-8 flex items-center gap-4">
+            <Image
+              src={hero.initiative.logo.src}
+              alt={hero.initiative.logo.alt}
+              width={hero.initiative.logo.width}
+              height={hero.initiative.logo.height}
+              // Pre-sized at 3x for crisp thin lines; the optimiser's resampling softens them.
+              unoptimized
+              loading="eager"
+              className="h-20 w-auto shrink-0 md:h-24"
+            />
+            <p className="border-l border-line pl-4 text-small leading-snug text-ink-soft">
+              {hero.initiative.lead}
+              <span className="block font-semibold text-ink">
+                <Fact k={hero.initiative.fact} />
+              </span>
+            </p>
+          </div>
           <Eyebrow>
             {hero.eyebrow.map((part, i) => (
               <Fragment key={part}>

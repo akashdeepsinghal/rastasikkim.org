@@ -8,6 +8,21 @@ import { applyCta, sectionIds } from "@/content/site";
 // Facts come from content/facts.ts and render as [TBC] until confirmed.
 
 export const hero = {
+  /** Government of Sikkim emblem with "An initiative of ..." (team request, 12 Dec 2026). */
+  initiative: {
+    lead: "An initiative of",
+    fact: "initiativeOf",
+    logo: {
+      src: "/logos/government-of-sikkim.png",
+      alt: "Government of Sikkim",
+      width: 276,
+      height: 288,
+    },
+  } satisfies {
+    lead: string;
+    fact: TextFactKey;
+    logo: { src: string; alt: string; width: number; height: number };
+  },
   eyebrow: ["Gangtok, Sikkim", "January to March 2027"],
   headline: "Sikkim is a place to build.",
   supporting: [

@@ -68,6 +68,17 @@ test("home offers one programme and sends every Apply button to it", async ({ pa
   await expect(page.locator("#rey").getByRole("link", { name: /apply/i })).toHaveCount(0);
 });
 
+test("home hero shows the Government of Sikkim emblem and whose initiative RASTA is", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const hero = page.locator("main section").first();
+  const logo = hero.getByRole("img", { name: "Government of Sikkim" });
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(hero).toContainText("An initiative ofDistrict Collectorate, Gangtok, Sikkim");
+});
+
 test("home questions open and show an answer", async ({ page }) => {
   await page.goto("/");
   const question = page.getByRole("button", { name: "Do I need to pay anything?", exact: true });

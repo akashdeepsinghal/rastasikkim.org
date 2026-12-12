@@ -67,6 +67,14 @@ export const facts = {
     asOf: PROPOSAL_DATE,
     confirmed: true,
   }),
+  initiativeOf: text({
+    value: "District Collectorate, Gangtok, Sikkim",
+    label: "whose initiative RASTA is",
+    source:
+      "Confirmed by the RASTA team, 12 Dec 2026, with the Government of Sikkim logo to show beside it",
+    asOf: "2026-12-12",
+    confirmed: true,
+  }),
   stateVision: text({
     value: "the Sikkim Chief Minister's mission, One Family, One Entrepreneur",
     label: "the state vision RASTA is aligned with",
