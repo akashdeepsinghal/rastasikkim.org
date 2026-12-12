@@ -27,7 +27,8 @@ import { cn } from "@/lib/utils";
 
 export type ApplicationFormProps = {
   type: ApplicationType;
-  applicationId: string;
+  /** Null for a visitor who has not signed in: the first save starts the application. */
+  applicationId: string | null;
   initialAnswers: Answers;
   status: "draft" | "submitted";
   submittedAt: string | null;
@@ -93,7 +94,9 @@ export function ApplicationForm({
   const index = stepIds.indexOf(currentId);
   const step = form.steps.find((s) => s.id === currentId);
 
-  const autosave = useAutosave(applicationId, defaults);
+  const autosave = useAutosave(type, applicationId, defaults);
+  // Read once: signing in later in another tab should not change this page.
+  const [signedOut] = useState(applicationId === null);
   const stepValues = useWatch({ control, name: step?.id ?? REVIEW }) as StepValues | undefined;
   const snapshot = JSON.stringify(stepValues ?? {});
   const { schedule, flush } = autosave;
@@ -140,7 +143,16 @@ export function ApplicationForm({
     startSubmit(async () => {
       setSubmitError(null);
       await flush();
-      const result = await submitApplication(applicationId);
+      const started = await autosave.ensureApplication();
+      if (!started.ok) {
+        setSubmitError(
+          started.reason === "locked"
+            ? "Review has started, so this application can no longer change."
+            : "We could not send your application. Try again in a moment.",
+        );
+        return;
+      }
+      const result = await submitApplication(started.applicationId);
       // On success the action redirects to the confirmation page.
       if (result.reason === "incomplete") {
         const first = result.issues[0];
@@ -246,8 +258,17 @@ export function ApplicationForm({
             {step.intro ? <p className="text-ink-soft">{step.intro}</p> : null}
             {index === 0 && email ? (
               <p className="mt-4 text-small text-ink-soft">
-                Signed in as <strong className="font-medium text-ink">{email}</strong>. We will
-                write to this address.
+                Signed in as <strong className="font-medium text-ink">{email}</strong>.
+              </p>
+            ) : null}
+            {index === 0 && signedOut ? (
+              <p className="mt-4 text-small text-ink-soft">
+                No sign-in needed. Your answers save as you go, in this browser. Started on another
+                device?{" "}
+                <a href={signInHref} className="text-teal underline underline-offset-4">
+                  Sign in
+                </a>{" "}
+                to pick up where you left off.
               </p>
             ) : null}
             <div className="mt-8 space-y-8">

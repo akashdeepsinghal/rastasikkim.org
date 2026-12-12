@@ -18,10 +18,14 @@ import {
   type FormDefinition,
   type Issue,
 } from "@/lib/forms/engine";
-import { formContext, getForm } from "@/lib/forms/registry";
-import { openCohortOptions, syncCofounders } from "@/lib/forms/server";
+import { formContext, getForm, isOpenForm } from "@/lib/forms/registry";
+import { getOrCreateApplication, openCohortOptions, syncCofounders } from "@/lib/forms/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
+
+export type StartResult =
+  | { ok: true; applicationId: string }
+  | { ok: false; reason: "locked" | "invalid" | "error" };
 
 export type SaveResult =
   | { ok: true; savedAt: string }
@@ -43,6 +47,47 @@ function cofounderField(form: FormDefinition) {
     if (field) return { step, field };
   }
   return null;
+}
+
+/** The first email answer in the form: the address the applicant asked us to write to. */
+function answerEmail(form: FormDefinition, answers: Answers): string | null {
+  for (const step of form.steps) {
+    for (const field of step.fields) {
+      if (field.kind !== "email") continue;
+      const value = answers[step.id]?.[field.name];
+      if (typeof value === "string" && z.email().safeParse(value.trim()).success) {
+        return value.trim();
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Starts an application without a sign-in wall. A signed-out visitor gets an
+ * anonymous Supabase session (kept in this browser), so row-level security and
+ * autosave work exactly as for signed-in applicants. Called on the first save,
+ * not on page load, so visitors who only look create nothing.
+ */
+export async function startApplication(type: unknown): Promise<StartResult> {
+  const parsed = z.enum(["local", "residency", "host"]).safeParse(type);
+  if (!parsed.success || !isOpenForm(parsed.data)) return { ok: false, reason: "invalid" };
+
+  const supabase = await createClient();
+  let user = await getUser();
+  if (!user) {
+    const { data, error } = await supabase.auth.signInAnonymously();
+    if (error || !data.user) return { ok: false, reason: "error" };
+    user = { id: data.user.id, email: null, isAnonymous: true };
+  }
+
+  try {
+    const app = await getOrCreateApplication(user, parsed.data, supabase);
+    if (app.status !== "draft" && app.status !== "submitted") return { ok: false, reason: "locked" };
+    return { ok: true, applicationId: app.id };
+  } catch {
+    return { ok: false, reason: "error" };
+  }
 }
 
 /**
@@ -173,17 +218,20 @@ export async function submitApplication(applicationId: string): Promise<SubmitRe
     .eq("id", app.id);
   if (error) return { ok: false, reason: "error" };
 
-  if (user.email) {
+  // Write to the address they gave in the form; the sign-in email is the fallback.
+  const to = answerEmail(form, answers) ?? user.email;
+  if (to) {
     const timeline =
       app.type === "local"
         ? `Selection results will be announced on ${factText("resultsDate")}`
         : factText("decisionTimeline");
     await sendEmail(
       applicationReceivedEmail({
-        to: user.email,
+        to,
         type: app.type,
         name: promoted.applicant_name,
         statusUrl: `${await requestOrigin()}/apply/status`,
+        sameBrowserOnly: user.isAnonymous,
         timeline: isTbc(timeline)
           ? null
           : app.type === "local"

@@ -37,25 +37,40 @@ const answers: Record<string, StepAnswers> = {
 test.describe("application for founders in Sikkim", () => {
   test.skip(!supabaseReady, "needs the local Supabase stack: pnpm db:start && pnpm db:env");
 
-  test("signed-out visitors are asked to sign in first", async ({ page }) => {
+  test("signed-out visitors start straight away, and looking creates nothing", async ({
+    page,
+  }) => {
     await page.goto("/apply/local");
-    await expect(page.getByRole("heading", { name: "Sign in to start" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Sign in to start" })).toHaveAttribute(
+    await expectStep(page, "About you");
+    await expect(page.getByText("No sign-in needed.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute(
       "href",
-      "/sign-in?next=%2Fapply%2Flocal",
+      "/sign-in?next=%2Fapply%2Flocal%3Fstep%3Dyou",
     );
+    // Nothing is saved (and no session started) until they type.
+    await page.waitForTimeout(1500);
+    await expect(page.locator("[data-save-status]")).toHaveAttribute("data-save-status", "idle");
+    const cookies = await page.context().cookies();
+    expect(cookies.some((c) => c.name.includes("auth-token"))).toBe(false);
   });
 
-  test("start, autosave, resume, submit and see the status", async ({ page }) => {
-    const email = uniqueEmail("local");
+  test("signed-in applicants get their sign-in email filled in", async ({ page }) => {
+    const email = uniqueEmail("local-signed-in");
     await signIn(page, email, "/apply/local");
-
-    // Step 1, with the sign-in email filled in for them.
     await expectStep(page, "About you");
+    await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
     await expect(page.getByLabel("Your email", { exact: true })).toHaveValue(email);
+  });
 
-    // Autosave, then a reload keeps every answer.
-    await fillStep(page, findStep(localForm, "you")!, answers.you!);
+  test("without signing in: start, autosave, resume, submit and see the status", async ({
+    page,
+  }) => {
+    const email = uniqueEmail("local");
+    await page.goto("/apply/local");
+    await expectStep(page, "About you");
+
+    // Autosave (the first save starts the application), then a reload keeps every answer.
+    await fillStep(page, findStep(localForm, "you")!, { ...answers.you!, email });
     await expectSaved(page);
     await page.reload();
     await expectStep(page, "About you");
@@ -98,7 +113,7 @@ test.describe("application for founders in Sikkim", () => {
   });
 
   test("the server refuses to send an incomplete application", async ({ page }) => {
-    await signIn(page, uniqueEmail("local-incomplete"), "/apply/local?step=review");
+    await page.goto("/apply/local?step=review");
     await expectStep(page, "Review and send");
     await page.getByRole("button", { name: "Send application" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "need attention" })).toBeVisible();

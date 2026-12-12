@@ -39,12 +39,17 @@ function toRecord(row: {
   };
 }
 
-/** The person's latest application of this type, starting a draft if they have none. */
+/**
+ * The person's latest application of this type, starting a draft if they have none.
+ * Pass `client` when the session was created in this request (an anonymous sign-in),
+ * so the insert runs with that session.
+ */
 export async function getOrCreateApplication(
   user: SessionUser,
   type: ApplicationType,
+  client?: Supabase,
 ): Promise<ApplicationRecord> {
-  const supabase = await createClient();
+  const supabase = client ?? (await createClient());
   const latest = async () =>
     supabase
       .from("applications")

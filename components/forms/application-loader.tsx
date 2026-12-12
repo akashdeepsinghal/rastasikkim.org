@@ -1,9 +1,7 @@
 import Link from "next/link";
 
 import { ApplicationForm, type ApplicationFormProps } from "@/components/forms/application-form";
-import { Button } from "@/components/ui/button";
 import { factText, isTbc } from "@/content/facts";
-import { signInPath } from "@/lib/auth/next-path";
 import { getUser } from "@/lib/auth/session";
 import type { Answers, ApplicationType, FormDefinition } from "@/lib/forms/engine";
 import { getForm } from "@/lib/forms/registry";
@@ -34,7 +32,9 @@ function withAccountEmail(form: FormDefinition, answers: Answers, email: string 
 }
 
 /**
- * Loads (or starts) the signed-in person's application and renders the form.
+ * Renders the application form. Signed-out visitors get the form straight away
+ * (no sign-in wall); their first save starts an anonymous session and the
+ * application. Anyone with a session gets their own application, started if new.
  * Reads the session, so it must sit inside <Suspense>.
  */
 export async function ApplicationLoader({
@@ -44,25 +44,24 @@ export async function ApplicationLoader({
   type: ApplicationType;
   aside?: ApplicationFormProps["aside"];
 }) {
-  const path = `/apply/${type}`;
   const form = getForm(type);
   const user = await getUser();
+  const permit = factText("permitGuidance");
+  const internationalNote = isTbc(permit) ? null : permit;
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-form px-6 py-12">
-        <div className="rounded-lg border border-line bg-cream p-6">
-          <h2 className="text-h3">Sign in to start</h2>
-          <p className="mt-3">
-            Sign in with your email or Google first. Then every answer saves as you go, so you can
-            stop and come back on any device. It takes about {form.minutes} minutes in all.
-          </p>
-          <Button asChild className="mt-6">
-            <Link href={signInPath(path)}>Sign in to start</Link>
-          </Button>
-        </div>
-        {aside ? <div className="mt-12 border-t border-line pt-8">{aside}</div> : null}
-      </div>
+      <ApplicationForm
+        type={type}
+        applicationId={null}
+        initialAnswers={{}}
+        status="draft"
+        submittedAt={null}
+        email={null}
+        cohorts={await openCohortOptions(type)}
+        internationalNote={internationalNote}
+        aside={aside}
+      />
     );
   }
 
@@ -86,7 +85,6 @@ export async function ApplicationLoader({
     );
   }
 
-  const permit = factText("permitGuidance");
   return (
     <ApplicationForm
       type={type}
@@ -96,7 +94,7 @@ export async function ApplicationLoader({
       submittedAt={application.submittedAt}
       email={user.email}
       cohorts={await openCohortOptions(type)}
-      internationalNote={isTbc(permit) ? null : permit}
+      internationalNote={internationalNote}
       aside={aside}
     />
   );

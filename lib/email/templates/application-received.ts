@@ -13,6 +13,8 @@ type Input = {
   statusUrl: string;
   /** A confirmed "when you will hear back" line, or null while it is unconfirmed. */
   timeline: string | null;
+  /** True when they applied without signing in, so the status page opens only in that browser. */
+  sameBrowserOnly?: boolean;
 };
 
 const escape = (s: string) =>
@@ -22,7 +24,14 @@ const escape = (s: string) =>
   );
 
 /** Confirmation email after an application is sent. Plain words; no unconfirmed facts. */
-export function applicationReceivedEmail({ to, type, name, statusUrl, timeline }: Input): Email {
+export function applicationReceivedEmail({
+  to,
+  type,
+  name,
+  statusUrl,
+  timeline,
+  sameBrowserOnly = false,
+}: Input): Email {
   const title = titles[type];
   const greeting = name ? `Hello ${name},` : "Hello,";
   const lines = [
@@ -30,7 +39,9 @@ export function applicationReceivedEmail({ to, type, name, statusUrl, timeline }
     `Thank you. We have your ${title}.`,
     "What happens next: the RASTA team reads every application. Its status will move from Received to In review, and you may be invited to a short call before a decision.",
     ...(timeline ? [timeline] : []),
-    "You can still change your answers until review starts, and see the status at any time:",
+    sameBrowserOnly
+      ? "You can still change your answers until review starts, and see the status at any time, from the browser you applied in:"
+      : "You can still change your answers until review starts, and see the status at any time:",
     statusUrl,
     "If you did not send this, reply to this email and tell us.",
     "The RASTA team",

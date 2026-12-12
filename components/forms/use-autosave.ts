@@ -2,8 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { saveStep, type SaveResult } from "@/app/(site)/apply/actions";
-import type { Answers, StepValues } from "@/lib/forms/engine";
+import {
+  saveStep,
+  startApplication,
+  type SaveResult,
+  type StartResult,
+} from "@/app/(site)/apply/actions";
+import type { Answers, ApplicationType, StepValues } from "@/lib/forms/engine";
 
 export type SaveState =
   | { status: "idle" }
@@ -16,13 +21,35 @@ const DELAY_MS = 700;
 /**
  * Saves a step's answers shortly after the person stops typing. Saves run one at a
  * time, in order, and only when the step changed since the last successful save.
+ *
+ * With no `applicationId` (a visitor who has not signed in), the first save starts
+ * the application, so nothing is created until they type something.
  */
-export function useAutosave(applicationId: string, initial: Answers) {
+export function useAutosave(
+  type: ApplicationType,
+  applicationId: string | null,
+  initial: Answers,
+) {
   const [state, setState] = useState<SaveState>({ status: "idle" });
   const lastSaved = useRef(new Map<string, string>());
   const queue = useRef<Promise<void>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<{ stepId: string; json: string } | null>(null);
+  const id = useRef(applicationId);
+  const starting = useRef<Promise<StartResult> | null>(null);
+
+  /** The application's id, starting the application first if needed. */
+  const ensureApplication = useCallback(async (): Promise<StartResult> => {
+    if (id.current) return { ok: true, applicationId: id.current };
+    starting.current ??= startApplication(type)
+      .catch((): StartResult => ({ ok: false, reason: "error" }))
+      .then((result) => {
+        if (result.ok) id.current = result.applicationId;
+        else starting.current = null; // let the next save try again
+        return result;
+      });
+    return starting.current;
+  }, [type]);
 
   // What is already stored counts as saved.
   useEffect(() => {
@@ -38,8 +65,13 @@ export function useAutosave(applicationId: string, initial: Answers) {
         if (lastSaved.current.get(stepId) === json) return;
         setState({ status: "saving" });
         try {
+          const started = await ensureApplication();
+          if (!started.ok) {
+            setState({ status: "error", reason: started.reason });
+            return;
+          }
           const result = await saveStep({
-            applicationId,
+            applicationId: started.applicationId,
             stepId,
             values: JSON.parse(json) as StepValues,
           });
@@ -55,7 +87,7 @@ export function useAutosave(applicationId: string, initial: Answers) {
       });
       return queue.current;
     },
-    [applicationId],
+    [ensureApplication],
   );
 
   /** Saves after a short pause. Call on every change. */
@@ -114,5 +146,5 @@ export function useAutosave(applicationId: string, initial: Answers) {
     [],
   );
 
-  return { state, schedule, flush, retry };
+  return { state, schedule, flush, retry, ensureApplication };
 }

@@ -103,7 +103,7 @@ saffron   #D99A2B   rare accent; never text on light backgrounds
 
 ## Forms
 
-- Sign in first (magic link or Google), then autosave every field (debounced server action) with a visible "Saved" state.
+- No sign-in wall: the form opens straight away. The first autosave starts a Supabase anonymous session (kept in that browser), so RLS works as for signed-in users. Signing in (magic link or Google) stays optional, for picking up on another device. Autosave every field (debounced server action) with a visible "Saved" state.
 - Multi-step with a progress bar, back/next, review screen, submit, confirmation screen and email.
 - Long answers show a word guide, not a hard limit. Optional means optional.
 - Field specs are in the plan, section G. Keep each form's schema in `lib/forms/<type>.ts`.

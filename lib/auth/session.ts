@@ -7,7 +7,11 @@ import { cache } from "react";
 import { signInPath } from "@/lib/auth/next-path";
 import { createClient } from "@/lib/supabase/server";
 
-export type SessionUser = { id: string; email: string | null };
+/**
+ * `isAnonymous` is true for visitors who started an application without signing
+ * in: Supabase gave them an anonymous session, kept in this browser only.
+ */
+export type SessionUser = { id: string; email: string | null; isAnonymous: boolean };
 
 /**
  * The signed-in user, verified on the server from the session token, or null.
@@ -21,7 +25,11 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims?.sub) return null;
-  return { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null };
+  return {
+    id: claims.sub,
+    email: typeof claims.email === "string" && claims.email !== "" ? claims.email : null,
+    isAnonymous: claims.is_anonymous === true,
+  };
 });
 
 /** True when the signed-in user has the admin role. Read from the database, never from the client. */
