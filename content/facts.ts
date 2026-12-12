@@ -1,5 +1,7 @@
 import "server-only";
 
+import { DESKS, STAGES, TRACKS } from "@/content/framework";
+
 /*
  * Every fact the site may state, in one place (CLAUDE.md, Content rules).
  *
@@ -105,35 +107,21 @@ export const facts = {
 
   // Local enterprise framework
   desks: list({
-    items: [
-      "Legal and compliance",
-      "Marketing and content",
-      "Mentorship and market connect",
-      "Technology",
-      "Finance",
-      "Soft skills",
-      "HR and interns",
-    ],
+    items: DESKS,
     label: "the support desks",
     source: `${PROPOSAL}, pp10 and 19; ${BRIEF}`,
     asOf: PROPOSAL_DATE,
     confirmed: true,
   }),
   tracks: list({
-    items: [
-      "Market and sales",
-      "Operations",
-      "Finance and compliance",
-      "People and owner capacity",
-      "Funding readiness",
-    ],
+    items: TRACKS,
     label: "the growth tracks",
     source: `${PROPOSAL}, p12; RASTA Business Stage Framework`,
     asOf: PROPOSAL_DATE,
     confirmed: true,
   }),
   stages: list({
-    items: ["Identified", "Trained", "Formalised", "Ready to sell", "Selling", "Growth ready"],
+    items: STAGES,
     label: "the growth stages",
     source: `${PROPOSAL}, p9; RASTA Business Stage Framework`,
     asOf: PROPOSAL_DATE,

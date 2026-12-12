@@ -29,6 +29,7 @@ export const publicRoutes: readonly PublicRoute[] = [
   },
   { path: "/apply/residency", title: "Apply for the residency", applyBand: false, indexable: true },
   { path: "/apply/status", title: "Application status", applyBand: false, indexable: false },
+  { path: "/sign-in", title: "Sign in", applyBand: false, indexable: false },
   { path: "/privacy", title: "Privacy notice", applyBand: false, indexable: true },
   { path: "/terms", title: "Terms of use", applyBand: false, indexable: true },
   { path: "/accessibility", title: "Accessibility", applyBand: false, indexable: true },

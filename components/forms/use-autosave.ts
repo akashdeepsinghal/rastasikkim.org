@@ -1,0 +1,118 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { saveStep, type SaveResult } from "@/app/(site)/apply/actions";
+import type { Answers, StepValues } from "@/lib/forms/engine";
+
+export type SaveState =
+  | { status: "idle" }
+  | { status: "saving" }
+  | { status: "saved"; at: string }
+  | { status: "error"; reason: Exclude<SaveResult, { ok: true }>["reason"] };
+
+const DELAY_MS = 700;
+
+/**
+ * Saves a step's answers shortly after the person stops typing. Saves run one at a
+ * time, in order, and only when the step changed since the last successful save.
+ */
+export function useAutosave(applicationId: string, initial: Answers) {
+  const [state, setState] = useState<SaveState>({ status: "idle" });
+  const lastSaved = useRef(new Map<string, string>());
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = useRef<{ stepId: string; json: string } | null>(null);
+
+  // What is already stored counts as saved.
+  useEffect(() => {
+    for (const [stepId, values] of Object.entries(initial)) {
+      if (!lastSaved.current.has(stepId))
+        lastSaved.current.set(stepId, JSON.stringify(values ?? {}));
+    }
+  }, [initial]);
+
+  const run = useCallback(
+    (stepId: string, json: string) => {
+      queue.current = queue.current.then(async () => {
+        if (lastSaved.current.get(stepId) === json) return;
+        setState({ status: "saving" });
+        try {
+          const result = await saveStep({
+            applicationId,
+            stepId,
+            values: JSON.parse(json) as StepValues,
+          });
+          if (result.ok) {
+            lastSaved.current.set(stepId, json);
+            setState({ status: "saved", at: result.savedAt });
+          } else {
+            setState({ status: "error", reason: result.reason });
+          }
+        } catch {
+          setState({ status: "error", reason: "error" });
+        }
+      });
+      return queue.current;
+    },
+    [applicationId],
+  );
+
+  /** Saves after a short pause. Call on every change. */
+  const schedule = useCallback(
+    (stepId: string, values: StepValues | undefined) => {
+      const json = JSON.stringify(values ?? {});
+      if (timer.current) clearTimeout(timer.current);
+      if (lastSaved.current.get(stepId) === json) {
+        pending.current = null;
+        return;
+      }
+      pending.current = { stepId, json };
+      timer.current = setTimeout(() => {
+        pending.current = null;
+        void run(stepId, json);
+      }, DELAY_MS);
+    },
+    [run],
+  );
+
+  /** Saves now (before changing step or submitting) and waits for all saves to finish. */
+  const flush = useCallback(
+    async (stepId?: string, values?: StepValues) => {
+      if (timer.current) clearTimeout(timer.current);
+      const next =
+        stepId !== undefined ? { stepId, json: JSON.stringify(values ?? {}) } : pending.current;
+      pending.current = null;
+      if (next) await run(next.stepId, next.json);
+      await queue.current;
+    },
+    [run],
+  );
+
+  /** Retry after an error: re-send everything that differs from the last save. */
+  const retry = useCallback(
+    (answers: Answers) => {
+      for (const [stepId, values] of Object.entries(answers))
+        void run(stepId, JSON.stringify(values ?? {}));
+    },
+    [run],
+  );
+
+  // Warn before leaving with unsaved changes.
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (pending.current || state.status === "saving") event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [state.status]);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  return { state, schedule, flush, retry };
+}
