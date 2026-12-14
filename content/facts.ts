@@ -529,6 +529,20 @@ export const facts = {
     asOf: "2026-12-12",
     confirmed: true,
   }),
+  districtAdministrationUrl: text({
+    value: "https://gangtokdistrict.nic.in/",
+    label: "District Administration, Gangtok link",
+    source: "Given by the RASTA team, 14 Dec 2026, for the partners section",
+    asOf: "2026-12-14",
+    confirmed: true,
+  }),
+  districtCollector: text({
+    value: "Mr. Rohan Agawane",
+    label: "the District Collector, Gangtok",
+    source: "Given by the RASTA team, 14 Dec 2026, for the partners section",
+    asOf: "2026-12-14",
+    confirmed: true,
+  }),
   // RASTA's own accounts (Nomad Sikkim's Instagram and LinkedIn are not RASTA's).
   linkedinUrl: text({
     value: "https://www.linkedin.com/company/rasta-sikkim",

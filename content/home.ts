@@ -341,7 +341,8 @@ export const partners = {
   groups: [
     {
       name: "District Administration, Gangtok",
-      role: "Runs RASTA with Sarvahitey.",
+      role: c`Under the guidance of District Collector ${fact("districtCollector")} and the District Administration team.`,
+      link: { label: "Visit the District Administration", urlFact: "districtAdministrationUrl" },
       logo: governmentOfSikkimLogo,
     },
     {
