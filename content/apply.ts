@@ -2,7 +2,7 @@ import type { PageCopy } from "@/content/pages";
 import type { Door } from "@/content/site";
 
 // The application pages (plan section G). The Sikkim founders' form is the main
-// one and lives at /apply; the residency form is closed for now.
+// one and lives at /apply; residency applications are opening soon.
 
 export const applyForms = {
   local: {
@@ -17,10 +17,9 @@ export const applyForms = {
   residency: {
     path: "/apply/residency",
     title: "Apply for the residency",
-    description: "The RASTA application for the founders' residency in Rey, Sikkim.",
+    description: "Applications for the RASTA founders' residency in Rey, Sikkim, are opening soon.",
     heading: "Apply for the residency",
-    intro:
-      "This application takes about 25 minutes over seven short steps, and every answer saves as you go.",
+    intro: "Applications for the founders' residency in Rey are opening soon.",
   },
 } satisfies Record<Door, PageCopy>;
 
@@ -32,4 +31,10 @@ export const applyStatusPage = {
   intro: "This page shows the status of every application you have started or sent.",
 } satisfies PageCopy;
 
-export const formComingNote = "[TBC: application form, built in a later step]";
+/** Shown on /apply/residency until the residency form opens (team request, 14 Dec 2026). */
+export const residencyOpeningSoon = {
+  status: "Opening soon",
+  heading: "Applications are not open yet",
+  text: "We are getting the residency in Rey ready for its first founders. The application form will be on this page when applications open.",
+  more: { label: "Read about the residency", href: "/residency" },
+} as const;

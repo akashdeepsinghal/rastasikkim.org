@@ -103,6 +103,27 @@ test("home team section shows each group's logo and Sikkim Inspires", async ({ p
   );
 });
 
+test("residency applications say they are opening soon", async ({ page }) => {
+  await page.goto("/apply/residency");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Apply for the residency" }),
+  ).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main).toContainText(
+    "Applications for the founders' residency in Rey are opening soon.",
+  );
+  await expect(main.getByText("Opening soon", { exact: true })).toBeVisible();
+  await expect(main).not.toContainText("[TBC");
+  await expect(main.getByRole("link", { name: "rastasikkim@gmail.com" })).toHaveAttribute(
+    "href",
+    "mailto:rastasikkim@gmail.com",
+  );
+  await expect(main.getByRole("link", { name: /Read about the residency/ })).toHaveAttribute(
+    "href",
+    "/residency",
+  );
+});
+
 test("home questions open and show an answer", async ({ page }) => {
   await page.goto("/");
   const question = page.getByRole("button", { name: "Do I need to pay anything?", exact: true });
