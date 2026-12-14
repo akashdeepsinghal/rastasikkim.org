@@ -1,3 +1,4 @@
+import { Reveal, RevealItem } from "@/components/motion/reveal";
 import { Rich } from "@/components/site/rich";
 import { ArrowLink, Eyebrow, Lead, Section, SectionHeading } from "@/components/site/section";
 import { programme } from "@/content/home";
@@ -12,14 +13,16 @@ export function Programme() {
       aria-labelledby="programme-heading"
       className="scroll-mt-16 md:scroll-mt-20"
     >
-      <Eyebrow>{programme.eyebrow}</Eyebrow>
-      <SectionHeading id="programme-heading" className="mt-3">
-        {programme.headline}
-      </SectionHeading>
-      <Lead copy={programme.intro} className="mt-6" />
-      <ol className="mt-12 grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+      <Reveal>
+        <Eyebrow>{programme.eyebrow}</Eyebrow>
+        <SectionHeading id="programme-heading" className="mt-3">
+          {programme.headline}
+        </SectionHeading>
+        <Lead copy={programme.intro} className="mt-6" />
+      </Reveal>
+      <Reveal as="ol" stagger className="mt-12 grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
         {programme.items.map((item, i) => (
-          <li key={item.title} className="border-t-2 border-ink pt-5">
+          <RevealItem as="li" key={item.title} className="border-t-2 border-ink pt-5">
             <span aria-hidden className="font-serif text-h4 text-teal">
               {String(i + 1).padStart(2, "0")}
             </span>
@@ -27,9 +30,9 @@ export function Programme() {
             <p className="mt-3 text-ink-soft">
               <Rich copy={item.text} />
             </p>
-          </li>
+          </RevealItem>
         ))}
-      </ol>
+      </Reveal>
       <ArrowLink href={programme.more.href} className="mt-12">
         {programme.more.label}
       </ArrowLink>

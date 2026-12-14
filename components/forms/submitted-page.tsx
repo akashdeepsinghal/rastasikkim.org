@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { NextSteps } from "@/components/forms/next-steps";
 import { Container } from "@/components/site/container";
 import { Rich } from "@/components/site/rich";
 import { PageHeader } from "@/components/site/section";
@@ -32,19 +33,7 @@ export function SubmittedPage({ type }: { type: ApplicationType }) {
       <Container className="py-12 md:py-16">
         <div className="max-w-form">
           <h2 className="text-h3">What happens next</h2>
-          <ol className="mt-6 space-y-4">
-            {steps.map((step, i) => (
-              <li key={step} className="flex gap-4">
-                <span
-                  aria-hidden
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full border border-ink font-serif"
-                >
-                  {i + 1}
-                </span>
-                <span className="pt-1">{step}</span>
-              </li>
-            ))}
-          </ol>
+          <NextSteps steps={steps} />
           {type === "local" ? (
             <p className="mt-8 text-ink-soft">
               <Rich copy={c`Selection results will be announced on ${fact("resultsDate")}.`} />

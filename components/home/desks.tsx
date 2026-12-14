@@ -1,3 +1,4 @@
+import { Reveal, RevealItem } from "@/components/motion/reveal";
 import { Tbc } from "@/components/site/fact";
 import { Rich } from "@/components/site/rich";
 import { Eyebrow, Section, SectionHeading } from "@/components/site/section";
@@ -17,7 +18,7 @@ export function Desks() {
       className="scroll-mt-16 md:scroll-mt-20"
     >
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-4">
+        <Reveal className="lg:col-span-4">
           <Eyebrow>
             <Rich copy={desks.eyebrow} />
           </Eyebrow>
@@ -25,11 +26,11 @@ export function Desks() {
             {desks.headline}
           </SectionHeading>
           <p className="mt-6 text-body text-ink-soft">{desks.intro}</p>
-        </div>
+        </Reveal>
         {names ? (
-          <ol className="grid gap-x-8 sm:grid-cols-2 lg:col-span-8">
+          <Reveal as="ol" stagger className="grid gap-x-8 sm:grid-cols-2 lg:col-span-8">
             {names.map((name, i) => (
-              <li key={name} className="flex gap-4 border-t border-line py-6">
+              <RevealItem as="li" key={name} className="flex gap-4 border-t border-line py-6">
                 <span aria-hidden className="w-7 shrink-0 font-serif text-h4 text-teal">
                   {i + 1}
                 </span>
@@ -37,9 +38,9 @@ export function Desks() {
                   <h3 className="text-h4 font-semibold">{name}</h3>
                   {details[name] ? <p className="mt-2 text-ink-soft">{details[name]}</p> : null}
                 </div>
-              </li>
+              </RevealItem>
             ))}
-          </ol>
+          </Reveal>
         ) : (
           <Tbc>{tbc(facts.desks.label)}</Tbc>
         )}

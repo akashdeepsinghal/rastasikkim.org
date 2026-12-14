@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { CheckIcon, CloudOffIcon, LoaderIcon } from "lucide-react";
+import { CloudOffIcon, LoaderIcon } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
 
 import type { SaveState } from "@/components/forms/use-autosave";
+import { DrawnCheck } from "@/components/motion/drawn-check";
+import { duration, ease } from "@/components/motion/tokens";
 import { Button } from "@/components/ui/button";
 
 function useNow(intervalMs: number) {
@@ -46,7 +49,7 @@ export function SaveStatus({
   } else if (state.status === "saved") {
     content = (
       <span className="inline-flex items-center gap-2 text-ink">
-        <CheckIcon aria-hidden className="size-4 text-teal" /> Saved {ago(state.at, now)}
+        <DrawnCheck className="text-teal" /> Saved {ago(state.at, now)}
       </span>
     );
   } else if (state.status === "error") {
@@ -79,9 +82,21 @@ export function SaveStatus({
       );
   }
 
+  // Each change of state crossfades; "Saved 20 seconds ago" ticking over does not.
+  const key = state.status === "error" ? `error-${state.reason}` : state.status;
   return (
     <p role="status" className="text-small" data-save-status={state.status}>
-      {content}
+      <AnimatePresence mode="wait" initial={false}>
+        <m.span
+          key={key}
+          className="inline-block"
+          initial={{ opacity: 0, y: 3 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: duration.base, ease } }}
+          exit={{ opacity: 0, y: -3, transition: { duration: duration.quick } }}
+        >
+          {content}
+        </m.span>
+      </AnimatePresence>
     </p>
   );
 }

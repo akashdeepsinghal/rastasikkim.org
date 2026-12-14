@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { publicRoutes } from "../../content/routes";
+import { settleAnimations } from "./helpers/motion";
 
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -27,6 +28,7 @@ test.describe("every public route", () => {
       const band = page.locator('[data-surface="dark"]');
       await expect(band).toHaveCount(route.applyBand ? 1 : 0);
 
+      await settleAnimations(page);
       const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     });

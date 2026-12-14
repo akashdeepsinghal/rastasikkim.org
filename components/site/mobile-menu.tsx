@@ -3,15 +3,29 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { MenuIcon, XIcon } from "lucide-react";
+import { m, stagger, type Variants } from "motion/react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
+import { duration, ease, staggerFast } from "@/components/motion/tokens";
 import { Button } from "@/components/ui/button";
 import { NavLinks, StaticNavLinks } from "@/components/site/nav-links";
 import { Wordmark } from "@/components/site/wordmark";
 import { applyLink, primaryNav, secondaryNav } from "@/content/site";
 
+// As the menu opens, its links arrive one after another, top to bottom.
+const menu: Variants = {
+  hidden: {},
+  visible: { transition: { delayChildren: stagger(staggerFast, { startDelay: 0.05 }) } },
+};
+const menuItem: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0, transition: { duration: duration.base, ease } },
+};
+
 const closeOnClick = (link: React.ReactElement) => (
-  <DialogPrimitive.Close asChild>{link}</DialogPrimitive.Close>
+  <m.div variants={menuItem}>
+    <DialogPrimitive.Close asChild>{link}</DialogPrimitive.Close>
+  </m.div>
 );
 
 const primaryLinkClass =
@@ -56,7 +70,13 @@ export function MobileMenu() {
               </DialogPrimitive.Close>
             </div>
           </div>
-          <nav aria-label="Main" className="flex flex-col gap-8 px-6 py-8">
+          <m.nav
+            aria-label="Main"
+            className="flex flex-col gap-8 px-6 py-8"
+            variants={menu}
+            initial="hidden"
+            animate="visible"
+          >
             <Suspense
               fallback={
                 <StaticNavLinks
@@ -85,7 +105,7 @@ export function MobileMenu() {
                 wrap={closeOnClick}
               />
             </Suspense>
-          </nav>
+          </m.nav>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

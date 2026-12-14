@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AnimatePresence, m } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FormProvider, useForm, useWatch, type Resolver } from "react-hook-form";
@@ -10,6 +11,7 @@ import { FormField } from "@/components/forms/fields";
 import { Review } from "@/components/forms/review";
 import { SaveStatus } from "@/components/forms/save-status";
 import { useAutosave } from "@/components/forms/use-autosave";
+import { duration, ease, glide } from "@/components/motion/tokens";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -87,7 +89,7 @@ export function ApplicationForm({
     [subscribe, getFieldState, trigger],
   );
 
-  const stepIds = [...form.steps.map((s) => s.id), REVIEW];
+  const stepIds = useMemo(() => [...form.steps.map((s) => s.id), REVIEW], [form]);
   const searchParams = useSearchParams();
   const requested = searchParams.get("step");
   const currentId = requested && stepIds.includes(requested) ? requested : stepIds[0]!;
@@ -108,6 +110,9 @@ export function ApplicationForm({
   // Move focus to the step heading after navigating, so screen readers hear where they are.
   const heading = useRef<HTMLHeadingElement>(null);
   const navigated = useRef(false);
+  // Which way the last move went (1 forward, -1 back), so the next step slides in
+  // from that side. 0 until the first move: the step a visitor lands on stays still.
+  const [direction, setDirection] = useState(0);
   useEffect(() => {
     if (!navigated.current) return;
     heading.current?.focus();
@@ -118,9 +123,10 @@ export function ApplicationForm({
     async (id: string) => {
       if (step) await flush(step.id, getValues(step.id));
       navigated.current = true;
+      setDirection(Math.sign(stepIds.indexOf(id) - stepIds.indexOf(currentId)));
       window.history.pushState(null, "", `?step=${id}`);
     },
-    [flush, getValues, step],
+    [flush, getValues, step, stepIds, currentId],
   );
 
   const visibleFieldPaths = (stepId: string) => {
@@ -201,7 +207,7 @@ export function ApplicationForm({
         </div>
       </div>
 
-      <div className="mx-auto max-w-form px-6 py-10 md:py-12">
+      <div className="mx-auto max-w-form overflow-x-clip px-6 py-10 md:py-12">
         {status === "submitted" ? (
           <p className="mb-8 rounded-lg border border-line bg-cream p-4 text-small">
             You sent this application
@@ -219,109 +225,134 @@ export function ApplicationForm({
                   onClick={() => goTo(id)}
                   aria-current={id === currentId ? "step" : undefined}
                   className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3 text-small transition-colors duration-150",
+                    "relative inline-flex min-h-11 items-center rounded-full border px-3 text-small transition-colors duration-150",
+                    // The label turns light as the gliding pill arrives, not before.
                     id === currentId
-                      ? "border-ink bg-ink text-paper"
+                      ? "border-ink text-paper motion-safe:delay-200"
                       : "border-line hover:border-ink-soft",
                   )}
                 >
+                  {/* One dark pill that glides to the current step. */}
+                  {id === currentId ? (
+                    <m.span
+                      aria-hidden
+                      layoutId="current-step-pill"
+                      className="absolute -inset-px rounded-full bg-ink"
+                      transition={glide}
+                    />
+                  ) : null}
                   <span className="sr-only">Step {i + 1}: </span>
-                  {form.steps.find((s) => s.id === id)?.title ?? "Review"}
+                  <span className="relative z-10">
+                    {form.steps.find((s) => s.id === id)?.title ?? "Review"}
+                  </span>
                 </button>
               </li>
             ))}
           </ol>
         </nav>
 
-        {submitError ? (
-          <p
-            role="alert"
-            className="mb-8 rounded-lg border border-wine/40 p-4 font-medium text-wine"
-          >
-            {submitError}
-          </p>
-        ) : null}
+        <AnimatePresence initial={false}>
+          {submitError ? (
+            <m.p
+              key="submit-error"
+              role="alert"
+              className="mb-8 rounded-lg border border-wine/40 p-4 font-medium text-wine"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: duration.base, ease } }}
+              exit={{ opacity: 0, transition: { duration: duration.quick } }}
+            >
+              {submitError}
+            </m.p>
+          ) : null}
+        </AnimatePresence>
 
-        <h2 ref={heading} tabIndex={-1} className="text-h2 focus:outline-none">
-          {title}
-        </h2>
+        {/* Each step slides in from the side it was reached from: Next from the right, Back from the left. */}
+        <m.div
+          key={currentId}
+          initial={direction === 0 ? false : { opacity: 0, x: 24 * direction }}
+          animate={{ opacity: 1, x: 0, transition: { duration: duration.base, ease } }}
+        >
+          <h2 ref={heading} tabIndex={-1} className="text-h2 focus:outline-none">
+            {title}
+          </h2>
 
-        {step ? (
-          <form
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              void next();
-            }}
-            className="mt-6"
-          >
-            {step.intro ? <p className="text-ink-soft">{step.intro}</p> : null}
-            {index === 0 && email ? (
-              <p className="mt-4 text-small text-ink-soft">
-                Signed in as <strong className="font-medium text-ink">{email}</strong>.
-              </p>
-            ) : null}
-            {index === 0 && signedOut ? (
-              <p className="mt-4 text-small text-ink-soft">
-                No sign-in needed. Your answers save as you go, in this browser. Started on another
-                device?{" "}
-                <a href={signInHref} className="text-teal underline underline-offset-4">
-                  Sign in
-                </a>{" "}
-                to pick up where you left off.
-              </p>
-            ) : null}
-            <div className="mt-8 space-y-8">
-              {step.fields
-                .filter((field) => isVisible(field, stepValues, ctx))
-                .map((field) => (
-                  <FormField
-                    key={field.name}
-                    stepId={step.id}
-                    field={field}
-                    ctx={ctx}
-                    note={
-                      field.kind === "country" &&
-                      field.name === "country" &&
-                      internationalNote &&
-                      country &&
-                      country !== INDIA ? (
-                        <p className="text-small text-ink-soft">{internationalNote}</p>
-                      ) : undefined
-                    }
-                  />
-                ))}
-            </div>
-            <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-              {index > 0 ? (
+          {step ? (
+            <form
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                void next();
+              }}
+              className="mt-6"
+            >
+              {step.intro ? <p className="text-ink-soft">{step.intro}</p> : null}
+              {index === 0 && email ? (
+                <p className="mt-4 text-small text-ink-soft">
+                  Signed in as <strong className="font-medium text-ink">{email}</strong>.
+                </p>
+              ) : null}
+              {index === 0 && signedOut ? (
+                <p className="mt-4 text-small text-ink-soft">
+                  No sign-in needed. Your answers save as you go, in this browser. Started on
+                  another device?{" "}
+                  <a href={signInHref} className="text-teal underline underline-offset-4">
+                    Sign in
+                  </a>{" "}
+                  to pick up where you left off.
+                </p>
+              ) : null}
+              <div className="mt-8 space-y-8">
+                {step.fields
+                  .filter((field) => isVisible(field, stepValues, ctx))
+                  .map((field) => (
+                    <FormField
+                      key={field.name}
+                      stepId={step.id}
+                      field={field}
+                      ctx={ctx}
+                      note={
+                        field.kind === "country" &&
+                        field.name === "country" &&
+                        internationalNote &&
+                        country &&
+                        country !== INDIA ? (
+                          <p className="text-small text-ink-soft">{internationalNote}</p>
+                        ) : undefined
+                      }
+                    />
+                  ))}
+              </div>
+              <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+                {index > 0 ? (
+                  <Button type="button" variant="outline" onClick={() => goTo(stepIds[index - 1]!)}>
+                    Back
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <Button type="submit">Next</Button>
+              </div>
+            </form>
+          ) : (
+            <div className="mt-6">
+              <Review form={form} ctx={ctx} answers={getValues()} onEdit={goTo} />
+              <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <Button type="button" variant="outline" onClick={() => goTo(stepIds[index - 1]!)}>
                   Back
                 </Button>
-              ) : (
-                <span />
-              )}
-              <Button type="submit">Next</Button>
+                {status === "draft" ? (
+                  <Button type="button" onClick={submit} disabled={submitting}>
+                    {submitting ? "Sending…" : "Send application"}
+                  </Button>
+                ) : (
+                  <p className="text-small text-ink-soft">
+                    Your changes are saved. There is nothing else to send.
+                  </p>
+                )}
+              </div>
             </div>
-          </form>
-        ) : (
-          <div className="mt-6">
-            <Review form={form} ctx={ctx} answers={getValues()} onEdit={goTo} />
-            <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <Button type="button" variant="outline" onClick={() => goTo(stepIds[index - 1]!)}>
-                Back
-              </Button>
-              {status === "draft" ? (
-                <Button type="button" onClick={submit} disabled={submitting}>
-                  {submitting ? "Sending…" : "Send application"}
-                </Button>
-              ) : (
-                <p className="text-small text-ink-soft">
-                  Your changes are saved. There is nothing else to send.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
+          )}
+        </m.div>
 
         {aside ? <div className="mt-12 border-t border-line pt-8">{aside}</div> : null}
       </div>

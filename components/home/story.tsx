@@ -1,4 +1,6 @@
 import { ExternalLink } from "@/components/home/external-link";
+import { Reveal, RevealItem } from "@/components/motion/reveal";
+import { delayStep, staggerSlow } from "@/components/motion/tokens";
 import { Photo } from "@/components/site/photo";
 import { Rich } from "@/components/site/rich";
 import { Eyebrow, Prose, Section, SectionHeading } from "@/components/site/section";
@@ -10,9 +12,9 @@ import { sectionIds } from "@/content/site";
 /** Yakten, Gumpadara, Rey. Also used on /about, which keeps its own labels. */
 export function StoryTimeline({ stops = aboutStoryStops }: { stops?: readonly Stop[] }) {
   return (
-    <ol className="grid gap-8 md:grid-cols-3">
+    <Reveal as="ol" stagger={staggerSlow} className="grid gap-8 md:grid-cols-3">
       {stops.map((stop, i) => (
-        <li key={i} className="border-t-2 border-ink pt-4">
+        <RevealItem as="li" key={i} className="border-t-2 border-ink pt-4">
           <p className="text-small text-ink-soft">
             <Rich copy={stop.when} />
           </p>
@@ -25,9 +27,9 @@ export function StoryTimeline({ stops = aboutStoryStops }: { stops?: readonly St
             className="mt-4"
             sizes="(min-width: 768px) 33vw, 100vw"
           />
-        </li>
+        </RevealItem>
       ))}
-    </ol>
+    </Reveal>
   );
 }
 
@@ -45,15 +47,15 @@ export function Story() {
       className="scroll-mt-16 md:scroll-mt-20"
     >
       <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-7">
+        <Reveal className="lg:col-span-7">
           <Eyebrow>{story.eyebrow}</Eyebrow>
           <SectionHeading id="story-heading" className="mt-3">
             {story.headline}
           </SectionHeading>
           <Prose paragraphs={story.paragraphs} className="mt-6" />
-        </div>
+        </Reveal>
         {figures.length > 0 ? (
-          <div className="lg:col-span-5 lg:pt-12">
+          <Reveal delay={delayStep} className="lg:col-span-5 lg:pt-12">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-8">
               {figures.map((f) => (
                 <div key={f.fact} className="flex flex-col-reverse">
@@ -69,7 +71,7 @@ export function Story() {
             <ExternalLink urlFact="nomadSikkimUrl" className="mt-4">
               {story.link.label}
             </ExternalLink>
-          </div>
+          </Reveal>
         ) : null}
       </div>
       <div className="mt-14">

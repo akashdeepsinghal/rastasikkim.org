@@ -24,9 +24,15 @@
 
   --radius-button: 0.5rem; /* 8px */
 
-  /* Motion: fades and 150ms hovers only. */
+  /*
+   * Motion (CLAUDE.md): 150ms hovers and fades here in CSS; reveals, step changes and
+   * shared-layout highlights in components/motion (Motion for React). Same ease-out curve.
+   */
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-fade-out: fade-out 150ms ease-in;
+  --animate-accordion-down: accordion-down 400ms var(--ease-settle);
+  --animate-accordion-up: accordion-up 300ms var(--ease-settle);
 
   @keyframes fade-in {
     from {
@@ -36,6 +42,29 @@
 
   @keyframes fade-out {
     to {
+      opacity: 0;
+    }
+  }
+
+  /* Radix measures each answer and exposes its height, so it can open smoothly. */
+  @keyframes accordion-down {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+      opacity: 1;
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+      opacity: 1;
+    }
+    to {
+      height: 0;
       opacity: 0;
     }
   }
@@ -220,6 +249,15 @@
   ::selection {
     background-color: var(--color-cream);
     color: var(--color-ink);
+  }
+}
+
+/* Printing never waits for a scroll: content still waiting to reveal prints fully visible. */
+@media print {
+  [style*="opacity"],
+  [style*="transform"] {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 

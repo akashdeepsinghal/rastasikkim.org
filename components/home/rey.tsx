@@ -1,4 +1,6 @@
 import { ExternalLink } from "@/components/home/external-link";
+import { Reveal, RevealItem } from "@/components/motion/reveal";
+import { staggerSlow } from "@/components/motion/tokens";
 import { Photo } from "@/components/site/photo";
 import { Eyebrow, Prose, Section, SectionHeading } from "@/components/site/section";
 import { LastUpdated, StatusTag } from "@/components/site/status-tag";
@@ -27,35 +29,37 @@ export function Rey() {
       className="scroll-mt-16 md:scroll-mt-20"
     >
       <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-        <div className="lg:col-span-6">
+        <Reveal className="lg:col-span-6">
           <Eyebrow>{rey.eyebrow}</Eyebrow>
           <SectionHeading id="rey-heading" className="mt-3">
             {rey.headline}
           </SectionHeading>
           <Prose paragraphs={rey.paragraphs} className="mt-6" />
-        </div>
-        <div className="grid grid-cols-5 gap-4 lg:col-span-6">
+        </Reveal>
+        <Reveal stagger={staggerSlow} className="grid grid-cols-5 gap-4 lg:col-span-6">
           {lead ? (
-            <Photo
-              {...photoProps(lead)}
-              aspect="3/4"
-              className="col-span-3"
-              sizes="(min-width: 1200px) 340px, (min-width: 1024px) 28vw, 60vw"
-            />
+            <RevealItem className="col-span-3">
+              <Photo
+                {...photoProps(lead)}
+                aspect="3/4"
+                sizes="(min-width: 1200px) 340px, (min-width: 1024px) 28vw, 60vw"
+              />
+            </RevealItem>
           ) : null}
           {second ? (
-            <Photo
-              {...photoProps(second)}
-              aspect="3/4"
-              className="col-span-2 mt-12"
-              sizes="(min-width: 1200px) 220px, (min-width: 1024px) 18vw, 40vw"
-            />
+            <RevealItem className="col-span-2 mt-12">
+              <Photo
+                {...photoProps(second)}
+                aspect="3/4"
+                sizes="(min-width: 1200px) 220px, (min-width: 1024px) 18vw, 40vw"
+              />
+            </RevealItem>
           ) : null}
-        </div>
+        </Reveal>
       </div>
-      <ul className="mt-14 grid gap-8 md:grid-cols-3">
+      <Reveal as="ul" stagger className="mt-14 grid gap-8 md:grid-cols-3">
         {dimensions.map((d) => (
-          <li key={d.title} className="border-t-2 border-ink pt-5">
+          <RevealItem as="li" key={d.title} className="border-t-2 border-ink pt-5">
             <h3 className="text-h4 font-semibold">{d.title}</h3>
             <p className="mt-2 text-ink-soft">{d.text}</p>
             {d.facilities.length > 0 ? (
@@ -71,9 +75,9 @@ export function Rey() {
                 ))}
               </ul>
             ) : null}
-          </li>
+          </RevealItem>
         ))}
-      </ul>
+      </Reveal>
       <ExternalLink urlFact={rey.more.urlFact} className="mt-8">
         {rey.more.label}
       </ExternalLink>

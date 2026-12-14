@@ -47,14 +47,15 @@ function AccordionTrigger({
         {children}
         <ChevronDownIcon
           aria-hidden
-          className="mt-1 size-5 shrink-0 text-ink-soft transition-transform duration-150 group-aria-expanded/accordion-trigger:rotate-180"
+          className="mt-1 size-5 shrink-0 text-ink-soft transition-transform duration-300 ease-settle group-aria-expanded/accordion-trigger:rotate-180"
         />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   );
 }
 
-// No height animation: answers appear with a short fade (motion rules in CLAUDE.md).
+// Answers open and close smoothly to their measured height. The 4px of padding around
+// the clipped area keeps focus rings on links inside an answer fully visible.
 function AccordionContent({
   className,
   children,
@@ -63,7 +64,7 @@ function AccordionContent({
   return (
     <AccordionPrimitive.Content
       data-slot="accordion-content"
-      className="text-body text-ink-soft data-open:animate-fade-in"
+      className="-mx-1 -mt-1 overflow-hidden px-1 pt-1 text-body text-ink-soft data-open:animate-accordion-down data-closed:animate-accordion-up"
       {...props}
     >
       <div

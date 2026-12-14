@@ -20,6 +20,7 @@ The full strategy, sitemap, homepage spec, form specs, data model and roadmap li
 
 - Next.js (App Router, TypeScript, strict mode), React Server Components by default
 - Tailwind CSS with design tokens (below); shadcn/ui on Radix primitives for accessible components
+- Motion for React (`motion`, formerly Framer Motion) for animation, loaded lazily; shared pieces in `components/motion`
 - Supabase: Postgres, Auth (email magic link + Google), Storage, row-level security
 - Vercel hosting; Vercel Analytics; PostHog (or similar) for the apply funnel
 - React Hook Form + Zod; one Zod schema shared by client and server per form
@@ -98,7 +99,7 @@ saffron   #D99A2B   rare accent; never text on light backgrounds
 - Fonts via next/font: Fraunces (headings, 500 to 600) and Inter (body/UI). Body 17px marketing, 15px app.
 - 12-column grid, 1200px max width, 24px gutters, text max 680px, 8px spacing scale, sections 96 to 128px apart (64px mobile).
 - Buttons: primary wine fill, 8px radius, 48px tall on mobile; one primary per screen. Cards only for repeating items, 1px border, no shadows.
-- Motion: subtle fades and 150ms hovers only; respect prefers-reduced-motion. No parallax, glassmorphism or animated gradients.
+- Motion: subtle and purposeful, built from `components/motion` (Reveal, Entrance, RevealItem, shared tokens): 16px fade-ups as content scrolls in, staggered lists, gliding shared-layout highlights, light press feedback, 150ms hovers. Never hide server-rendered content and never delay LCP: nothing above the fold animates on a full page load. Respect prefers-reduced-motion. No parallax, scroll-linked effects, looping animation, glassmorphism or animated gradients.
 - Real photography only, via next/image, with alt text. No stock startup images or illustrations.
 
 ## Forms

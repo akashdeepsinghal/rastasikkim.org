@@ -1,4 +1,5 @@
 import { TimelineList, type TimelineItem } from "@/components/home/timeline-list";
+import { Reveal } from "@/components/motion/reveal";
 import { Eyebrow, Section, SectionHeading } from "@/components/site/section";
 import { factText, isTbc } from "@/content/facts";
 import { timeline } from "@/content/home";
@@ -28,10 +29,12 @@ export function Timeline() {
       aria-labelledby="timeline-heading"
       className="scroll-mt-16 md:scroll-mt-20"
     >
-      <Eyebrow>{timeline.eyebrow}</Eyebrow>
-      <SectionHeading id="timeline-heading" className="mt-3">
-        {timeline.headline}
-      </SectionHeading>
+      <Reveal>
+        <Eyebrow>{timeline.eyebrow}</Eyebrow>
+        <SectionHeading id="timeline-heading" className="mt-3">
+          {timeline.headline}
+        </SectionHeading>
+      </Reveal>
       <div className="mt-12">
         <TimelineList items={items} />
       </div>

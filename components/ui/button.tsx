@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 // One primary per screen (CLAUDE.md). Secondary actions are text with an arrow.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-button font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-button font-medium whitespace-nowrap transition duration-150 select-none motion-safe:active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -23,7 +23,8 @@ const buttonVariants = cva(
         icon: "size-11",
       },
     },
-    compoundVariants: [{ variant: "link", className: "h-auto px-0" }],
+    // Text links do not get the press-down scale that buttons have.
+    compoundVariants: [{ variant: "link", className: "h-auto px-0 motion-safe:active:scale-100" }],
     defaultVariants: {
       variant: "primary",
       size: "default",

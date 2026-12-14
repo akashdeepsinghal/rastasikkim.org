@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Entrance, RevealItem } from "@/components/motion/reveal";
 import { Container } from "@/components/site/container";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Rich } from "@/components/site/rich";
@@ -62,7 +63,11 @@ export function Lead({ copy, className }: { copy: Copy; className?: string }) {
   );
 }
 
-/** Top of every page: an H1 and one sentence that says what the page is about. */
+/**
+ * Top of every page: an H1 and one sentence that says what the page is about. Arriving
+ * from another page in the site, the lines settle in one after another; on a full page
+ * load they are simply there.
+ */
 export function PageHeader({
   eyebrow,
   title,
@@ -82,12 +87,18 @@ export function PageHeader({
     <header className="border-b border-line">
       {breadcrumbs ? <JsonLd data={breadcrumbs} /> : null}
       <Container className="py-16 md:py-24">
-        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <h1 className={cn("max-w-text text-h1", eyebrow && "mt-3")}>
-          <Rich copy={title} />
-        </h1>
-        <Lead copy={intro} className="mt-6 text-h4 leading-snug" />
-        {children}
+        <Entrance stagger>
+          <RevealItem>
+            {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
+            <h1 className={cn("max-w-text text-h1", eyebrow && "mt-3")}>
+              <Rich copy={title} />
+            </h1>
+          </RevealItem>
+          <RevealItem>
+            <Lead copy={intro} className="mt-6 text-h4 leading-snug" />
+          </RevealItem>
+          {children ? <RevealItem>{children}</RevealItem> : null}
+        </Entrance>
       </Container>
     </header>
   );

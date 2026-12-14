@@ -1,8 +1,10 @@
 "use client";
 
+import { AnimatePresence, m } from "motion/react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 
 import { ErrorText, useFieldError } from "@/components/forms/field-parts";
+import { duration, ease } from "@/components/motion/tokens";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Cofounder, Field } from "@/lib/forms/engine";
@@ -61,7 +63,7 @@ export function CofoundersField({ stepId, field }: { stepId: string; field: Cofo
   const listError = useFieldError(name);
 
   return (
-    <fieldset className="space-y-4">
+    <fieldset className="relative space-y-4">
       <legend className="font-medium">
         {field.label}
         {field.optional ? (
@@ -69,26 +71,35 @@ export function CofoundersField({ stepId, field }: { stepId: string; field: Cofo
         ) : null}
       </legend>
       {field.help ? <p className="text-small text-ink-soft">{field.help}</p> : null}
-      {fields.map((item, index) => (
-        <fieldset key={item.id} className="space-y-4 rounded-lg border border-line p-4">
-          <legend className="px-1 text-small font-semibold">Co-founder {index + 1}</legend>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {inputs.map((input) => (
-              <CofounderInput
-                key={input.key}
-                path={`${name}.${index}.${input.key}`}
-                id={`${stepId}-cofounder-${index}-${input.key}`}
-                label={input.label}
-                type={input.type}
-                optional={input.optional}
-              />
-            ))}
-          </div>
-          <Button type="button" variant="ghost" size="sm" onClick={() => remove(index)}>
-            Remove co-founder {index + 1}
-          </Button>
-        </fieldset>
-      ))}
+      {/* A new co-founder card eases in; a removed one fades while the rest close up. */}
+      <AnimatePresence initial={false} mode="popLayout">
+        {fields.map((item, index) => (
+          <m.fieldset
+            key={item.id}
+            className="space-y-4 rounded-lg border border-line bg-paper p-4"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: duration.base, ease } }}
+            exit={{ opacity: 0, scale: 0.98, transition: { duration: duration.quick } }}
+          >
+            <legend className="px-1 text-small font-semibold">Co-founder {index + 1}</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {inputs.map((input) => (
+                <CofounderInput
+                  key={input.key}
+                  path={`${name}.${index}.${input.key}`}
+                  id={`${stepId}-cofounder-${index}-${input.key}`}
+                  label={input.label}
+                  type={input.type}
+                  optional={input.optional}
+                />
+              ))}
+            </div>
+            <Button type="button" variant="ghost" size="sm" onClick={() => remove(index)}>
+              Remove co-founder {index + 1}
+            </Button>
+          </m.fieldset>
+        ))}
+      </AnimatePresence>
       {fields.length < field.max ? (
         <Button type="button" variant="outline" size="sm" onClick={() => append({ ...empty })}>
           Add a co-founder

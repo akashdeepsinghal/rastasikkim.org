@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Fraunces, Inter } from "next/font/google";
+import { MotionProvider } from "@/components/motion/provider";
 import { siteUrl } from "@/lib/seo/site";
 
 import "./globals.css";
@@ -37,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-IN" className={`${fraunces.variable} ${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-paper font-sans text-ink">
-        {children}
+        <MotionProvider>{children}</MotionProvider>
         {/* Cookieless page analytics; only reports on Vercel deployments. */}
         <Analytics />
       </body>

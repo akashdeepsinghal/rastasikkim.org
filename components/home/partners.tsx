@@ -1,5 +1,7 @@
 import { ExternalLink } from "@/components/home/external-link";
 import { LogoImage } from "@/components/home/logo-image";
+import { Reveal, RevealItem } from "@/components/motion/reveal";
+import { staggerSlow } from "@/components/motion/tokens";
 import { Rich } from "@/components/site/rich";
 import { Eyebrow, Lead, Section, SectionHeading } from "@/components/site/section";
 import { partners } from "@/content/home";
@@ -17,14 +19,17 @@ export function Partners() {
       aria-labelledby="partners-heading"
       className="scroll-mt-16 md:scroll-mt-20"
     >
-      <Eyebrow>{partners.eyebrow}</Eyebrow>
-      <SectionHeading id="partners-heading" className="mt-3">
-        {partners.headline}
-      </SectionHeading>
-      <Lead copy={partners.intro} className="mt-6" />
-      <ul className="mt-12 grid gap-4 md:grid-cols-2">
+      <Reveal>
+        <Eyebrow>{partners.eyebrow}</Eyebrow>
+        <SectionHeading id="partners-heading" className="mt-3">
+          {partners.headline}
+        </SectionHeading>
+        <Lead copy={partners.intro} className="mt-6" />
+      </Reveal>
+      <Reveal as="ul" stagger={staggerSlow} className="mt-12 grid gap-4 md:grid-cols-2">
         {partners.groups.map((group, i, all) => (
-          <li
+          <RevealItem
+            as="li"
             key={group.name}
             className={cn(
               "flex gap-6 rounded-lg border border-line p-6",
@@ -46,9 +51,9 @@ export function Partners() {
             {"logo" in group && group.logo ? (
               <LogoImage logo={group.logo} className="h-20 self-start" />
             ) : null}
-          </li>
+          </RevealItem>
         ))}
-      </ul>
+      </Reveal>
     </Section>
   );
 }

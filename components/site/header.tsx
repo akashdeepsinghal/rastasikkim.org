@@ -24,6 +24,7 @@ export function Header() {
                 links={primaryNav}
                 className="flex items-center gap-1"
                 linkClassName={navLinkClass}
+                indicators
               />
             }
           >
@@ -31,6 +32,7 @@ export function Header() {
               links={primaryNav}
               className="flex items-center gap-1"
               linkClassName={navLinkClass}
+              indicators
             />
           </Suspense>
         </nav>
