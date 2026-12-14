@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { c, fact } from "@/content/copy";
 import { faqGroups } from "@/content/faq";
 import { breadcrumbTrail, publicRoutes } from "@/content/routes";
 import {
@@ -75,11 +76,18 @@ describe("structured data", () => {
 
   it("marks up only the questions that have a final answer", () => {
     const items = faqGroups.flatMap((g) => g.items);
-    const schema = faqSchema(items) as { mainEntity: { name: string }[] };
+    // An answer that still depends on an unconfirmed fact stays out of the markup.
+    const open = {
+      id: "open",
+      question: "How long does selection take?",
+      answer: c`${fact("decisionTimeline")}.`,
+    };
+    const schema = faqSchema([...items, open]) as { mainEntity: { name: string }[] };
     const marked = schema.mainEntity.map((q) => q.name);
     expect(marked).toContain("Can I apply from outside India?");
-    expect(marked).not.toContain("When will I hear back?");
-    expect(marked.length).toBeLessThan(items.length);
+    expect(marked).toContain("When will I hear back?");
+    expect(marked).not.toContain(open.question);
+    expect(marked).toHaveLength(items.length);
   });
 });
 

@@ -61,18 +61,18 @@ export const facts = {
     confirmed: true,
   }),
   runBy: text({
-    value: "Sarvahitey with the District Administration, Gangtok",
+    value: "the District Administration, Gangtok, with Sarvahitey",
     label: "who runs RASTA",
-    source: `${PROPOSAL}, p1; CLAUDE.md`,
-    asOf: PROPOSAL_DATE,
+    source: `${PROPOSAL}, p1; CLAUDE.md; District Administration named first at the team's request, 14 Dec 2026`,
+    asOf: "2026-12-14",
     confirmed: true,
   }),
   initiativeOf: text({
-    value: "Sarvahitey and Gangtok District Administrative Centre",
+    value: "Gangtok District Administrative Centre and Sarvahitey",
     label: "whose joint initiative RASTA is",
     source:
-      "Confirmed by the RASTA team, 12 Dec 2026 (a joint initiative), with the Government of Sikkim logo to show beside it; the team renamed District Collectorate, Gangtok, Sikkim to Gangtok District Administrative Centre the same day",
-    asOf: "2026-12-12",
+      "Confirmed by the RASTA team, 12 Dec 2026 (a joint initiative), with the Government of Sikkim logo to show beside it; the team renamed District Collectorate, Gangtok, Sikkim to Gangtok District Administrative Centre the same day, and asked on 14 Dec 2026 for it to be named before Sarvahitey",
+    asOf: "2026-12-14",
     confirmed: true,
   }),
   stateVision: text({
@@ -323,10 +323,10 @@ export const facts = {
     confirmed: true,
   }),
   facilityMusicLibrary: text({
-    value: "Planned",
+    value: "Being built",
     label: "music library status",
-    source: `${PROPOSAL}, p5`,
-    asOf: PROPOSAL_DATE,
+    source: `${PROPOSAL}, p5 (planned); confirmed as being built by the RASTA team, 14 Dec 2026`,
+    asOf: "2026-12-14",
     confirmed: true,
   }),
   facilityCommunitySpaces: text({

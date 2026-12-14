@@ -18,10 +18,10 @@ export default function CommunityPage() {
           <FactList k="meetups" />
         </Row>
         <CopyRow section={page.met} />
-        <ul className="grid gap-4 pb-8 sm:grid-cols-2">
+        <ul className="grid gap-4 pb-8 sm:grid-cols-3">
           {page.photos.map((ref) => (
             <li key={typeof ref === "string" ? ref : ref.src}>
-              <Photo {...photoProps(ref)} aspect="3/2" sizes="(min-width: 640px) 50vw, 100vw" />
+              <Photo {...photoProps(ref)} aspect="3/2" sizes="(min-width: 640px) 33vw, 100vw" />
             </li>
           ))}
         </ul>

@@ -63,10 +63,8 @@ export function websiteSchema(): Schema {
 const facilities: { name: string; fact: TextFactKey }[] = [
   { name: "Homestays", fact: "facilityHomestays" },
   { name: "Internet", fact: "facilityInternet" },
-  { name: "Power backup", fact: "facilityPowerBackup" },
   { name: "Coworking space", fact: "facilityCoworking" },
   { name: "Music library", fact: "facilityMusicLibrary" },
-  { name: "Community spaces", fact: "facilityCommunitySpaces" },
 ];
 
 export function reyPlaceSchema(): Schema {

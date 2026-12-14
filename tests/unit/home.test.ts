@@ -19,7 +19,7 @@ describe("homepage content", () => {
       "Growth Tracks",
       "Our Story",
       "Rey Village",
-      "Team",
+      "Partners",
       "FAQ",
     ]);
     const links = [...primaryNav, ...footerColumns.flatMap((c) => c.links)];

@@ -318,7 +318,6 @@ export const rey = {
       facilities: [{ name: "Music library", status: "facilityMusicLibrary" }],
     },
   ] satisfies ReyDimension[],
-  statusNote: "Nothing marked Being built or Planned is open yet.",
   photos: [photos.reyMonastery, photos.reyStream] satisfies PhotoRef[],
   /** Nomad Sikkim's story of Rey: informational, never an application. */
   more: { label: "Discover Rey", urlFact: "nomadSikkimReyUrl" } satisfies {
@@ -327,28 +326,29 @@ export const rey = {
   },
 };
 
-export type TeamGroup = {
+export type PartnerGroup = {
   name: string;
   role: Copy;
   link?: { label: string; urlFact: TextFactKey };
   logo?: Logo;
 };
 
-export const team = {
-  eyebrow: "Team",
-  headline: "The people behind RASTA.",
+/** The organisations behind RASTA. Team members will get their own section once confirmed. */
+export const partners = {
+  eyebrow: "Partners",
+  headline: "The partners behind RASTA.",
   intro: c`RASTA is run by ${fact("runBy")}, and built by the team behind Nomad Sikkim.`,
   groups: [
+    {
+      name: "District Administration, Gangtok",
+      role: "Runs RASTA with Sarvahitey.",
+      logo: governmentOfSikkimLogo,
+    },
     {
       name: "Sarvahitey",
       role: c`An NGO creating impact in India's remote communities since ${fact("sarvahiteySince")}.`,
       link: { label: "Visit Sarvahitey", urlFact: "sarvahiteyUrl" },
       logo: sarvahiteyLogo,
-    },
-    {
-      name: "District Administration, Gangtok",
-      role: "Runs RASTA with Sarvahitey.",
-      logo: governmentOfSikkimLogo,
     },
     {
       // Added at the team's request, 12 Dec 2026. Described from sikkiminspires.in;
@@ -364,11 +364,7 @@ export const team = {
       link: { label: "Visit Nomad Sikkim", urlFact: "nomadSikkimUrl" },
       logo: nomadSikkimLogo,
     },
-    {
-      name: "Mentors and specialists",
-      role: "Experienced mentors and support desk specialists who work with each selected business.",
-    },
-  ] satisfies TeamGroup[],
+  ] satisfies PartnerGroup[],
 };
 
 export const questions = {

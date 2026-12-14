@@ -45,15 +45,11 @@ export function SubmittedPage({ type }: { type: ApplicationType }) {
               </li>
             ))}
           </ol>
-          <p className="mt-8 text-ink-soft">
-            <Rich
-              copy={
-                type === "local"
-                  ? c`Selection results will be announced on ${fact("resultsDate")}.`
-                  : c`When you will hear back: ${fact("decisionTimeline")}.`
-              }
-            />
-          </p>
+          {type === "local" ? (
+            <p className="mt-8 text-ink-soft">
+              <Rich copy={c`Selection results will be announced on ${fact("resultsDate")}.`} />
+            </p>
+          ) : null}
           <Button asChild className="mt-8">
             <Link href="/apply/status">See your application status</Link>
           </Button>

@@ -63,7 +63,8 @@ export const faqGroups: readonly FaqGroup[] = [
       {
         id: "residency-who",
         question: "Who should apply?",
-        answer: c`${fact("eligibility")}. Founders who want to give time to local businesses and young people.`,
+        answer:
+          "Founders from across India and the world, solo or with a team, who want to give time to local businesses and young people.",
       },
       {
         id: "residency-funding",
@@ -95,7 +96,7 @@ export const faqGroups: readonly FaqGroup[] = [
       {
         id: "rey-travel",
         question: "How do I get there?",
-        answer: c`${fact("travelRoutes")}.`,
+        answer: c`Rey is ${fact("reyDistance")} by road. Write to ${fact("contactEmail")} and we will help you plan the journey.`,
       },
     ],
   },
@@ -123,7 +124,7 @@ export const faqGroups: readonly FaqGroup[] = [
       {
         id: "apply-hear-back",
         question: "When will I hear back?",
-        answer: c`${fact("decisionTimeline")}.`,
+        answer: c`Founders from Sikkim: results are announced on ${fact("resultsDate")}. For the residency, the application status page shows where your application stands.`,
       },
     ],
   },

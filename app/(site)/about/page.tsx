@@ -24,7 +24,7 @@ export default function AboutPage() {
           </div>
         </CopyRow>
         <CopyRow section={page.governance} />
-        <CopyRow section={page.team} />
+        <CopyRow section={page.partners} />
       </Rows>
       <ApplyBand />
     </>

@@ -20,7 +20,7 @@ export const sectionIds = {
   timeline: "timeline",
   story: "our-story",
   rey: "rey",
-  team: "team",
+  partners: "partners",
   faq: "faq",
 } as const;
 
@@ -31,7 +31,7 @@ export const primaryNav: readonly InternalLink[] = [
   { label: "Growth Tracks", href: onHome(sectionIds.tracks) },
   { label: "Our Story", href: onHome(sectionIds.story) },
   { label: "Rey Village", href: onHome(sectionIds.rey) },
-  { label: "Team", href: onHome(sectionIds.team) },
+  { label: "Partners", href: onHome(sectionIds.partners) },
   { label: "FAQ", href: onHome(sectionIds.faq) },
 ];
 
@@ -87,7 +87,7 @@ export const footerColumns: readonly { heading: string; links: readonly FooterLi
       { label: "Growth Tracks", href: onHome(sectionIds.tracks) },
       { label: "Our Story", href: onHome(sectionIds.story) },
       { label: "Rey Village", href: onHome(sectionIds.rey) },
-      { label: "Team", href: onHome(sectionIds.team) },
+      { label: "Partners", href: onHome(sectionIds.partners) },
       { label: "FAQ", href: onHome(sectionIds.faq) },
     ],
   },
@@ -111,7 +111,6 @@ export const footerColumns: readonly { heading: string; links: readonly FooterLi
     links: [
       { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
-      { label: "Accessibility", href: "/accessibility" },
     ],
   },
 ];

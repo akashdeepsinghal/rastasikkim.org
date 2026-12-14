@@ -1,8 +1,9 @@
 import { c, fact } from "@/content/copy";
 import type { CopySection, PageCopy } from "@/content/pages";
 
-// Drafts written with India's Digital Personal Data Protection Act, 2023 in mind.
-// They need a lawyer's review before launch; the [TBC] markers block production until then.
+// Written with India's Digital Personal Data Protection Act, 2023 in mind, and reviewed
+// in-house on 14 Dec 2026. A lawyer's reading is still worth having before relying on
+// them in a dispute. Change `lastUpdated` (shown on the page) whenever the text changes.
 
 export const privacy = {
   path: "/privacy",
@@ -11,18 +12,20 @@ export const privacy = {
   heading: "Privacy notice",
   intro:
     "This notice explains what personal data RASTA collects when you use this site or apply, why, and the rights you have over it.",
-  review: "[TBC: legal review of this notice]",
+  lastUpdated: "2026-12-14",
   sections: [
     {
       heading: "Who is responsible for your data",
       paragraphs: [
-        "[TBC: the legal entity that acts as data fiduciary, its address and registration details]",
+        c`RASTA is a joint initiative of ${fact("initiativeOf")}. Together they act as the data fiduciary under the Digital Personal Data Protection Act, 2023: they decide why and how your personal data is used, and they are responsible for protecting it.`,
+        "You can reach both of them through the contact details at the end of this notice.",
       ],
     },
     {
       heading: "What we collect",
       items: [
         "Your account details: your email address, and your name if you sign in with Google.",
+        "If you have not signed in, a random session identifier kept in your browser, so your draft can save.",
         "Your application answers, saved as you type so you can come back to them.",
         "Messages you send us through the contact form.",
         "Basic, privacy-respecting usage data about how pages perform.",
@@ -32,24 +35,34 @@ export const privacy = {
       heading: "Why we use it",
       items: [
         "To review your application and tell you the outcome.",
+        "To keep supporting you and your business after selection, as set out below.",
         "To reply to your messages and, if you ask, to call you back.",
         "To keep the site secure and working.",
       ],
       paragraphs: [
-        "We process your data with your consent, which you give when you submit a form. We do not sell your data.",
+        "We process your data with your consent, which you give when you submit a form. We do not sell your data or use it for advertising.",
       ],
     },
     {
       heading: "Who can see it",
       paragraphs: [
         "Only the RASTA team members who review applications can see your answers. Anything you mark as private, such as accessibility or living needs, is visible only to administrators.",
-        "Service providers that host the site, store the data and send email process it on our behalf. [TBC: the list of processors and where data is stored]",
+        "Your data is held for the Gangtok District Administrative Centre and Sarvahitey, and no one else uses it for their own purposes. The service providers that host this site, store the data and send email handle it only on their behalf, on their instructions and to run this site.",
         "Nothing about you is public. If profiles become public in future, each field will need your explicit permission.",
       ],
     },
     {
       heading: "How long we keep it",
-      paragraphs: ["[TBC: retention periods for applications, drafts and messages]"],
+      paragraphs: [
+        "Your application, any draft you started and your messages stay with the Gangtok District Administrative Centre and Sarvahitey after selection, whether or not you are selected. This lets the team keep supporting you and your business in the years ahead, including through future programmes.",
+        "We keep your data only while RASTA is supporting founders. You can ask us to erase it sooner at any time, and we will, unless a law requires us to keep it.",
+      ],
+    },
+    {
+      heading: "Cookies and browser storage",
+      paragraphs: [
+        "This site uses only the cookies and browser storage it needs to keep you signed in and to save your draft. It does not use advertising cookies.",
+      ],
     },
     {
       heading: "Your rights",
@@ -63,7 +76,10 @@ export const privacy = {
     },
     {
       heading: "Contact and grievances",
-      paragraphs: [c`Write to ${fact("contactEmail")}. [TBC: grievance officer name and contact]`],
+      paragraphs: [
+        c`To use any of these rights or to raise a grievance, write to ${fact("contactEmail")} or call ${fact("contactPhone")}. We will acknowledge your request and tell you what we have done about it.`,
+        "If we change this notice, we will update the date at the top of this page.",
+      ],
     },
   ] satisfies CopySection[],
 } satisfies PageCopy & Record<string, unknown>;
@@ -74,7 +90,7 @@ export const terms = {
   description: "The terms for using rastasikkim.org and applying to RASTA.",
   heading: "Terms of use",
   intro: "These terms cover your use of rastasikkim.org and the applications you send through it.",
-  review: "[TBC: legal review of these terms]",
+  lastUpdated: "2026-12-14",
   sections: [
     {
       heading: "Using this site",
@@ -93,12 +109,37 @@ export const terms = {
       heading: "What we publish",
       paragraphs: [
         "We describe Rey's facilities as Live, Being built or Planned, with the date each was last updated. Plans can change.",
+        "We work to keep this site accurate, but we cannot promise that everything on it is complete or current at all times.",
+      ],
+    },
+    {
+      heading: "Links to other sites",
+      paragraphs: [
+        "Links to other sites, such as Nomad Sikkim and Sarvahitey, are there for your information. We are not responsible for what those sites contain.",
+      ],
+    },
+    {
+      heading: "Our responsibility",
+      paragraphs: [
+        "We provide this site as it is. As far as the law allows, we are not liable for any loss that comes from using it, or from not being able to use it.",
+      ],
+    },
+    {
+      heading: "Changes to these terms",
+      paragraphs: [
+        "We may update these terms. The date at the top of this page shows when they last changed, and using the site after a change means you accept the new terms.",
       ],
     },
     {
       heading: "Who we are",
       paragraphs: [
-        c`RASTA is run by ${fact("runBy")}. [TBC: legal entity, governing law and jurisdiction]`,
+        c`RASTA is a joint initiative of ${fact("initiativeOf")}, built by the team behind Nomad Sikkim. Sarvahitey is an NGO that has worked in India's remote communities since ${fact("sarvahiteySince")}.`,
+      ],
+    },
+    {
+      heading: "Law and disputes",
+      paragraphs: [
+        c`These terms are governed by the laws of India, and the courts at Gangtok, Sikkim have jurisdiction over any dispute about them. If you have a concern, write to ${fact("contactEmail")} first and we will try to resolve it with you.`,
       ],
     },
   ] satisfies CopySection[],

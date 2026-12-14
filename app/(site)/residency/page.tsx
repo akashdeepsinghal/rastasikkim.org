@@ -13,18 +13,15 @@ export default function ResidencyPage() {
     <>
       <PageHeader path={page.path} eyebrow={page.eyebrow} title={page.heading} intro={page.intro} />
       <InPageNav
-        links={[page.glance, page.week, page.youGet, page.youGive, page.whoShouldApply].map(
-          (s) => ({
-            id: s.id,
-            label: s.heading,
-          }),
-        )}
+        links={[page.glance, page.youGet, page.youGive, page.whoShouldApply].map((s) => ({
+          id: s.id,
+          label: s.heading,
+        }))}
       />
       <Rows>
         <Row id={page.glance.id} heading={page.glance.heading}>
           <GlanceList rows={page.glance.rows} />
         </Row>
-        <CopyRow section={page.week} />
         <CopyRow section={page.youGet} />
         <CopyRow section={page.youGive} />
         <Row id={who.id} heading={who.heading}>

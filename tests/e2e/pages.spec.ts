@@ -46,7 +46,7 @@ test("home has its sections in order", async ({ page }) => {
     "Already in motion.",
     "We've built something here before.",
     "And then there's Rey.",
-    "The people behind RASTA.",
+    "The partners behind RASTA.",
     "Good questions. Straight answers.",
     "Let's build something.",
   ]);
@@ -77,13 +77,18 @@ test("home hero shows the Government of Sikkim emblem and whose joint initiative
   await expect(logo).toBeVisible();
   expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(hero).toContainText(
-    "A joint initiative ofSarvahitey and Gangtok District Administrative Centre",
+    "A joint initiative ofGangtok District Administrative Centre and Sarvahitey",
   );
 });
 
-test("home team section shows each group's logo and Sikkim Inspires", async ({ page }) => {
+test("home partners section shows each partner's logo, District Administration first", async ({
+  page,
+}) => {
   await page.goto("/");
-  const team = page.locator("#team");
+  const team = page.locator("#partners");
+  await expect(team.getByRole("heading", { level: 3 }).first()).toHaveText(
+    "District Administration, Gangtok",
+  );
   for (const name of ["Sarvahitey", "Government of Sikkim", "Sikkim Inspires", "Nomad Sikkim"]) {
     const logo = team.getByRole("img", { name, exact: true });
     await logo.scrollIntoViewIfNeeded();
@@ -167,9 +172,18 @@ test("/who-should-apply redirects to the residency anchor", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Who should apply" })).toBeVisible();
 });
 
-test("unconfirmed facts show as TBC markers, confirmed ones as text", async ({ page }) => {
+test("Rey lists only facilities with a confirmed status, each with its date", async ({ page }) => {
   await page.goto("/rey");
-  await expect(page.locator("[data-tbc]").first()).toBeVisible();
+  await expect(page.locator("[data-tbc]")).toHaveCount(0);
   await expect(page.getByText("about 20 km from Gangtok").first()).toBeVisible();
   await expect(page.getByText("Last updated").first()).toBeVisible();
+  await expect(page.getByText("Power backup")).toHaveCount(0);
+});
+
+test("terms and privacy show when they were last updated", async ({ page }) => {
+  for (const path of ["/terms", "/privacy"]) {
+    await page.goto(path);
+    await expect(page.getByRole("main").getByText(/^Last updated \d/)).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText("[TBC");
+  }
 });

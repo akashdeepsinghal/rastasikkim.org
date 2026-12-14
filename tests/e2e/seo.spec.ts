@@ -58,7 +58,7 @@ test.describe("search and answer engines", () => {
     expect(response.headers()["content-type"]).toContain("text/plain");
     const body = await response.text();
     expect(body).toContain("## At a glance");
-    expect(body).toContain("Run by: Sarvahitey with the District Administration, Gangtok");
+    expect(body).toContain("Run by: the District Administration, Gangtok, with Sarvahitey");
     expect(body).not.toContain("[TBC");
   });
 

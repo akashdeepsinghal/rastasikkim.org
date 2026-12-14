@@ -1,12 +1,11 @@
 import { JsonLd } from "@/components/seo/json-ld";
 import { ApplyBand } from "@/components/site/apply-band";
-import { Tbc } from "@/components/site/fact";
 import { Photo } from "@/components/site/photo";
 import { Rich } from "@/components/site/rich";
 import { CopyRow, Row, Rows } from "@/components/site/rows";
 import { PageHeader } from "@/components/site/section";
 import { LastUpdated, StatusTag } from "@/components/site/status-tag";
-import { facts, factUrl, tbc } from "@/content/facts";
+import { factUrl } from "@/content/facts";
 import { rey as page } from "@/content/pages";
 import { photoProps } from "@/content/photos";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -62,8 +61,8 @@ export default function ReyPage() {
         <CopyRow section={page.families} />
         <CopyRow section={page.travel} />
         <CopyRow section={page.permits} />
-        <Row heading={page.map.heading}>
-          {mapUrl ? (
+        {mapUrl ? (
+          <Row heading={page.map.heading}>
             <a
               href={mapUrl}
               rel="noopener"
@@ -73,10 +72,8 @@ export default function ReyPage() {
               {page.map.label} <span aria-hidden>↗</span>
               <span className="sr-only">(opens in a new tab)</span>
             </a>
-          ) : (
-            <Tbc>{tbc(facts.reyMapUrl.label)}</Tbc>
-          )}
-        </Row>
+          </Row>
+        ) : null}
       </Rows>
       <ApplyBand door={page.door} />
     </>

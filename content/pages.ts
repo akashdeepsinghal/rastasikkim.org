@@ -1,5 +1,6 @@
 import { c, count, fact, type Copy } from "@/content/copy";
 import type { TextFactKey } from "@/content/facts";
+import { partners } from "@/content/home";
 import { photos, type PhotoRef } from "@/content/photos";
 import type { Door } from "@/content/site";
 
@@ -99,11 +100,6 @@ export const residency = {
       { label: "How to apply", value: "Online, in about 25 minutes. Your answers save as you go." },
     ] satisfies { label: string; value: Copy }[],
   },
-  week: {
-    id: "a-week-in-rey",
-    heading: "A week in Rey",
-    paragraphs: ["[TBC: a typical week in Rey, once the programme schedule is set]"],
-  },
   youGet: {
     id: "what-you-get",
     heading: "What you get",
@@ -125,7 +121,6 @@ export const residency = {
     goodFit: {
       heading: "A good fit",
       items: [
-        c`${fact("eligibility")}`,
         "Solo founders, or a team: the lead founder applies and adds co-founders",
         "Founders from across India and the world",
         "Founders who want to give time to local businesses and young people",
@@ -163,10 +158,7 @@ export const rey = {
   groups: [
     {
       heading: "Living",
-      items: [
-        { name: "Homestays", status: "facilityHomestays" },
-        { name: "Power backup", status: "facilityPowerBackup" },
-      ],
+      items: [{ name: "Homestays", status: "facilityHomestays" }],
     },
     {
       heading: "Working",
@@ -177,13 +169,15 @@ export const rey = {
     },
     {
       heading: "Community",
-      items: [
-        { name: "Music library", status: "facilityMusicLibrary" },
-        { name: "Community spaces", status: "facilityCommunitySpaces" },
-      ],
+      items: [{ name: "Music library", status: "facilityMusicLibrary" }],
     },
   ] satisfies { heading: string; items: FacilityItem[] }[],
-  travel: { heading: "Getting there", paragraphs: [c`${fact("travelRoutes")}.`] },
+  travel: {
+    heading: "Getting there",
+    paragraphs: [
+      c`Rey is ${fact("reyDistance")} by road. Write to ${fact("contactEmail")} and we will help you plan the journey.`,
+    ],
+  },
   permits: {
     heading: "Permits for international founders",
     paragraphs: [c`${fact("permitGuidance")}.`],
@@ -205,12 +199,7 @@ export const communityPage = {
     "RASTA's community is the founders, mentors and homestay families in Gangtok and Rey who meet, learn and build together.",
   meetups: { heading: "Meetups so far" },
   met: { heading: "Who we have met", paragraphs: [c`We have spoken with ${fact("foundersMet")}.`] },
-  photos: [
-    photos.coffeeMeetup,
-    photos.chaiPeCharcha,
-    photos.foundersMeetup,
-    "an Adda evening with Gangtok founders",
-  ] satisfies PhotoRef[],
+  photos: [photos.coffeeMeetup, photos.chaiPeCharcha, photos.foundersMeetup] satisfies PhotoRef[],
 } satisfies PageCopy & Record<string, unknown>;
 
 export const about = {
@@ -248,7 +237,16 @@ export const about = {
     heading: "Who runs RASTA",
     paragraphs: [c`RASTA is run by ${fact("runBy")}, in line with ${fact("stateVision")}.`],
   },
-  team: { heading: "The team", paragraphs: ["[TBC: team names and roles]"] },
+  // The same organisations as the homepage partners section.
+  partners: {
+    heading: "Partners",
+    items: partners.groups.map((group): Copy => {
+      const [first, ...rest] = typeof group.role === "string" ? [group.role] : group.role;
+      const lead =
+        typeof first === "string" ? first.charAt(0).toLowerCase() + first.slice(1) : first;
+      return [`${group.name}: `, ...(lead === undefined ? [] : [lead]), ...rest];
+    }),
+  },
 } satisfies PageCopy & Record<string, unknown>;
 
 export const faqPage = {

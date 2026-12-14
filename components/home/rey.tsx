@@ -74,8 +74,7 @@ export function Rey() {
           </li>
         ))}
       </ul>
-      <p className="mt-8 max-w-text text-small text-ink-soft">{rey.statusNote}</p>
-      <ExternalLink urlFact={rey.more.urlFact} className="mt-4">
+      <ExternalLink urlFact={rey.more.urlFact} className="mt-8">
         {rey.more.label}
       </ExternalLink>
     </Section>

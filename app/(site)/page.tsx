@@ -8,7 +8,7 @@ import { Programme } from "@/components/home/programme";
 import { Questions } from "@/components/home/questions";
 import { Rey } from "@/components/home/rey";
 import { Story } from "@/components/home/story";
-import { Team } from "@/components/home/team";
+import { Partners } from "@/components/home/partners";
 import { Timeline } from "@/components/home/timeline";
 import { JsonLd } from "@/components/seo/json-ld";
 import { homeFaq } from "@/content/faq";
@@ -47,7 +47,7 @@ export default function HomePage() {
       <Motion />
       <Story />
       <Rey />
-      <Team />
+      <Partners />
       <Questions />
       <FinalCta />
     </>

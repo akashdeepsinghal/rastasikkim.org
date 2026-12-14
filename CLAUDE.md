@@ -4,7 +4,7 @@ This file is the standing brief for anyone (human or Claude) working in this rep
 
 ## What RASTA is
 
-RASTA (Reach, Advise, Support, Train, Accelerate) is Sikkim's startup ecosystem, run by Sarvahitey with the District Administration, Gangtok. It grew out of Nomad Sikkim: Yakten in Pakyong became India's first digital nomad village on 14 July 2025, and guests who came to work ended up mentoring local businesses. RASTA makes that exchange deliberate.
+RASTA (Reach, Advise, Support, Train, Accelerate) is Sikkim's startup ecosystem, run by the District Administration, Gangtok, with Sarvahitey. It grew out of Nomad Sikkim: Yakten in Pakyong became India's first digital nomad village on 14 July 2025, and guests who came to work ended up mentoring local businesses. RASTA makes that exchange deliberate.
 
 One brand, three doors:
 

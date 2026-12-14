@@ -2,28 +2,28 @@ import { ExternalLink } from "@/components/home/external-link";
 import { LogoImage } from "@/components/home/logo-image";
 import { Rich } from "@/components/site/rich";
 import { Eyebrow, Lead, Section, SectionHeading } from "@/components/site/section";
-import { team } from "@/content/home";
+import { partners } from "@/content/home";
 import { sectionIds } from "@/content/site";
 import { cn } from "@/lib/utils";
 
 /**
- * Section 11. A collective introduction: no names, photos or bios appear until the
- * team confirms them, and there are no placeholder cards.
+ * Section 11. The partner organisations behind RASTA. Team members' names, photos and
+ * bios get their own section once the team confirms them; no placeholder cards.
  */
-export function Team() {
+export function Partners() {
   return (
     <Section
-      id={sectionIds.team}
-      aria-labelledby="team-heading"
+      id={sectionIds.partners}
+      aria-labelledby="partners-heading"
       className="scroll-mt-16 md:scroll-mt-20"
     >
-      <Eyebrow>{team.eyebrow}</Eyebrow>
-      <SectionHeading id="team-heading" className="mt-3">
-        {team.headline}
+      <Eyebrow>{partners.eyebrow}</Eyebrow>
+      <SectionHeading id="partners-heading" className="mt-3">
+        {partners.headline}
       </SectionHeading>
-      <Lead copy={team.intro} className="mt-6" />
+      <Lead copy={partners.intro} className="mt-6" />
       <ul className="mt-12 grid gap-4 md:grid-cols-2">
-        {team.groups.map((group, i, all) => (
+        {partners.groups.map((group, i, all) => (
           <li
             key={group.name}
             className={cn(
