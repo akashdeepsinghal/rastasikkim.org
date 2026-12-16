@@ -10,7 +10,7 @@
  */
 export const tagIds = {
   /** Google Tag Manager container. GA4 and most other tags are managed inside it. */
-  gtm: process.env.NEXT_PUBLIC_GTM_ID || "GTM-MTM5ZD9Q",
+  gtm: process.env.NEXT_PUBLIC_GTM_ID || "GTM-52F3RQP2",
   /** Meta (Facebook) Pixel. Off until an id is set. */
   metaPixel: process.env.NEXT_PUBLIC_META_PIXEL_ID || null,
 } as const;
