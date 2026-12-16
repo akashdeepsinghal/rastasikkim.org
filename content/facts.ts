@@ -82,6 +82,31 @@ export const facts = {
     asOf: PROPOSAL_DATE,
     confirmed: true,
   }),
+  oneFamilyAim: text({
+    value: "at least one entrepreneurial initiative in every household",
+    label: "what One Family, One Entrepreneur aims for",
+    source:
+      "Government of Sikkim (IPR) news, Awareness programme on State and Central Government MSME schemes held at Duga, Pakyong, 4 Apr 2026 (SEED Cell keynote); given by the RASTA team, 14 Dec 2026",
+    asOf: "2026-04-04",
+    confirmed: true,
+    note: "Neither government article names RASTA. RASTA's alignment with the mission rests on stateVision (the proposal), not on these articles.",
+  }),
+  oneFamilyNewsDugaUrl: text({
+    value:
+      "https://www.sikkim.gov.in/media/news-announcement/news-info?name=Awareness+programme+on+State+and+Central+Government+MSME+schemes+held+at+Duga%2C+Pakyong",
+    label: "Government of Sikkim news on One Family, One Entrepreneur (Duga, April 2026)",
+    source: "Given by the RASTA team, 14 Dec 2026; read the same day",
+    asOf: "2026-12-14",
+    confirmed: true,
+  }),
+  oneFamilyNewsRhenockUrl: text({
+    value:
+      "https://www.sikkim.gov.in/media/news-announcement/news-info?name=Empowering+young+minds+through+State+and+Central+Government+MSME+schemes",
+    label: "Government of Sikkim news on One Family, One Entrepreneur (Rhenock, March 2025)",
+    source: "Given by the RASTA team, 14 Dec 2026; read the same day",
+    asOf: "2026-12-14",
+    confirmed: true,
+  }),
   localFounderCount: text({
     value: "60",
     label: "number of local founders",

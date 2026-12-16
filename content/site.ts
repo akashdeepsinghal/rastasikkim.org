@@ -14,6 +14,7 @@ export type FooterLink = InternalLink | ExternalLink;
 
 /** Homepage sections, by anchor id. Shared by the nav, the footer and the sections themselves. */
 export const sectionIds = {
+  oneFamily: "one-family-one-entrepreneur",
   programme: "programme",
   tracks: "growth-tracks",
   desks: "support-desks",
@@ -66,7 +67,12 @@ export const applyPaths: Record<Door, InternalLink> = {
 };
 
 /** The RASTA logo, supplied by the team on 12 Dec 2026 (600 x 120, 3x its header height). */
-export const rastaLogo = { src: "/logos/rasta.jpg", alt: "RASTA", width: 600, height: 120 } as const;
+export const rastaLogo = {
+  src: "/logos/rasta.jpg",
+  alt: "RASTA",
+  width: 600,
+  height: 120,
+} as const;
 
 export type SocialLink = { label: string; urlFact: TextFactKey; icon: "linkedin" | "instagram" };
 

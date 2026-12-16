@@ -4,6 +4,7 @@ import { Founders } from "@/components/home/founders";
 import { GrowthTracks } from "@/components/home/growth-tracks";
 import { Hero } from "@/components/home/hero";
 import { Motion } from "@/components/home/motion";
+import { OneFamily } from "@/components/home/one-family";
 import { Programme } from "@/components/home/programme";
 import { Questions } from "@/components/home/questions";
 import { Rey } from "@/components/home/rey";
@@ -40,6 +41,7 @@ export default function HomePage() {
       {faq ? <JsonLd data={faq} /> : null}
       <Hero />
       <Founders />
+      <OneFamily />
       <Programme />
       <GrowthTracks />
       <Desks />

@@ -74,6 +74,30 @@ export const founders = {
   photo: photos.coffeeMeetup satisfies PhotoRef,
 };
 
+/**
+ * The state mission RASTA is aligned with (team request, 14 Dec 2026). The alignment is
+ * the proposal's claim (stateVision); the government articles describe the mission only.
+ */
+export const oneFamily = {
+  eyebrow: "Aligned with the state's mission",
+  headline: "One Family, One Entrepreneur.",
+  paragraphs: [
+    c`RASTA is aligned with ${fact("stateVision")}, which aims for ${fact("oneFamilyAim")}.`,
+    "Starting a business is the first step. RASTA helps with what comes next: finding customers, managing money, building a team and growing a business that lasts.",
+  ] satisfies Copy[],
+  newsLabel: "The mission in Government of Sikkim news",
+  news: [
+    {
+      label: "MSME awareness programme at Duga, Pakyong (April 2026)",
+      urlFact: "oneFamilyNewsDugaUrl",
+    },
+    {
+      label: "Empowering young minds through MSME schemes (March 2025)",
+      urlFact: "oneFamilyNewsRhenockUrl",
+    },
+  ] satisfies { label: string; urlFact: TextFactKey }[],
+};
+
 export type ProgrammeItem = { title: string; text: Copy };
 
 export const programme = {
