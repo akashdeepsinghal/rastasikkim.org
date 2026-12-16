@@ -4,6 +4,7 @@ import { Row, Rows } from "@/components/site/rows";
 import { PageHeader } from "@/components/site/section";
 import { factText, isTbc } from "@/content/facts";
 import { contact as page } from "@/content/pages";
+import { trackClick } from "@/lib/analytics/track";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = pageMetadata(page);
@@ -14,8 +15,9 @@ const linkClass =
 /** A mailto: or tel: link once the fact is confirmed, otherwise its TBC marker. */
 function ContactLink({ value, href }: { value: string; href: string }) {
   if (isTbc(value)) return <MaybeTbc value={value} />;
+  const method = href.startsWith("tel:") ? "phone" : "email";
   return (
-    <a href={href} className={linkClass}>
+    <a href={href} className={linkClass} {...trackClick("contact_click", { method })}>
       {value}
     </a>
   );

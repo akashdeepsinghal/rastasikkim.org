@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ApplicationSubmitTracker } from "@/components/analytics/application-submit";
 import { NextSteps } from "@/components/forms/next-steps";
 import { Container } from "@/components/site/container";
 import { Rich } from "@/components/site/rich";
@@ -26,6 +27,7 @@ export function SubmittedPage({ type }: { type: ApplicationType }) {
   ];
   return (
     <>
+      <ApplicationSubmitTracker type={type} />
       <PageHeader
         title="Application sent"
         intro={`Thank you. We have your ${titles[type]}, and we will be in touch by email.`}

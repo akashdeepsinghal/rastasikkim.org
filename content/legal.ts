@@ -61,7 +61,8 @@ export const privacy = {
     {
       heading: "Cookies and browser storage",
       paragraphs: [
-        "This site uses only the cookies and browser storage it needs to keep you signed in and to save your draft. It does not use advertising cookies.",
+        "This site uses cookies and browser storage to keep you signed in and to save your draft.",
+        "It also uses Google Tag Manager to load analytics tools, such as Google Analytics, that set their own cookies. They tell us which pages people visit and how many people start and send an application, so we can improve the site. We never send them your answers, your name, your email address or your phone number.",
       ],
     },
     {

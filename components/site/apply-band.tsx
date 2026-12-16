@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Container } from "@/components/site/container";
 import { Button } from "@/components/ui/button";
 import { applyPaths, type Door } from "@/content/site";
+import { trackClick } from "@/lib/analytics/track";
 
 type ApplyBandProps = {
   /** The path this page is about. Without one, the band offers both paths. */
@@ -37,7 +38,16 @@ export function ApplyBand({
         <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
           {doors.map((key) => (
             <Button key={key} asChild variant="on-dark">
-              <Link href={applyPaths[key].href}>{applyPaths[key].label}</Link>
+              <Link
+                href={applyPaths[key].href}
+                {...trackClick("cta_click", {
+                  cta: applyPaths[key].label,
+                  location: "apply_band",
+                  destination: applyPaths[key].href,
+                })}
+              >
+                {applyPaths[key].label}
+              </Link>
             </Button>
           ))}
         </div>

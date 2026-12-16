@@ -8,6 +8,7 @@ import {
   type SaveResult,
   type StartResult,
 } from "@/app/(site)/apply/actions";
+import { track } from "@/lib/analytics/track";
 import type { Answers, ApplicationType, StepValues } from "@/lib/forms/engine";
 
 export type SaveState =
@@ -25,11 +26,7 @@ const DELAY_MS = 700;
  * With no `applicationId` (a visitor who has not signed in), the first save starts
  * the application, so nothing is created until they type something.
  */
-export function useAutosave(
-  type: ApplicationType,
-  applicationId: string | null,
-  initial: Answers,
-) {
+export function useAutosave(type: ApplicationType, applicationId: string | null, initial: Answers) {
   const [state, setState] = useState<SaveState>({ status: "idle" });
   const lastSaved = useRef(new Map<string, string>());
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -44,8 +41,10 @@ export function useAutosave(
     starting.current ??= startApplication(type)
       .catch((): StartResult => ({ ok: false, reason: "error" }))
       .then((result) => {
-        if (result.ok) id.current = result.applicationId;
-        else starting.current = null; // let the next save try again
+        if (result.ok) {
+          id.current = result.applicationId;
+          track("application_start", { form_type: type });
+        } else starting.current = null; // let the next save try again
         return result;
       });
     return starting.current;

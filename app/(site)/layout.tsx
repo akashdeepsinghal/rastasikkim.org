@@ -1,3 +1,4 @@
+import { AnalyticsTags } from "@/components/analytics/analytics";
 import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
 import { SkipLink } from "@/components/site/skip-link";
@@ -11,6 +12,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <Footer />
+      <AnalyticsTags />
     </>
   );
 }

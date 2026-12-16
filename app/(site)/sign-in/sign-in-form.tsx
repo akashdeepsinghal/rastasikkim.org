@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { track, trackClick } from "@/lib/analytics/track";
 
 import { sendMagicLink, signInWithGoogle, type GoogleState, type SignInState } from "./actions";
 
@@ -14,6 +15,10 @@ function EmailForm({ next, onReset }: { next: string; onReset: () => void }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(sendMagicLink, idle);
   const emailId = useId();
   const errorId = useId();
+
+  useEffect(() => {
+    if (state.status === "sent") track("sign_in_request", { method: "email" });
+  }, [state.status]);
 
   if (state.status === "sent") {
     return (
@@ -76,7 +81,13 @@ function GoogleForm({ next }: { next: string }) {
   return (
     <form action={action}>
       <input type="hidden" name="next" value={next} />
-      <Button type="submit" variant="outline" className="w-full sm:w-auto" disabled={pending}>
+      <Button
+        type="submit"
+        variant="outline"
+        className="w-full sm:w-auto"
+        disabled={pending}
+        {...trackClick("sign_in_request", { method: "google" })}
+      >
         {pending ? "Opening Google…" : "Continue with Google"}
       </Button>
       {state.status === "error" ? (

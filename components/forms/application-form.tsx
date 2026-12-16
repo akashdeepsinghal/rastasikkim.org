@@ -7,6 +7,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { FormProvider, useForm, useWatch, type Resolver } from "react-hook-form";
 
 import { submitApplication } from "@/app/(site)/apply/actions";
+import {
+  clearApplicationSending,
+  markApplicationSending,
+} from "@/components/analytics/application-submit";
 import { FormField } from "@/components/forms/fields";
 import { Review } from "@/components/forms/review";
 import { SaveStatus } from "@/components/forms/save-status";
@@ -24,6 +28,7 @@ import {
   type StepValues,
 } from "@/lib/forms/engine";
 import { INDIA } from "@/lib/forms/options";
+import { track } from "@/lib/analytics/track";
 import { formContext, formPath, getForm } from "@/lib/forms/registry";
 import { cn } from "@/lib/utils";
 
@@ -140,6 +145,11 @@ export function ApplicationForm({
     if (!step) return;
     const ok = await trigger(visibleFieldPaths(step.id), { shouldFocus: true });
     if (!ok) return;
+    track("application_step_complete", {
+      form_type: type,
+      step_id: step.id,
+      step_number: index + 1,
+    });
     await goTo(stepIds[index + 1]!);
   };
 
@@ -158,8 +168,10 @@ export function ApplicationForm({
         );
         return;
       }
+      markApplicationSending(type);
       const result = await submitApplication(started.applicationId);
       // On success the action redirects to the confirmation page.
+      clearApplicationSending();
       if (result.reason === "incomplete") {
         const first = result.issues[0];
         for (const issue of result.issues) {
