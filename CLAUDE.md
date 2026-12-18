@@ -97,6 +97,8 @@ teal      #2F6F73   links, eyebrows, focus rings
 saffron   #D99A2B   rare accent; never text on light backgrounds
 surface   #FFFDF9   admin only: tables, cards, inputs
 error     #A3231F   admin only: form errors
+check     #8A5200   admin only: checks and unsure answers (text)
+check-bg  #F7ECD3   admin only: the "Worth checking" box
 ```
 
 - Fonts via next/font: Fraunces (headings, 500 to 600) and Inter (body/UI). Body 17px marketing, 15px app.

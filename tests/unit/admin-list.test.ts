@@ -1,0 +1,326 @@
+import { describe, expect, it } from "vitest";
+
+import fixture from "../../fixtures/applications.sample.json";
+import { checksFor, checkSummary, phoneKey, placeDistrict } from "@/lib/admin/checks";
+import {
+  areaCounts,
+  buildListRows,
+  buildUnfinishedRows,
+  defaultFilters,
+  HELP_AREA_BUTTONS,
+  tabCounts,
+  visibleRows,
+  type ListFilters,
+  type ListRow,
+  type ListSource,
+} from "@/lib/admin/list";
+import type { Answers } from "@/lib/forms/engine";
+
+// The sample data (fixtures/applications.sample.json): 24 invented applications in
+// the shape of the real export, answers stored as a string of JSON.
+type FixtureRow = (typeof fixture)[number];
+const all = fixture as FixtureRow[];
+const answersOf = (r: FixtureRow) => JSON.parse(r.answers) as Answers;
+const sent = all.filter((r) => r.status !== "draft");
+const drafts = all.filter((r) => r.status === "draft");
+
+function source(r: FixtureRow, extra: Partial<ListSource> = {}): ListSource {
+  return {
+    id: r.id,
+    created_at: r.created_at,
+    submitted_at: r.submitted_at,
+    answers: answersOf(r),
+    decision: "in_review",
+    duplicate_of: null,
+    reviewer_ids: [],
+    assigned_to_me: false,
+    reviewed_by_me: false,
+    reviews_done: 0,
+    score: null,
+    ...extra,
+  };
+}
+
+const rows = buildListRows(
+  "local",
+  sent.map((r) => source(r)),
+);
+const byId = (prefix: string): ListRow => rows.find((r) => r.id.startsWith(prefix))!;
+const others = rows.map((r) => {
+  const a = answersOf(all.find((x) => x.id === r.id)!);
+  return {
+    id: r.id,
+    email: (a.you?.email as string).toLowerCase() || null,
+    phone: phoneKey(a.you?.phone as string),
+  };
+});
+const checksOf = (prefix: string) => {
+  const r = sent.find((x) => x.id.startsWith(prefix))!;
+  return checksFor({ id: r.id, answers: answersOf(r) }, { others });
+};
+const keysOf = (prefix: string) => byId(prefix).checks.map((c) => c.key);
+
+describe("places", () => {
+  it.each([
+    ["Gangtok", "home"],
+    ["GANGTOK", "home"],
+    ["Tadong, Gangtok", "home"],
+    ["Singtam / Ranipool", "home"],
+    ["Gyalshing", "outside"],
+    ["Rhenock", "outside"],
+    ["Pakyong Bazar", "outside"],
+    ["Namchi, South Sikkim", "outside"],
+    ["Siliguri", "outside"],
+    ["Mangan / Gangtok", "unclear"],
+    ["East Sikkim", "unclear"],
+    ["w s", "unclear"],
+    ["Kochi", "unclear"],
+    ["", "blank"],
+  ])("%s is %s", (place, status) => {
+    expect(placeDistrict(place).status).toBe(status);
+  });
+
+  it("matches whole words only", () => {
+    expect(placeDistrict("Gangtokville").status).toBe("unclear");
+  });
+});
+
+describe("each check, on the sample data", () => {
+  it("No contact details: names the blank fields", () => {
+    const [check] = checksOf("4e779d4f");
+    expect(check).toEqual({
+      key: "contact",
+      label: "No contact details",
+      reason: "Name, email, phone and place were left blank.",
+    });
+    const partial = checksFor(
+      { id: "x", answers: { you: { fullName: "A", email: "", phone: "", location: "Gangtok" } } },
+      { others: [] },
+    );
+    expect(partial[0]).toMatchObject({
+      label: "No email and phone",
+      reason: "Email and phone were left blank.",
+    });
+  });
+
+  it("Applied twice: the same email (ignoring case) or the same last ten phone digits", () => {
+    const first = checksOf("bab5945f").find((c) => c.key === "twice");
+    const second = checksOf("e3e2c940").find((c) => c.key === "twice");
+    expect(first?.others).toEqual([sent.find((r) => r.id.startsWith("e3e2c940"))!.id]);
+    expect(second?.others).toEqual([sent.find((r) => r.id.startsWith("bab5945f"))!.id]);
+    expect(first?.reason).toBe("Another application has the same email and phone number.");
+
+    const byPhone = checksFor(
+      { id: "x", answers: { you: { email: "new@example.com", phone: "+91 90000 00102" } } },
+      { others: [{ id: "y", email: "other@example.com", phone: "9000000102" }] },
+    );
+    expect(byPhone.find((c) => c.key === "twice")?.reason).toBe(
+      "Another application has the same phone number.",
+    );
+  });
+
+  it("Outside Gangtok: a known town or district elsewhere", () => {
+    expect(checksOf("bab5945f").find((c) => c.key === "outside")?.reason).toBe(
+      "“Gyalshing” is in Gyalshing district.",
+    );
+    expect(keysOf("a90058bc")).toContain("outside");
+  });
+
+  it("Place not clear: matches nothing, or more than one district", () => {
+    expect(checksOf("e3e2c940").find((c) => c.key === "unclear")?.reason).toBe(
+      "“w s” doesn't match a town or district we know.",
+    );
+    expect(checksOf("4583e8f3").find((c) => c.key === "unclear")?.reason).toBe(
+      "“Mangan / Gangtok” could be in Mangan district and Gangtok district.",
+    );
+  });
+
+  it("Unsure about 4 hours, or Can't give 4 hours when the answer is No", () => {
+    expect(checksOf("438c0f30").find((c) => c.key === "hours")?.label).toBe("Unsure about 4 hours");
+    const no = checksFor(
+      { id: "x", answers: { commitment: { hours: "no", sessions: "yes" } } },
+      { others: [] },
+    );
+    expect(no.find((c) => c.key === "hours")?.label).toBe("Can't give 4 hours");
+  });
+
+  it("Unsure about sessions, or Can't attend sessions when the answer is No", () => {
+    expect(checksOf("bab5945f").find((c) => c.key === "sessions")?.label).toBe(
+      "Unsure about sessions",
+    );
+    const no = checksFor(
+      { id: "x", answers: { commitment: { hours: "yes", sessions: "no" } } },
+      { others: [] },
+    );
+    expect(no.find((c) => c.key === "sessions")?.label).toBe("Can't attend sessions");
+  });
+
+  it("Very short answers: the four long answers under 25 words in all", () => {
+    const check = checksOf("11401006").find((c) => c.key === "short");
+    expect(check?.label).toBe("Very short answers");
+    expect(check?.reason).toMatch(/^The four longer answers come to \d+ words in all\.$/);
+    expect(keysOf("efe9218d")).not.toContain("short");
+  });
+
+  it("Stage and start disagree: not started, but not an idea", () => {
+    expect(checksOf("a90058bc").find((c) => c.key === "stage")?.reason).toBe(
+      "Says they haven't started selling yet, but describes the business as “Started, but sales aren't regular yet”.",
+    );
+    expect(byId("a90058bc").checks.map((c) => c.key)).toEqual(["outside", "stage"]);
+  });
+
+  it("an application with nothing to check has no checks", () => {
+    expect(keysOf("efe9218d")).toEqual([]);
+  });
+
+  it("the list shows the first check and how many more", () => {
+    expect(byId("bab5945f").checkSummary).toBe("Applied twice, and 2 more");
+    expect(byId("4e779d4f").checkSummary).toBe("No contact details");
+    expect(checkSummary([])).toBeNull();
+  });
+
+  it("checks never change the order of the list", () => {
+    const oldest = visibleRows(rows, defaultFilters).map((r) => r.id);
+    const bySent = [...sent].sort(
+      (a, b) => Date.parse(a.submitted_at!) - Date.parse(b.submitted_at!),
+    );
+    expect(oldest).toEqual(bySent.map((r) => r.id));
+  });
+});
+
+describe("the list, with the sample data", () => {
+  it("All shows 22 and Unfinished shows 2", () => {
+    const counts = tabCounts(rows, drafts.length);
+    expect(counts.all).toBe(22);
+    expect(counts.unfinished).toBe(2);
+    expect(counts.mine).toBe(0);
+  });
+
+  it("the help-area buttons count 18, 15, 14, 14, 13", () => {
+    const counts = areaCounts(rows, defaultFilters);
+    expect(HELP_AREA_BUTTONS.map((a) => counts[a])).toEqual([18, 15, 14, 14, 13]);
+  });
+
+  it("help-area counts follow the tab and filters, and clicking one filters the list", () => {
+    const outside: ListFilters = { ...defaultFilters, place: "outside" };
+    const counts = areaCounts(rows, outside);
+    const outsideRows = visibleRows(rows, outside);
+    expect(counts["market-and-sales"]).toBe(
+      outsideRows.filter((r) => r.areas.includes("market-and-sales")).length,
+    );
+    const sales = visibleRows(rows, { ...outside, area: "market-and-sales" });
+    expect(sales).toHaveLength(counts["market-and-sales"]!);
+  });
+
+  it("shows All five areas when every area is chosen", () => {
+    expect(byId("efe9218d").helpLabel).toBe("All five areas");
+    expect(rows.filter((r) => r.helpLabel === "All five areas")).toHaveLength(7);
+  });
+
+  it("uses short option labels from the form config", () => {
+    expect(byId("efe9218d")).toMatchObject({
+      stageLabel: "Growing",
+      sizeAndAge: "Just me, over 5 years",
+    });
+  });
+
+  it("searches business, founder and place", () => {
+    const search = (q: string) =>
+      visibleRows(rows, { ...defaultFilters, q }).map((r) => r.id.slice(0, 8));
+    expect(search("hillside")).toEqual(["efe9218d"]);
+    expect(search("passang")).toEqual(["efe9218d"]);
+    expect(search("rhenock")).toEqual(["a90058bc"]);
+  });
+
+  it("filters by stage, place, commitment and checks", () => {
+    const count = (f: Partial<ListFilters>) =>
+      visibleRows(rows, { ...defaultFilters, ...f }).length;
+    expect(count({ stage: "idea" })).toBe(rows.filter((r) => r.stage === "idea").length);
+    // "w s", "Mangan / Gangtok", "Dikchu, Sikkim", and the blank place.
+    expect(count({ place: "unclear" })).toBe(4);
+    expect(count({ commitment: "unsure" })).toBe(5);
+    expect(count({ check: "none" }) + count({ check: "some" })).toBe(22);
+  });
+
+  it("a duplicate stops the other application showing Applied twice", () => {
+    const twin = sent.find((r) => r.id.startsWith("e3e2c940"))!;
+    const marked = buildListRows(
+      "local",
+      sent.map((r) =>
+        source(r, r.id === twin.id ? { decision: "duplicate", duplicate_of: "x" } : {}),
+      ),
+    );
+    expect(marked.find((r) => r.id.startsWith("bab5945f"))!.checks.map((c) => c.key)).not.toContain(
+      "twice",
+    );
+  });
+
+  it("never sends emails or phone numbers to the browser", () => {
+    const json = JSON.stringify(rows);
+    expect(json).not.toContain("@example.com");
+    expect(json).not.toMatch(/9000000\d{3}/);
+  });
+});
+
+describe("queue, decisions and scores", () => {
+  const assigned = buildListRows("local", [
+    source(sent[0]!, { assigned_to_me: true }),
+    source(sent[1]!, { assigned_to_me: true, reviewed_by_me: true, reviews_done: 2, score: "3.2" }),
+    source(sent[2]!, { assigned_to_me: true, decision: "interview" }),
+    source(sent[3]!, { decision: "accepted", reviews_done: 2, score: 3.7 }),
+  ]);
+
+  it("My queue: assigned to me, In review, and not reviewed by me yet", () => {
+    expect(visibleRows(assigned, { ...defaultFilters, tab: "mine" }).map((r) => r.id)).toEqual([
+      sent[0]!.id,
+    ]);
+  });
+
+  it("decision tabs", () => {
+    expect(visibleRows(assigned, { ...defaultFilters, tab: "interview" }).map((r) => r.id)).toEqual(
+      [sent[2]!.id],
+    );
+    expect(visibleRows(assigned, { ...defaultFilters, tab: "accepted" }).map((r) => r.id)).toEqual([
+      sent[3]!.id,
+    ]);
+  });
+
+  it("highest score first, and no score (none yet, or hidden) last", () => {
+    const order = visibleRows(assigned, { ...defaultFilters, sort: "score" }).map((r) => r.score);
+    expect(order).toEqual([3.7, 3.2, null, null]);
+  });
+});
+
+describe("unfinished applications", () => {
+  it("shows the step reached by name", () => {
+    const [row] = buildUnfinishedRows("local", [
+      {
+        id: "d",
+        name: "Kunal Dutta",
+        email: "kunal23@example.com",
+        phone: "9000000123",
+        last_step: 2,
+        saved_at: "2026-12-16T04:35:00Z",
+        reminded_today: false,
+        last_reminded_at: null,
+      },
+    ]);
+    expect(row).toMatchObject({
+      lastStep: 2,
+      totalSteps: 5,
+      stepName: "About your business",
+      savedLabel: "16 Dec, 10:05 am",
+    });
+  });
+});
+
+describe("reminders stop when applications close", () => {
+  it("closes at the end of the deadline day, India time", async () => {
+    const { applicationsCloseAt, applicationsClosed } = await import("@/lib/admin/deadline");
+    const closeAt = applicationsCloseAt("28 December 2026");
+    expect(closeAt?.toISOString()).toBe("2026-12-28T18:29:59.999Z");
+    expect(applicationsClosed(new Date("2026-12-28T23:00:00+05:30"), closeAt)).toBe(false);
+    expect(applicationsClosed(new Date("2026-12-29T00:00:01+05:30"), closeAt)).toBe(true);
+    expect(applicationsCloseAt("[TBC: application deadline]")).toBeNull();
+  });
+});

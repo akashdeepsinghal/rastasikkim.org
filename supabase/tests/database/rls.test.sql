@@ -258,22 +258,22 @@ where id = 'a1000000-0000-4000-8000-000000000001';
 
 select pg_temp.act_as('33333333-3333-4333-8333-333333333333');
 select lives_ok(
-  $$ insert into public.application_reviews (application_id, score, notes)
-     values ('a1000000-0000-4000-8000-000000000001', 4, 'Strong fit for the tech desk.') $$,
+  $$ insert into public.application_reviews (application_id, founder, business, fit, recommendation, notes)
+     values ('a1000000-0000-4000-8000-000000000001', 4, 3, 4, 'accept', 'Strong fit for the tech desk.') $$,
   'the team can score a sent application and add notes'
 );
 select throws_ok(
-  $$ insert into public.application_reviews (application_id, reviewer_id, score)
-     values ('a1000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 5) $$,
+  $$ insert into public.application_reviews (application_id, reviewer_id, founder)
+     values ('a1000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 3) $$,
   '42501',
   null,
   'nobody can write a review under someone else''s name'
 );
 select throws_ok(
-  $$ update public.application_reviews set score = 6 $$,
+  $$ update public.application_reviews set founder = 5 $$,
   '23514',
   null,
-  'scores run from 1 to 5'
+  'scores run from 1 to 4'
 );
 select is(
   (select count(*)::int from public.cohorts where slug in ('open-cohort', 'planned-cohort')),

@@ -1,0 +1,234 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import {
+  createDraftApplication,
+  createPerson,
+  createReview,
+  createSentApplication,
+  signInToAdmin,
+  uniquePhone,
+} from "./helpers/admin";
+import { supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
+
+/*
+ * The applications list (docs/admin-handoff.md, "Applications list"). Every test
+ * makes its own applications with unique names and searches for them, so other
+ * local data does not matter.
+ */
+
+const unique = () => `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+
+/** One application in the list: a table row on wide screens, a card on phones. */
+function entry(page: Page, business: string) {
+  return page
+    .getByRole("row", { name: new RegExp(business) })
+    .or(page.getByRole("listitem").filter({ hasText: business }))
+    .first();
+}
+
+async function openAsLead(page: Page) {
+  const lead = await createPerson("lead-list", ["lead"]);
+  await page.goto("/admin");
+  await signInToAdmin(page, lead.email);
+  await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
+  return lead;
+}
+
+async function search(page: Page, text: string) {
+  await page.getByRole("searchbox", { name: "Search applications" }).fill(text);
+}
+
+test.describe("applications list", () => {
+  test.skip(!supabaseReady, supabaseSkipReason);
+
+  test("a lead finds an application by search and help area, with its checks", async ({ page }) => {
+    const n = unique();
+    const business = `List Biz ${n}`;
+    await createSentApplication("list", {
+      you: {
+        fullName: `Founder ${n}`,
+        email: uniqueEmail("list"),
+        phone: uniquePhone(),
+        location: "Mangan / Gangtok",
+      },
+      business: {
+        businessName: business,
+        building: "Tea",
+        started: "not-yet",
+        stage: "growing",
+        teamSize: "1",
+      },
+      help: { areas: ["operations"], challenge: "Cash", goal: "Grow", whyRasta: "Help" },
+      commitment: { hours: "not-sure", sessions: "yes", consent: true },
+    });
+    await openAsLead(page);
+
+    await search(page, business);
+    // The search text goes after the #, so it never reaches the server or its logs.
+    await expect(page).toHaveURL(
+      new RegExp(`#q=${encodeURIComponent(business).replace(/%20/g, "(%20|\\+)")}`),
+    );
+    expect(new URL(page.url()).search).not.toContain("q=");
+
+    const row = entry(page, business);
+    await expect(row).toBeVisible();
+    await expect(row).toContainText(`Founder ${n}, Mangan / Gangtok`);
+    await expect(row).toContainText("Place not clear, and 3 more");
+    await expect(row).toContainText("Growing");
+    await expect(row).toContainText("Operations");
+    await expect(row).toContainText("In review");
+
+    const areas = page.getByRole("group", { name: "Filter by help needed" });
+    await areas.getByRole("button", { name: /^Operations/ }).click();
+    await expect(row).toBeVisible();
+    await areas.getByRole("button", { name: /^Operations/ }).click();
+    await areas.getByRole("button", { name: /^Funding readiness/ }).click();
+    await expect(page.getByRole("heading", { name: "No applications match" })).toBeVisible();
+
+    // Filters survive a reload (they are in the URL).
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "No applications match" })).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search applications" })).toHaveValue(
+      business,
+    );
+  });
+
+  test("a lead moves applications to interview, then undoes it", async ({ page }) => {
+    const n = unique();
+    await createSentApplication("bulk-a", { business: { businessName: `Bulk A ${n}` } });
+    await createSentApplication("bulk-b", { business: { businessName: `Bulk B ${n}` } });
+    await openAsLead(page);
+    await search(page, n);
+
+    await page.getByRole("checkbox", { name: `Select Bulk A ${n}` }).check();
+    await page.getByRole("checkbox", { name: `Select Bulk B ${n}` }).check();
+    await expect(page.getByText("2 selected")).toBeVisible();
+    await page.getByRole("button", { name: "Move to interview" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Moved 2 applications to Interview." }),
+    ).toBeVisible();
+    await expect(entry(page, `Bulk A ${n}`)).toContainText("Interview");
+    await expect(entry(page, `Bulk B ${n}`)).toContainText("Interview");
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Undone." })).toBeVisible();
+    await expect(entry(page, `Bulk A ${n}`)).toContainText("In review");
+    await expect(entry(page, `Bulk B ${n}`)).toContainText("In review");
+  });
+
+  test("an assigned reviewer finds it in My queue, without the score until they review", async ({
+    page,
+    browser,
+  }) => {
+    const n = unique();
+    const business = `Queue Biz ${n}`;
+    const app = await createSentApplication("queue", { business: { businessName: business } });
+    const reviewer = await createPerson("reviewer-queue", ["reviewer"], `Rev ${n}`);
+    const teammate = await createPerson("lead-scored", ["lead"]);
+
+    await openAsLead(page);
+    await search(page, business);
+    await page.getByRole("checkbox", { name: `Select ${business}` }).check();
+    await page.getByRole("button", { name: "Assign reviewers" }).click();
+    const dialog = page.getByRole("dialog", { name: "Assign reviewers" });
+    await dialog.getByRole("checkbox", { name: new RegExp(`Rev ${n}`) }).check();
+    await dialog.getByRole("button", { name: "Assign 1 person" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: `Assigned Rev ${n} to 1 application.` }),
+    ).toBeVisible();
+
+    // A teammate has already scored it 4, 4, 4.
+    await createReview(app.id, teammate.id, [4, 4, 4]);
+    await page.reload();
+    await expect(entry(page, business)).toContainText("4.0");
+
+    const context = await browser.newContext();
+    const reviewerPage = await context.newPage();
+    await reviewerPage.goto("/admin");
+    await signInToAdmin(reviewerPage, reviewer.email);
+    await expect(reviewerPage.getByRole("button", { name: /^My queue/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await search(reviewerPage, business);
+    const mine = entry(reviewerPage, business);
+    await expect(mine).toContainText("Needs yours");
+    await expect(mine).toContainText("1 of 2");
+    await expect(mine).not.toContainText("4.0");
+    await expect(
+      reviewerPage.getByRole("link", { name: /^Review \d+ applications?/ }),
+    ).toBeVisible();
+    await context.close();
+  });
+
+  test("unfinished applications show leads contact details and progress, never answers", async ({
+    page,
+  }) => {
+    const n = unique();
+    const email = uniqueEmail("drafter");
+    await createDraftApplication("unfinished", {
+      you: { fullName: `Drafter ${n}`, email, phone: uniquePhone() },
+      business: { businessName: `Draft Biz ${n}`, building: `Secret plan ${n}` },
+    });
+    await openAsLead(page);
+
+    const response = await page.goto("/admin?tab=unfinished");
+    const item = page.getByRole("listitem").filter({ hasText: `Drafter ${n}` });
+    await expect(item).toContainText(email);
+    await expect(item).toContainText("Stopped at step 2 of 5: About your business");
+    await expect(item.getByRole("button", { name: "Email a reminder" })).toBeDisabled();
+    await expect(
+      page.getByText("Reminder emails are off until the team approves their wording."),
+    ).toBeVisible();
+
+    const html = await response!.text();
+    const rsc = await (
+      await page.request.get("/admin?tab=unfinished", { headers: { RSC: "1" } })
+    ).text();
+    for (const body of [html, rsc]) {
+      expect(body).toContain(`Drafter ${n}`);
+      expect(body).not.toContain(`Secret plan ${n}`);
+      expect(body).not.toContain(`Draft Biz ${n}`);
+    }
+  });
+
+  test("reviewers get no unfinished applications, checkboxes or bulk actions", async ({ page }) => {
+    const n = unique();
+    await createDraftApplication("hidden-draft", { you: { fullName: `Hidden Drafter ${n}` } });
+    const reviewer = await createPerson("reviewer-limits", ["reviewer"]);
+    await page.goto("/admin");
+    await signInToAdmin(page, reviewer.email);
+    await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
+
+    await expect(page.getByRole("button", { name: /^Unfinished/ })).toHaveCount(0);
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    const response = await page.goto("/admin?tab=unfinished");
+    const rsc = await (
+      await page.request.get("/admin?tab=unfinished", { headers: { RSC: "1" } })
+    ).text();
+    expect(await response!.text()).not.toContain(`Hidden Drafter ${n}`);
+    expect(rsc).not.toContain(`Hidden Drafter ${n}`);
+  });
+
+  test("on a phone, applications are cards and the help areas scroll sideways", async ({
+    page,
+  }) => {
+    const n = unique();
+    const business = `Phone Biz ${n}`;
+    await createSentApplication("phone", { business: { businessName: business } });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAsLead(page);
+    await search(page, business);
+
+    await expect(page.getByRole("table")).toBeHidden();
+    await expect(page.getByRole("listitem").filter({ hasText: business })).toBeVisible();
+    const areas = page.getByRole("group", { name: "Filter by help needed" });
+    const scrolls = await areas.evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(scrolls).toBe(true);
+    // Nothing on the page is wider than the screen.
+    const pageScrolls = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(pageScrolls).toBe(false);
+  });
+});

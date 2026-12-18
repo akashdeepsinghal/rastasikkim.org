@@ -1,0 +1,188 @@
+"use server";
+
+import { z } from "zod";
+
+import { factText } from "@/content/facts";
+import { applicationsClosed } from "@/lib/admin/deadline";
+import { requestOrigin } from "@/lib/auth/origin";
+import { AdminAccessError, requireLead } from "@/lib/auth/team";
+import { sendEmail } from "@/lib/email/send";
+import {
+  applicationReminderEmail,
+  reminderWording,
+} from "@/lib/email/templates/application-reminder";
+import { formPath } from "@/lib/forms/registry";
+import { createClient } from "@/lib/supabase/server";
+
+/*
+ * Lead-only actions on the applications list. Each checks the caller on the server,
+ * and row-level security checks again in the database.
+ */
+
+type Failure = { ok: false; message: string };
+
+async function asLead(): Promise<Failure | null> {
+  try {
+    await requireLead();
+    return null;
+  } catch (error) {
+    if (error instanceof AdminAccessError)
+      return { ok: false, message: "Only RASTA leads can do this." };
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Decisions (Move to interview, Waitlist, and their undo)
+// ---------------------------------------------------------------------------
+
+const decisionSchema = z.enum(["in_review", "interview", "accepted", "waitlisted", "declined"]);
+const changesSchema = z
+  .array(z.object({ id: z.uuid(), status: decisionSchema }))
+  .min(1)
+  .max(500);
+
+export type DecisionChange = z.infer<typeof changesSchema>[number];
+export type DecisionResult = { ok: true; previous: DecisionChange[] } | Failure;
+
+/**
+ * Sets decisions and returns what they were, so the list can offer Undo.
+ * Applications marked as duplicates are left alone (they leave the queue).
+ */
+export async function setDecisions(input: unknown): Promise<DecisionResult> {
+  const denied = await asLead();
+  if (denied) return denied;
+  const parsed = changesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose at least one application." };
+
+  const supabase = await createClient();
+  const ids = parsed.data.map((c) => c.id);
+  const { data: before, error } = await supabase
+    .from("application_decisions")
+    .select("application_id, status")
+    .in("application_id", ids);
+  if (error) return { ok: false, message: "We could not change those decisions. Try again." };
+
+  const current = new Map(before.map((b) => [b.application_id, b.status]));
+  const changes = parsed.data.filter((c) => current.get(c.id) !== "duplicate");
+  if (changes.length === 0) return { ok: true, previous: [] };
+
+  const { error: saveError } = await supabase.from("application_decisions").upsert(
+    changes.map((c) => ({ application_id: c.id, status: c.status, duplicate_of: null })),
+    { onConflict: "application_id" },
+  );
+  if (saveError) {
+    return {
+      ok: false,
+      message:
+        saveError.code === "42501"
+          ? "Results have been released, so these decisions are locked."
+          : "We could not change those decisions. Try again.",
+    };
+  }
+  return {
+    ok: true,
+    previous: changes.map((c) => ({
+      id: c.id,
+      status: (current.get(c.id) ?? "in_review") as DecisionChange["status"],
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Assigning reviewers, and its undo
+// ---------------------------------------------------------------------------
+
+const assignSchema = z.object({
+  applicationIds: z.array(z.uuid()).min(1).max(500),
+  reviewerIds: z.array(z.uuid()).min(1).max(10),
+});
+
+export type AssignResult = { ok: true; added: string[] } | Failure;
+
+/** Assigns each person to each application. Existing assignments, and anyone who stepped aside, are skipped. */
+export async function assignReviewers(input: unknown): Promise<AssignResult> {
+  const denied = await asLead();
+  if (denied) return denied;
+  const parsed = assignSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose at least one person." };
+
+  const supabase = await createClient();
+  const rows = parsed.data.applicationIds.flatMap((application_id) =>
+    parsed.data.reviewerIds.map((reviewer_id) => ({ application_id, reviewer_id })),
+  );
+  const { data, error } = await supabase
+    .from("review_assignments")
+    .upsert(rows, { onConflict: "application_id,reviewer_id", ignoreDuplicates: true })
+    .select("id");
+  if (error) return { ok: false, message: "We could not assign reviewers. Try again." };
+  return { ok: true, added: data.map((r) => r.id) };
+}
+
+/** Undo for assignReviewers: removes the assignments it just made. */
+export async function removeAssignments(input: unknown): Promise<{ ok: true } | Failure> {
+  const denied = await asLead();
+  if (denied) return denied;
+  const parsed = z.array(z.uuid()).min(1).max(5000).safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Nothing to undo." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("review_assignments").delete().in("id", parsed.data);
+  if (error) return { ok: false, message: "We could not undo that. Try again." };
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Reminders for unfinished applications
+// ---------------------------------------------------------------------------
+
+export type ReminderResult = { ok: true } | Failure;
+
+/** Emails one founder who has not sent their application. Once a day, until applications close. */
+export async function sendReminder(applicationId: unknown): Promise<ReminderResult> {
+  const denied = await asLead();
+  if (denied) return denied;
+  if (!z.uuid().safeParse(applicationId).success) return { ok: false, message: "Nothing to send." };
+  if (!reminderWording.approved) {
+    return { ok: false, message: "Reminders are off until the team approves the email's wording." };
+  }
+  if (applicationsClosed()) return { ok: false, message: "Applications have closed." };
+
+  const supabase = await createClient();
+  const { data: unfinished, error } = await supabase.rpc("admin_unfinished_applications", {
+    p_type: "local",
+  });
+  if (error) return { ok: false, message: "We could not send the reminder. Try again." };
+  const founder = unfinished.find((u) => u.id === applicationId);
+  if (!founder) return { ok: false, message: "This application has been sent or removed." };
+  if (!founder.email) return { ok: false, message: "This founder has not given an email address." };
+
+  // Claim today's reminder first, so two leads cannot both send one.
+  const { data: reminder, error: claimError } = await supabase
+    .from("application_reminders")
+    .insert({ application_id: founder.id })
+    .select("id")
+    .single();
+  if (claimError) {
+    return {
+      ok: false,
+      message:
+        claimError.code === "23505"
+          ? "A reminder already went to this founder today."
+          : "We could not send the reminder. Try again.",
+    };
+  }
+
+  const { sent } = await sendEmail(
+    applicationReminderEmail({
+      to: founder.email,
+      name: founder.name,
+      applyUrl: `${await requestOrigin()}${formPath("local")}`,
+      deadline: factText("applicationDeadline"),
+    }),
+  );
+  if (!sent) {
+    await supabase.from("application_reminders").delete().eq("id", reminder.id);
+    return { ok: false, message: "The email did not send. Try again in a moment." };
+  }
+  return { ok: true };
+}

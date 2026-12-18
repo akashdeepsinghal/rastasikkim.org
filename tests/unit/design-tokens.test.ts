@@ -14,6 +14,8 @@ const expected = {
   saffron: "#d99a2b",
   surface: "#fffdf9",
   error: "#a3231f",
+  check: "#8a5200",
+  "check-bg": "#f7ecd3",
 } as const;
 
 type Token = keyof typeof expected;
@@ -63,6 +65,10 @@ describe("design tokens", () => {
     ["teal", "surface"],
     ["error", "paper"],
     ["error", "surface"],
+    ["check", "paper"],
+    ["check", "surface"],
+    ["check", "check-bg"],
+    ["ink", "check-bg"],
   ] as const)("%s text on %s passes AA", (fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });

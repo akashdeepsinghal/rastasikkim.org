@@ -53,7 +53,7 @@ export function AccountMenu({ shortName, email, role, initials }: AccountMenuPro
         >
           {initials}
         </span>
-        <span className="max-w-[16ch] truncate">{shortName}</span>
+        <span className="max-w-[16ch] truncate max-sm:sr-only">{shortName}</span>
         <svg
           aria-hidden
           width="12"

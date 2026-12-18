@@ -40,6 +40,15 @@ It uses `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `.env.local` (
 
 The local seed creates `lead@rasta.test` (a lead), `reviewer@rasta.test` (a reviewer) and one open test cohort. It never runs against a hosted project.
 
+`pnpm db:seed-fixtures` loads the 24 invented sample applications in `fixtures/applications.sample.json` (22 sent, 2 unfinished) into the local database. Run it after `pnpm db:start` or `pnpm db:reset`; running it twice changes nothing.
+
+### The applications list (/admin)
+
+- Checks (what a reviewer should look at) live in one module, `lib/admin/checks.ts`. The towns and districts behind "Outside Gangtok" and "Place not clear" are in `content/places.ts`, for the team to correct.
+- Scores are hidden in the database (`admin_application_list`): a team member sees an application's score only after submitting their own review of it, or as a lead not reviewing it.
+- Unfinished applications reach leads as name, email, phone, last step and last saved only (`admin_unfinished_applications`).
+- Reminder emails are off until the team approves their wording: set `reminderWording.approved` in `lib/email/templates/application-reminder.ts`.
+
 ## Sign-in
 
 People sign in with an email link or Google (`/sign-in`). Local sign-in emails land in the mail catcher at http://127.0.0.1:54324.

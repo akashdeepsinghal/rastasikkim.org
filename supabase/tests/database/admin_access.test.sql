@@ -44,7 +44,7 @@ values
   ('ab000000-0000-4000-8000-000000000001', 0, 'co-sent@admin-test.local'),
   ('ab000000-0000-4000-8000-000000000002', 0, 'co-draft@admin-test.local');
 
-insert into public.application_reviews (id, application_id, reviewer_id, score, notes)
+insert into public.application_reviews (id, application_id, reviewer_id, founder, notes)
 values
   ('ac000000-0000-4000-8000-000000000001', 'ab000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-000000000003', 3, 'Reviewer note'),
   ('ac000000-0000-4000-8000-000000000002', 'ab000000-0000-4000-8000-000000000001', 'aa000000-0000-4000-8000-000000000004', 4, 'Lead note');
@@ -114,7 +114,7 @@ select throws_ok(
   'an applicant cannot give themselves a team role'
 );
 select throws_ok(
-  $$ insert into public.application_reviews (application_id, score) values ('ab000000-0000-4000-8000-000000000001', 4) $$,
+  $$ insert into public.application_reviews (application_id, founder) values ('ab000000-0000-4000-8000-000000000001', 4) $$,
   '42501',
   null,
   'an applicant cannot write a review'
@@ -183,7 +183,7 @@ select is(
   'a reviewer reads co-founders on sent applications only'
 );
 select throws_ok(
-  $$ insert into public.application_reviews (application_id, score) values ('ab000000-0000-4000-8000-000000000002', 4) $$,
+  $$ insert into public.application_reviews (application_id, founder) values ('ab000000-0000-4000-8000-000000000002', 4) $$,
   '42501',
   null,
   'a reviewer cannot review a draft'

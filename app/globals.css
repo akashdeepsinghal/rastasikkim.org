@@ -19,6 +19,9 @@
   /* Admin only (docs/RASTA-admin-handoff-v2.md): tables, cards and inputs; form errors. */
   --color-surface: #fffdf9;
   --color-error: #a3231f;
+  /* Admin "worth checking": text and the box behind it. */
+  --color-check: #8a5200;
+  --color-check-bg: #f7ecd3;
 
   /* Layout widths: max-w-content, max-w-text, max-w-form */
   --container-content: 75rem; /* 1200px */

@@ -5,11 +5,11 @@ import { stringAt, type FormDefinition, type Option } from "@/lib/forms/engine";
 // is asked that a founder who has only just started cannot answer.
 
 const startedOptions: readonly Option[] = [
-  { value: "not-yet", label: "I haven't started selling yet" },
-  { value: "under-1", label: "Less than a year ago" },
-  { value: "1-3", label: "1 to 3 years ago" },
-  { value: "3-5", label: "3 to 5 years ago" },
-  { value: "over-5", label: "More than 5 years ago" },
+  { value: "not-yet", label: "I haven't started selling yet", short: "not started yet" },
+  { value: "under-1", label: "Less than a year ago", short: "under a year" },
+  { value: "1-3", label: "1 to 3 years ago", short: "1 to 3 years" },
+  { value: "3-5", label: "3 to 5 years ago", short: "3 to 5 years" },
+  { value: "over-5", label: "More than 5 years ago", short: "over 5 years" },
 ];
 
 const teamSizeOptions: readonly Option[] = [
@@ -21,19 +21,23 @@ const teamSizeOptions: readonly Option[] = [
 ];
 
 const stageOptions: readonly Option[] = [
-  { value: "idea", label: "Still an idea I'm working on" },
-  { value: "early", label: "Started, but sales aren't regular yet" },
+  { value: "idea", label: "Still an idea I'm working on", short: "Still an idea" },
+  {
+    value: "early",
+    label: "Started, but sales aren't regular yet",
+    short: "Started, sales irregular",
+  },
   { value: "selling", label: "Selling regularly" },
-  { value: "growing", label: "Growing, and ready to do more" },
+  { value: "growing", label: "Growing, and ready to do more", short: "Growing" },
 ];
 
 /** The five growth tracks, in the plain words founders use. Values match the track names. */
 const helpOptions: readonly Option[] = [
-  { value: "market-and-sales", label: "Market and sales" },
+  { value: "market-and-sales", label: "Market and sales", short: "Sales" },
   { value: "operations", label: "Operations" },
-  { value: "finance-and-compliance", label: "Finance and compliance" },
-  { value: "people-and-leadership", label: "People and leadership" },
-  { value: "funding-readiness", label: "Funding readiness" },
+  { value: "finance-and-compliance", label: "Finance and compliance", short: "Finance" },
+  { value: "people-and-leadership", label: "People and leadership", short: "People" },
+  { value: "funding-readiness", label: "Funding readiness", short: "Funding" },
 ];
 
 const commitOptions: readonly Option[] = [

@@ -46,10 +46,30 @@ export async function setRoles(id: string, roles: Role[]): Promise<void> {
 }
 
 /** A sent local application from a new applicant, with names that are easy to look for. */
-export async function createSentApplication(label: string) {
+type StepAnswers = Record<string, unknown>;
+
+/** A phone number no other test uses, so tests never look like the same founder applying twice. */
+export function uniquePhone(): string {
+  return `7${String(Date.now()).slice(-6)}${Math.floor(Math.random() * 1000)
+    .toString()
+    .padStart(3, "0")}`;
+}
+
+/**
+ * A sent local application from a new applicant. `answers` replaces whole steps;
+ * by default it has contact details and a business name only.
+ */
+export async function createSentApplication(
+  label: string,
+  answers: Record<string, StepAnswers> = {},
+) {
   const applicant = await createPerson(`applicant-${label}`, []);
-  const business = `Sent Business ${label} ${Date.now()}`;
-  const founder = `Founder ${label} ${Date.now()}`;
+  const defaults = {
+    business: `Sent Business ${label} ${Date.now()}`,
+    founder: `Founder ${label} ${Date.now()}`,
+  };
+  const business = (answers.business?.businessName as string | undefined) ?? defaults.business;
+  const founder = (answers.you?.fullName as string | undefined) ?? defaults.founder;
   const now = new Date().toISOString();
   const { data, error } = await service()
     .from("applications")
@@ -61,10 +81,11 @@ export async function createSentApplication(label: string) {
         you: {
           fullName: founder,
           email: applicant.email,
-          phone: "9000000000",
+          phone: uniquePhone(),
           location: "Gangtok",
         },
         business: { businessName: business },
+        ...answers,
       },
       applicant_name: founder,
       organisation_name: business,
@@ -77,16 +98,19 @@ export async function createSentApplication(label: string) {
   return { id: data.id, business, founder, applicant };
 }
 
-/** A draft from a new applicant: never visible to the team. */
-export async function createDraftApplication(label: string) {
+/** A draft from a new applicant: never visible to the team, beyond contact details to leads. */
+export async function createDraftApplication(
+  label: string,
+  answers: Record<string, StepAnswers> = {},
+) {
   const applicant = await createPerson(`drafter-${label}`, []);
   const { data, error } = await service()
     .from("applications")
     .insert({
       applicant_id: applicant.id,
       type: "local",
-      answers: { you: { fullName: `Drafter ${label}` } },
-      applicant_name: `Drafter ${label}`,
+      answers: { you: { fullName: `Drafter ${label}` }, ...answers },
+      applicant_name: (answers.you?.fullName as string | undefined) ?? `Drafter ${label}`,
     })
     .select("id")
     .single();
@@ -194,4 +218,28 @@ export async function rpcAs(request: APIRequestContext, token: string, fn: strin
     headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
     data: {},
   });
+}
+
+/** A submitted review, as if a teammate had sent it. */
+export async function createReview(
+  applicationId: string,
+  reviewerId: string,
+  scores: [number, number, number],
+): Promise<void> {
+  const db = service();
+  const assigned = await db
+    .from("review_assignments")
+    .insert({ application_id: applicationId, reviewer_id: reviewerId });
+  if (assigned.error) throw assigned.error;
+  const { error } = await db.from("application_reviews").insert({
+    application_id: applicationId,
+    reviewer_id: reviewerId,
+    founder: scores[0],
+    business: scores[1],
+    fit: scores[2],
+    recommendation: "accept",
+    notes: "Test review.",
+    submitted_at: new Date().toISOString(),
+  });
+  if (error) throw error;
 }

@@ -11,7 +11,8 @@ import { z } from "zod";
 
 export type ApplicationType = "local" | "residency" | "host";
 
-export type Option = { value: string; label: string };
+/** `short`: a few words for the admin list, where the full label would not fit. */
+export type Option = { value: string; label: string; short?: string };
 
 /** Show a field only when another field in the same step has one of these values. */
 export type ShowWhen = { field: string; is: readonly string[] };

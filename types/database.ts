@@ -64,33 +64,135 @@ export type Database = {
           },
         ];
       };
+      application_decisions: {
+        Row: {
+          application_id: string;
+          decided_at: string;
+          decided_by: string | null;
+          duplicate_of: string | null;
+          released_at: string | null;
+          status: Database["public"]["Enums"]["decision_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          decided_at?: string;
+          decided_by?: string | null;
+          duplicate_of?: string | null;
+          released_at?: string | null;
+          status?: Database["public"]["Enums"]["decision_status"];
+        };
+        Update: {
+          application_id?: string;
+          decided_at?: string;
+          decided_by?: string | null;
+          duplicate_of?: string | null;
+          released_at?: string | null;
+          status?: Database["public"]["Enums"]["decision_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "application_decisions_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: true;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "application_decisions_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "application_decisions_duplicate_of_fkey";
+            columns: ["duplicate_of"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      application_reminders: {
+        Row: {
+          application_id: string;
+          id: string;
+          sent_at: string;
+          sent_by: string | null;
+          sent_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          id?: string;
+          sent_at?: string;
+          sent_by?: string | null;
+          sent_on?: string;
+        };
+        Update: {
+          application_id?: string;
+          id?: string;
+          sent_at?: string;
+          sent_by?: string | null;
+          sent_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "application_reminders_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "application_reminders_sent_by_fkey";
+            columns: ["sent_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       application_reviews: {
         Row: {
           application_id: string;
+          business: number | null;
           created_at: string;
+          fit: number | null;
+          founder: number | null;
           id: string;
           notes: string | null;
+          recommendation: Database["public"]["Enums"]["review_recommendation"] | null;
           reviewer_id: string | null;
-          score: number | null;
+          submitted_at: string | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           application_id: string;
+          business?: number | null;
           created_at?: string;
+          fit?: number | null;
+          founder?: number | null;
           id?: string;
           notes?: string | null;
+          recommendation?: Database["public"]["Enums"]["review_recommendation"] | null;
           reviewer_id?: string | null;
-          score?: number | null;
+          submitted_at?: string | null;
           updated_at?: string;
         };
         Update: {
           application_id?: string;
+          business?: number | null;
           created_at?: string;
+          fit?: number | null;
+          founder?: number | null;
           id?: string;
           notes?: string | null;
+          recommendation?: Database["public"]["Enums"]["review_recommendation"] | null;
           reviewer_id?: string | null;
-          score?: number | null;
+          submitted_at?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -176,6 +278,52 @@ export type Database = {
             columns: ["cohort_id"];
             isOneToOne: false;
             referencedRelation: "cohorts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          after: Json | null;
+          application_id: string | null;
+          before: Json | null;
+          created_at: string;
+          id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          after?: Json | null;
+          application_id?: string | null;
+          before?: Json | null;
+          created_at?: string;
+          id?: never;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          after?: Json | null;
+          application_id?: string | null;
+          before?: Json | null;
+          created_at?: string;
+          id?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "audit_log_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
             referencedColumns: ["id"];
           },
         ];
@@ -318,11 +466,95 @@ export type Database = {
         };
         Relationships: [];
       };
+      review_assignments: {
+        Row: {
+          application_id: string;
+          assigned_at: string;
+          assigned_by: string | null;
+          id: string;
+          reviewer_id: string;
+          stepped_aside_at: string | null;
+          stepped_aside_reason: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          assigned_at?: string;
+          assigned_by?: string | null;
+          id?: string;
+          reviewer_id: string;
+          stepped_aside_at?: string | null;
+          stepped_aside_reason?: string | null;
+        };
+        Update: {
+          application_id?: string;
+          assigned_at?: string;
+          assigned_by?: string | null;
+          id?: string;
+          reviewer_id?: string;
+          stepped_aside_at?: string | null;
+          stepped_aside_reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "review_assignments_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "review_assignments_assigned_by_fkey";
+            columns: ["assigned_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "review_assignments_reviewer_id_fkey";
+            columns: ["reviewer_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      admin_application_list: {
+        Args: { p_type: Database["public"]["Enums"]["application_type"] };
+        Returns: {
+          answers: Json;
+          answers_updated_at: string;
+          assigned_to_me: boolean;
+          created_at: string;
+          decision: Database["public"]["Enums"]["decision_status"];
+          duplicate_of: string;
+          id: string;
+          reviewed_by_me: boolean;
+          reviewer_ids: string[];
+          reviews_done: number;
+          score: number;
+          stepped_aside: boolean;
+          submitted_at: string;
+        }[];
+      };
+      admin_unfinished_applications: {
+        Args: { p_type: Database["public"]["Enums"]["application_type"] };
+        Returns: {
+          email: string;
+          id: string;
+          last_reminded_at: string;
+          last_step: number;
+          name: string;
+          phone: string;
+          reminded_today: boolean;
+          saved_at: string;
+        }[];
+      };
       save_application_step: {
         Args: { p_application_id: string; p_step: string; p_values: Json };
         Returns: Json;
@@ -346,6 +578,9 @@ export type Database = {
       contact_kind: "message" | "callback";
       contact_sender:
         "local_founder" | "founder" | "homestay_owner" | "mentor" | "partner" | "press" | "other";
+      decision_status:
+        "in_review" | "interview" | "accepted" | "waitlisted" | "declined" | "duplicate";
+      review_recommendation: "accept" | "interview" | "decline";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -482,6 +717,15 @@ export const Constants = {
         "press",
         "other",
       ],
+      decision_status: [
+        "in_review",
+        "interview",
+        "accepted",
+        "waitlisted",
+        "declined",
+        "duplicate",
+      ],
+      review_recommendation: ["accept", "interview", "decline"],
     },
   },
 } as const;
