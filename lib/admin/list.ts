@@ -68,6 +68,8 @@ export type ListRow = {
   decision: DecisionStatus;
   reviewsDone: number;
   reviewsOf: number;
+  /** Active reviewers assigned (people who stepped aside do not count). */
+  reviewers: number;
   /** Null when there are no reviews yet, or when this person may not see it yet. */
   score: number | null;
   assignedToMe: boolean;
@@ -188,6 +190,7 @@ export function buildListRows(type: ApplicationType, sources: readonly ListSourc
       decision: s.decision,
       reviewsDone: s.reviews_done,
       reviewsOf: Math.max(reviewers.length, 2),
+      reviewers: reviewers.length,
       score: score !== null && Number.isFinite(score) ? score : null,
       assignedToMe: s.assigned_to_me,
       needsMine: s.assigned_to_me && s.decision === "in_review" && !s.reviewed_by_me,

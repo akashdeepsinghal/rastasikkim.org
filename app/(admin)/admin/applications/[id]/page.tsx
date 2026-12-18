@@ -4,11 +4,13 @@ import { z } from "zod";
 
 import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-shell";
 import { CopyButton, LongAnswer } from "@/components/admin/answer-parts";
+import { ReviewPanel, ScoreButton } from "@/components/admin/review-panel";
 import { StatusChip } from "@/components/admin/status-chip";
 import { TwinPanel } from "@/components/admin/twin-panel";
 import { loadApplication, type ApplicationDetail, type RecordRow } from "@/lib/admin/application";
 import type { FieldView, SectionView } from "@/lib/admin/application-view";
 import { isLongTitle } from "@/lib/admin/display";
+import { loadReviewPanel, type HistoryItem, type ReviewPanelData } from "@/lib/admin/review-panel";
 import { getAdminAccess } from "@/lib/auth/team";
 import { cn } from "@/lib/utils";
 
@@ -36,28 +38,51 @@ async function ApplicationContent({
   const application = z.uuid().safeParse(id).success
     ? await loadApplication(access.member, id)
     : null;
+  const panel = application
+    ? await loadReviewPanel(access.member, application.type, application.id, application.business)
+    : null;
 
   return (
     <AdminShell member={access.member}>
-      <Link
-        href="/admin"
-        className="inline-flex min-h-11 items-center gap-2 self-start font-medium text-teal underline-offset-4 hover:underline"
-      >
-        <svg
-          aria-hidden
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/admin"
+          className="inline-flex min-h-11 items-center gap-2 self-start font-medium text-teal underline-offset-4 hover:underline"
         >
-          <path d="M13 8H3M7 4 3 8l4 4" />
-        </svg>
-        All applications
-      </Link>
-      {application ? (
-        <Application application={application} isLead={access.member.isLead} />
+          <svg
+            aria-hidden
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          >
+            <path d="M13 8H3M7 4 3 8l4 4" />
+          </svg>
+          All applications
+        </Link>
+        {panel?.queue.position ? <QueueNav queue={panel.queue} /> : null}
+      </div>
+      {application && panel ? (
+        <>
+          <div className="grid items-start gap-10 min-[1080px]:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
+            <Application
+              application={application}
+              isLead={access.member.isLead}
+              history={panel.history}
+            />
+            <aside
+              aria-label="Review"
+              className="min-[1080px]:sticky min-[1080px]:top-4 min-[1080px]:max-h-[calc(100dvh-2rem)] min-[1080px]:overflow-y-auto"
+            >
+              <ReviewPanel data={panel} />
+            </aside>
+          </div>
+          {panel.assignment === "active" && !panel.mine.submitted && !panel.decision.released ? (
+            <ScoreButton />
+          ) : null}
+        </>
       ) : (
         <div className="flex flex-col gap-3">
           <h1 className="font-heading text-[40px] leading-[1.1] font-medium tracking-[-0.01em]">
@@ -72,16 +97,68 @@ async function ApplicationContent({
   );
 }
 
+function QueueNav({ queue }: { queue: ReviewPanelData["queue"] }) {
+  const arrow =
+    "flex size-11 items-center justify-center rounded-button border border-line hover:bg-cream";
+  return (
+    <nav aria-label="Your queue" className="flex items-center gap-2">
+      <span className="text-ink-soft tabular-nums">
+        {queue.position} of {queue.total} in your queue
+      </span>
+      {queue.previousId ? (
+        <Link
+          href={`/admin/applications/${queue.previousId}`}
+          aria-label="Previous application"
+          className={arrow}
+        >
+          <svg
+            aria-hidden
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          >
+            <path d="m10 3-5 5 5 5" />
+          </svg>
+        </Link>
+      ) : null}
+      {queue.nextId ? (
+        <Link
+          href={`/admin/applications/${queue.nextId}`}
+          aria-label="Next application"
+          className={arrow}
+        >
+          <svg
+            aria-hidden
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          >
+            <path d="m6 3 5 5-5 5" />
+          </svg>
+        </Link>
+      ) : null}
+    </nav>
+  );
+}
+
 function Application({
   application: a,
   isLead,
+  history,
 }: {
   application: ApplicationDetail;
   isLead: boolean;
+  history: HistoryItem[] | null;
 }) {
   const title = a.business ?? "Business name not given";
   return (
-    <article className="flex max-w-[880px] flex-col gap-10">
+    <article className="flex max-w-[880px] min-w-0 flex-col gap-10">
       <header className="flex flex-col gap-3">
         <h1
           className={cn(
@@ -152,6 +229,29 @@ function Application({
         </dl>
         <p className="text-small text-ink-soft">Times are India time.</p>
       </section>
+
+      {history ? (
+        <section
+          aria-labelledby="history"
+          className="flex flex-col gap-4 border-t border-line pt-8"
+        >
+          <h2 id="history" className="font-sans text-[22px] font-semibold">
+            History
+          </h2>
+          {history.length === 0 ? (
+            <p className="text-ink-soft">Nothing has changed since it was sent.</p>
+          ) : (
+            <ol className="flex flex-col gap-2">
+              {history.map((item, i) => (
+                <li key={i} className="flex flex-wrap gap-x-3">
+                  <span className="text-small text-ink-soft tabular-nums">{item.at}</span>
+                  <span>{item.text}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      ) : null}
     </article>
   );
 }

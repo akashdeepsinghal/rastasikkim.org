@@ -221,9 +221,9 @@ select is(
 );
 select is(pg_temp.visible_profiles(), 6, 'a lead reads every profile (to find an applicant''s sign-in email)');
 select is(
-  (select array_agg(id) from public.application_reviews where id::text like 'ac000000-%'),
-  array['ac000000-0000-4000-8000-000000000002']::uuid[],
-  'a lead reads only their own review, until scoring rules are added'
+  (select array_agg(id order by id) from public.application_reviews where id::text like 'ac000000-%'),
+  array['ac000000-0000-4000-8000-000000000001', 'ac000000-0000-4000-8000-000000000002']::uuid[],
+  'a lead who is not reviewing it reads every review'
 );
 select is(
   (select count(*)::int from public.contact_messages where id = 'ae000000-0000-4000-8000-000000000001'),

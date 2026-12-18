@@ -215,11 +215,35 @@ export async function patchAs(
 }
 
 /** A POST to a database function through the REST API, as the person whose token this is. */
-export async function rpcAs(request: APIRequestContext, token: string, fn: string) {
+export async function rpcAs(
+  request: APIRequestContext,
+  token: string,
+  fn: string,
+  args: Record<string, unknown> = {},
+) {
   return request.post(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
     headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
-    data: {},
+    data: args,
   });
+}
+
+/** Assigns a reviewer, as a lead would. */
+export async function assignReviewer(applicationId: string, reviewerId: string): Promise<void> {
+  const { error } = await service()
+    .from("review_assignments")
+    .insert({ application_id: applicationId, reviewer_id: reviewerId });
+  if (error) throw error;
+}
+
+/** What the applicant's own status says (applications.status). */
+export async function applicantStatus(applicationId: string): Promise<string> {
+  const { data, error } = await service()
+    .from("applications")
+    .select("status")
+    .eq("id", applicationId)
+    .single();
+  if (error) throw error;
+  return data.status;
 }
 
 /** A submitted review, as if a teammate had sent it. */
@@ -227,6 +251,7 @@ export async function createReview(
   applicationId: string,
   reviewerId: string,
   scores: [number, number, number],
+  notes = "Test review.",
 ): Promise<void> {
   const db = service();
   const assigned = await db
@@ -240,7 +265,7 @@ export async function createReview(
     business: scores[1],
     fit: scores[2],
     recommendation: "accept",
-    notes: "Test review.",
+    notes,
     submitted_at: new Date().toISOString(),
   });
   if (error) throw error;

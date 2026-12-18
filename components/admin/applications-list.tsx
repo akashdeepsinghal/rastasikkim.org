@@ -358,6 +358,7 @@ export function ApplicationsList({
                 <Rows
                   rows={shown}
                   selectable={canSelect}
+                  isLead={isLead}
                   selected={selected}
                   setSelected={setSelected}
                 />
@@ -553,7 +554,7 @@ function Status({ row }: { row: ListRow }) {
   return <StatusChip status={row.decision} />;
 }
 
-function Reviews({ row }: { row: ListRow }) {
+function Reviews({ row, isLead }: { row: ListRow; isLead: boolean }) {
   return (
     <>
       <span className="flex items-baseline gap-2 tabular-nums">
@@ -567,6 +568,11 @@ function Reviews({ row }: { row: ListRow }) {
       {row.needsMine ? (
         <span className="mt-0.5 block font-medium text-wine">Needs yours</span>
       ) : null}
+      {isLead && row.decision === "in_review" && row.reviewers < 2 ? (
+        <span className="mt-0.5 block text-small text-ink-soft">
+          {row.reviewers === 0 ? "No reviewers yet" : "Needs 1 more reviewer"}
+        </span>
+      ) : null}
     </>
   );
 }
@@ -574,11 +580,13 @@ function Reviews({ row }: { row: ListRow }) {
 function Rows({
   rows,
   selectable,
+  isLead,
   selected,
   setSelected,
 }: {
   rows: ListRow[];
   selectable: boolean;
+  isLead: boolean;
   selected: string[];
   setSelected: (ids: string[]) => void;
 }) {
@@ -676,7 +684,7 @@ function Rows({
                   </td>
                   <td className={cn(td, bg)}>{row.helpLabel}</td>
                   <td className={cn(td, bg)}>
-                    <Reviews row={row} />
+                    <Reviews row={row} isLead={isLead} />
                   </td>
                   <td className={cn(td, bg)}>
                     <Status row={row} />
@@ -727,6 +735,9 @@ function Rows({
                   {row.reviewsDone} of {row.reviewsOf} reviews
                 </span>
                 {row.needsMine ? <span className="font-medium text-wine">Needs yours</span> : null}
+                {isLead && row.decision === "in_review" && row.reviewers < 2 ? (
+                  <span>{row.reviewers === 0 ? "No reviewers yet" : "Needs 1 more reviewer"}</span>
+                ) : null}
               </span>
               {row.checkSummary ? <CheckLine text={row.checkSummary} /> : null}
             </Link>

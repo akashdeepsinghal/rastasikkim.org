@@ -255,6 +255,9 @@ select is(
 -- Review starts. Until decisions have their own table, the database owner does it.
 update public.applications set status = 'in_review'
 where id = 'a1000000-0000-4000-8000-000000000001';
+-- Only assigned reviewers write reviews.
+insert into public.review_assignments (application_id, reviewer_id)
+values ('a1000000-0000-4000-8000-000000000001', '33333333-3333-4333-8333-333333333333');
 
 select pg_temp.act_as('33333333-3333-4333-8333-333333333333');
 select lives_ok(

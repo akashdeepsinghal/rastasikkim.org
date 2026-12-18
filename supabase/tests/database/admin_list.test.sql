@@ -107,7 +107,7 @@ select is(pg_temp.score('cb000000-0000-4000-8000-000000000001'), 3.2,
   'then sees the score: each review averaged, then the reviews averaged, to one decimal');
 select is(
   (select count(*)::int from public.application_reviews where application_id = 'cb000000-0000-4000-8000-000000000001'),
-  1, 'reading a teammate''s review row directly is still not allowed'
+  2, 'and can read the teammate''s review too'
 );
 
 -- Unfinished applications --------------------------------------------------------------
@@ -292,7 +292,10 @@ select throws_ok(
 
 -- Reviews ------------------------------------------------------------------------------------------
 
-select pg_temp.act_as('ca000000-0000-4000-8000-000000000004');
+select pg_temp.act_as_owner();
+insert into public.review_assignments (application_id, reviewer_id)
+values ('cb000000-0000-4000-8000-000000000003', 'ca000000-0000-4000-8000-000000000003');
+select pg_temp.act_as('ca000000-0000-4000-8000-000000000003');
 select throws_ok(
   $$ insert into public.application_reviews (application_id, founder, business, fit, recommendation, submitted_at)
      values ('cb000000-0000-4000-8000-000000000003', 3, 3, 3, 'accept', now()) $$,
