@@ -186,3 +186,72 @@ export async function sendReminder(applicationId: unknown): Promise<ReminderResu
   }
   return { ok: true };
 }
+
+// ---------------------------------------------------------------------------
+// Applied twice: keep one, mark the other as a duplicate (and undo)
+// ---------------------------------------------------------------------------
+
+const keepSchema = z
+  .object({ keep: z.uuid(), duplicate: z.uuid() })
+  .refine((v) => v.keep !== v.duplicate);
+
+export type KeepResult = { ok: true; previous: DecisionChange["status"] } | Failure;
+
+/**
+ * Keeps one application and marks the founder's other one as its duplicate: it
+ * leaves the queue, needs no decision, keeps its data, and can be undone.
+ */
+export async function keepApplication(input: unknown): Promise<KeepResult> {
+  const denied = await asLead();
+  if (denied) return denied;
+  const parsed = keepSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose which application to keep." };
+
+  const supabase = await createClient();
+  const { data: current } = await supabase
+    .from("application_decisions")
+    .select("status")
+    .eq("application_id", parsed.data.duplicate)
+    .maybeSingle();
+  const previous = (current?.status ?? "in_review") as string;
+  const { error } = await supabase.from("application_decisions").upsert(
+    {
+      application_id: parsed.data.duplicate,
+      status: "duplicate",
+      duplicate_of: parsed.data.keep,
+    },
+    { onConflict: "application_id" },
+  );
+  if (error) {
+    return {
+      ok: false,
+      message:
+        error.code === "42501"
+          ? "Results have been released, so this can no longer change."
+          : "We could not mark the other application. Try again.",
+    };
+  }
+  return {
+    ok: true,
+    previous: (previous === "duplicate" ? "in_review" : previous) as DecisionChange["status"],
+  };
+}
+
+const undoDuplicateSchema = z.object({ id: z.uuid(), previous: decisionSchema });
+
+/** Undo for keepApplication: the duplicate goes back to the decision it had. */
+export async function undoDuplicate(input: unknown): Promise<{ ok: true } | Failure> {
+  const denied = await asLead();
+  if (denied) return denied;
+  const parsed = undoDuplicateSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Nothing to undo." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("application_decisions")
+    .upsert(
+      { application_id: parsed.data.id, status: parsed.data.previous, duplicate_of: null },
+      { onConflict: "application_id" },
+    );
+  if (error) return { ok: false, message: "We could not undo that. Try again." };
+  return { ok: true };
+}

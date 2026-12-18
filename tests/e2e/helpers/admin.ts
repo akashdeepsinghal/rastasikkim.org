@@ -62,6 +62,7 @@ export function uniquePhone(): string {
 export async function createSentApplication(
   label: string,
   answers: Record<string, StepAnswers> = {},
+  options: { type?: "local" | "residency"; answersUpdatedAt?: string } = {},
 ) {
   const applicant = await createPerson(`applicant-${label}`, []);
   const defaults = {
@@ -75,8 +76,9 @@ export async function createSentApplication(
     .from("applications")
     .insert({
       applicant_id: applicant.id,
-      type: "local",
+      type: options.type ?? "local",
       status: "submitted",
+      ...(options.answersUpdatedAt ? { answers_updated_at: options.answersUpdatedAt } : {}),
       answers: {
         you: {
           fullName: founder,

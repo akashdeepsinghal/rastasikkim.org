@@ -11,6 +11,7 @@ import {
   setDecisions,
   type DecisionChange,
 } from "@/app/(admin)/admin/list-actions";
+import { StatusChip } from "@/components/admin/status-chip";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,7 +24,6 @@ import {
 import type { TeamOption } from "@/lib/admin/applications";
 import {
   areaCounts,
-  decisionLabels,
   defaultFilters,
   HELP_AREA_BUTTONS,
   helpAreaLabel,
@@ -31,7 +31,6 @@ import {
   tabCounts,
   TABS,
   visibleRows,
-  type DecisionStatus,
   type ListFilters,
   type ListRow,
   type UnfinishedRow,
@@ -48,15 +47,6 @@ type Props = {
   places: number;
   stageOptions: { value: string; label: string }[];
   reminders: { approved: boolean; closed: boolean };
-};
-
-const chip: Record<DecisionStatus, string> = {
-  in_review: "bg-cream text-ink",
-  interview: "bg-[#f6dfae] text-[#4d2f00]",
-  accepted: "bg-wine text-paper",
-  waitlisted: "bg-[#d5e5e5] text-[#1b4a4d]",
-  declined: "bg-line text-[#4a423d]",
-  duplicate: "border border-line bg-paper text-ink-soft",
 };
 
 const field =
@@ -560,16 +550,7 @@ function CheckLine({ text }: { text: string }) {
 }
 
 function Status({ row }: { row: ListRow }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex min-h-[26px] items-center rounded-full px-2.5 text-small font-medium whitespace-nowrap",
-        chip[row.decision],
-      )}
-    >
-      {decisionLabels[row.decision]}
-    </span>
-  );
+  return <StatusChip status={row.decision} />;
 }
 
 function Reviews({ row }: { row: ListRow }) {
