@@ -69,6 +69,7 @@ Rule: the resident-startup tracker and the local-enterprise tracker are separate
 
 - RLS on every table, deny by default. Applicants read and edit only their own drafts; edits lock once status leaves `submitted`.
 - Admin checks happen on the server (route handlers, server actions, middleware), never only in the client.
+- Review team roles are `lead` and `reviewer` in `profiles.roles` (`pnpm team` adds and removes them). A person may hold several roles and permissions add up. Pages use `getAdminAccess`; every admin action calls `requireTeamMember` or `requireLead` (`lib/auth/team.ts`). The team never reads drafts.
 - Never expose the Supabase service role key to the browser.
 - Private by default. Any future public profile field needs an explicit owner switch.
 - Consent checkbox on every form; privacy notice written with India's Digital Personal Data Protection Act, 2023 in mind.
@@ -94,6 +95,8 @@ ink-soft  #5B524C   secondary text
 wine      #5A1E1C   brand, primary buttons, one dark band per page
 teal      #2F6F73   links, eyebrows, focus rings
 saffron   #D99A2B   rare accent; never text on light backgrounds
+surface   #FFFDF9   admin only: tables, cards, inputs
+error     #A3231F   admin only: form errors
 ```
 
 - Fonts via next/font: Fraunces (headings, 500 to 600) and Inter (body/UI). Body 17px marketing, 15px app.

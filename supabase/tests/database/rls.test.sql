@@ -7,14 +7,14 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(43);
 
--- Users: an applicant, another applicant and an admin.
+-- Users: an applicant, another applicant and a lead (review team; see admin_access.test.sql).
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
 values
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-4111-8111-111111111111', 'authenticated', 'authenticated', 'applicant@test.local', '{"full_name": "Asha Applicant"}'),
   ('00000000-0000-0000-0000-000000000000', '22222222-2222-4222-8222-222222222222', 'authenticated', 'authenticated', 'other@test.local', '{}'),
   ('00000000-0000-0000-0000-000000000000', '33333333-3333-4333-8333-333333333333', 'authenticated', 'authenticated', 'admin@test.local', '{"name": "Arun Admin"}');
 
-update public.profiles set roles = array['admin']::public.app_role[]
+update public.profiles set roles = array['lead']::public.app_role[]
 where id = '33333333-3333-4333-8333-333333333333';
 
 insert into public.cohorts (id, slug, name, programme, status) values
@@ -57,7 +57,7 @@ select lives_ok(
   'applicants can edit their own name'
 );
 select throws_ok(
-  $$ update public.profiles set roles = array['admin']::public.app_role[] where id = '11111111-1111-4111-8111-111111111111' $$,
+  $$ update public.profiles set roles = array['lead']::public.app_role[] where id = '11111111-1111-4111-8111-111111111111' $$,
   '42501',
   null,
   'applicants cannot give themselves a role'
@@ -204,36 +204,44 @@ select isnt(
   'other applicants cannot edit the application'
 );
 
--- Admin -------------------------------------------------------------------------------
+-- Lead --------------------------------------------------------------------------------
 
 select pg_temp.act_as('33333333-3333-4333-8333-333333333333');
 
 select is(
   (select count(*)::int from public.applications where applicant_id = '11111111-1111-4111-8111-111111111111'),
   1,
-  'admins read other people''s applications'
+  'leads read other people''s sent applications'
 );
 select is(
   (select count(*)::int from public.profiles where email like '%@test.local'),
   3,
-  'admins read all profiles'
+  'leads read all profiles'
 );
-select lives_ok(
-  $$ update public.applications set status = 'in_review'
-     where id = 'a1000000-0000-4000-8000-000000000001' $$,
-  'admins can move an application into review'
+update public.applications set status = 'in_review'
+where id = 'a1000000-0000-4000-8000-000000000001';
+select pg_temp.act_as_owner();
+select is(
+  (select status::text from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
+  'submitted',
+  'the team cannot change an application directly (decisions get their own table)'
 );
+-- Review starts. Until decisions have their own table, the database owner does it.
+update public.applications set status = 'in_review'
+where id = 'a1000000-0000-4000-8000-000000000001';
+
+select pg_temp.act_as('33333333-3333-4333-8333-333333333333');
 select lives_ok(
   $$ insert into public.application_reviews (application_id, score, notes)
      values ('a1000000-0000-4000-8000-000000000001', 4, 'Strong fit for the tech desk.') $$,
-  'admins can score and add notes'
+  'the team can score a sent application and add notes'
 );
 select throws_ok(
   $$ insert into public.application_reviews (application_id, reviewer_id, score)
      values ('a1000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 5) $$,
   '42501',
   null,
-  'admins cannot write a review under someone else''s name'
+  'nobody can write a review under someone else''s name'
 );
 select throws_ok(
   $$ update public.application_reviews set score = 6 $$,
@@ -244,7 +252,7 @@ select throws_ok(
 select is(
   (select count(*)::int from public.cohorts where slug in ('open-cohort', 'planned-cohort')),
   2,
-  'admins see every cohort'
+  'the team sees every cohort'
 );
 
 -- Back to the applicant, after review has started ------------------------------------

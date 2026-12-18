@@ -12,6 +12,8 @@ const expected = {
   wine: "#5a1e1c",
   teal: "#2f6f73",
   saffron: "#d99a2b",
+  surface: "#fffdf9",
+  error: "#a3231f",
 } as const;
 
 type Token = keyof typeof expected;
@@ -56,6 +58,11 @@ describe("design tokens", () => {
     ["teal", "cream"],
     ["paper", "wine"],
     ["ink", "saffron"],
+    ["ink", "surface"],
+    ["ink-soft", "surface"],
+    ["teal", "surface"],
+    ["error", "paper"],
+    ["error", "surface"],
   ] as const)("%s text on %s passes AA", (fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });

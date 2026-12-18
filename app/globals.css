@@ -16,6 +16,9 @@
   --color-wine: #5a1e1c;
   --color-teal: #2f6f73;
   --color-saffron: #d99a2b;
+  /* Admin only (docs/RASTA-admin-handoff-v2.md): tables, cards and inputs; form errors. */
+  --color-surface: #fffdf9;
+  --color-error: #a3231f;
 
   /* Layout widths: max-w-content, max-w-text, max-w-form */
   --container-content: 75rem; /* 1200px */

@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { signIn, signInLinkFor, supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
+import {
+  signIn,
+  signInLinkFor,
+  supabaseReady,
+  supabaseSkipReason,
+  uniqueEmail,
+} from "./helpers/auth";
 
 test.describe("sign in", () => {
   test.skip(!supabaseReady, supabaseSkipReason);
@@ -40,7 +46,7 @@ test.describe("sign in", () => {
 
   test("an invalid email shows an error tied to the field", async ({ page }) => {
     await page.goto("/sign-in");
-    const field = page.getByLabel("Email address");
+    const field = page.getByRole("textbox", { name: "Email address" });
     await field.fill("not-an-email");
     await page.getByRole("button", { name: "Email me a sign-in link" }).click();
     await expect(field).toHaveAttribute("aria-invalid", "true");
@@ -50,7 +56,7 @@ test.describe("sign in", () => {
   test("a forged next parameter cannot redirect off the site", async ({ page }) => {
     const email = uniqueEmail("redirect");
     await page.goto(`/sign-in?next=${encodeURIComponent("https://evil.example/")}`);
-    await page.getByLabel("Email address").fill(email);
+    await page.getByRole("textbox", { name: "Email address" }).fill(email);
     await page.getByRole("button", { name: "Email me a sign-in link" }).click();
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     await page.goto(await signInLinkFor(page.request, email));

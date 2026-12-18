@@ -27,8 +27,7 @@
         Sign in to RASTA
       </h1>
       <p style="margin: 0 0 24px">
-        Use this link to sign in and continue your application. It works once and expires in one
-        hour.
+        Use this button to sign in. It works once and expires in one hour.
       </p>
       <p style="margin: 0 0 24px">
         <a
@@ -43,6 +42,21 @@
             font-weight: 600;
           "
           >Sign in to RASTA</a
+        >
+      </p>
+      <!-- The review team signs in at /admin with this code (signInWithOtp, then verifyOtp). -->
+      <p style="margin: 0 0 24px">
+        If a RASTA page asked you for a code, enter this one instead:
+        <strong
+          data-code
+          style="
+            display: block;
+            margin-top: 8px;
+            font-size: 28px;
+            letter-spacing: 6px;
+            font-variant-numeric: tabular-nums;
+          "
+          >{{ .Token }}</strong
         >
       </p>
       <p style="margin: 0; color: #5b524c; font-size: 14px">

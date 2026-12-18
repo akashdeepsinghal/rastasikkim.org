@@ -52,3 +52,23 @@ export function parseDateSpan(text: string): { start: string; end: string } | nu
   }
   return null;
 }
+
+const indiaDateTime = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Kolkata",
+});
+
+/** A stored UTC timestamp in India time: "2026-12-14T06:23:00Z" -> "14 Dec 2026, 11:53 am" */
+export function formatIndiaDateTime(timestamp: string | Date): string {
+  return indiaDateTime.format(typeof timestamp === "string" ? new Date(timestamp) : timestamp);
+}
+
+/** "28 December 2026" -> "28 December". Leaves anything else (a TBC marker) as it is. */
+export function withoutYear(date: string): string {
+  return date.replace(/^(\d{1,2} [A-Za-z]+) \d{4}$/, "$1");
+}

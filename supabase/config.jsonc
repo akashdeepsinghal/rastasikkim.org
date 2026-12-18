@@ -237,13 +237,13 @@
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
-      "anonymous_users": 30,
+      "anonymous_users": 300, // local only: e2e tests start many applications
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
       "token_refresh": 150,
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-      "sign_in_sign_ups": 30,
+      "sign_in_sign_ups": 300, // local only: e2e tests sign in many times
       // Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
-      "token_verifications": 30,
+      "token_verifications": 300, // local only: e2e tests check many codes
       // Number of Web3 logins that can be made in a 5 minute interval per IP address.
       "web3": 30,
     },
@@ -292,11 +292,11 @@
       // in the hosted project's dashboard.
       "template": {
         "magic_link": {
-          "subject": "Your RASTA sign-in link",
+          "subject": "Your RASTA sign-in link and code",
           "content_path": "./supabase/templates/magic-link.html",
         },
         "confirmation": {
-          "subject": "Your RASTA sign-in link",
+          "subject": "Your RASTA sign-in link and code",
           "content_path": "./supabase/templates/magic-link.html",
         },
       },

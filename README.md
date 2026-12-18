@@ -22,22 +22,33 @@ Docker must be running. Schema changes only go through migrations in `supabase/m
 | `pnpm db:test` | Row-level security tests in `supabase/tests` (pgTAP) |
 | `pnpm db:lint` | Supabase schema linter |
 
-Every table has row-level security with no access unless a policy grants it. Roles cannot be changed through the API. To make someone an admin, a database owner runs this in the SQL editor:
+Every table has row-level security with no access unless a policy grants it. Roles cannot be changed through the API.
 
-```sql
-update public.profiles set roles = array['admin']::public.app_role[] where email = 'person@example.com';
-```
+If `pnpm db:start` fails to pull `postgrest:v17.1`, delete `supabase/.temp/rest-version`. Linking the hosted project copies its version there, and no local image has that tag.
 
-The local seed creates `admin@rasta.test` (an admin) and one open test cohort. It never runs against a hosted project.
+### The review team
+
+Team roles live in `profiles.roles`: `lead` (reads sent applications; assigns, decides and releases results) and `reviewer` (reads sent applications and scores them). A person may hold several roles; permissions add up. The team never reads drafts. Add and remove people with the secret key, from your machine:
+
+| Command | What it does |
+| --- | --- |
+| `pnpm team list` | Who is on the team |
+| `pnpm team add <email> <lead\|reviewer> [--name "Full name"]` | Adds a role, creating the account if the person has never signed in |
+| `pnpm team remove <email> [lead\|reviewer]` | Takes a role off (both, if none is named); access ends on their next request |
+
+It uses `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `.env.local` (the local stack). For the hosted project, pass its URL and secret key in the environment and add `--yes`.
+
+The local seed creates `lead@rasta.test` (a lead), `reviewer@rasta.test` (a reviewer) and one open test cohort. It never runs against a hosted project.
 
 ## Sign-in
 
 People sign in with an email link or Google (`/sign-in`). Local sign-in emails land in the mail catcher at http://127.0.0.1:54324.
 
-- Links use a token hash (`supabase/templates/magic-link.html`, verified at `/auth/confirm`), so they work when opened on another device or inside an email app. Copy this template into the hosted project's Magic Link and Confirm signup templates.
+- Links use a token hash (`supabase/templates/magic-link.html`, verified at `/auth/confirm`), so they work when opened on another device or inside an email app. Copy this template into the hosted project's Magic Link and Confirm signup templates (it carries the link for applicants and the 6-digit code for the team, `{{ .Token }}`).
 - Google is off locally. To try it, set `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in `supabase/.env`, set `enabled` to `true` under `auth.external.google` in `supabase/config.jsonc`, and restart the stack. In production, configure it in the Supabase dashboard.
 - Add every site origin (production, Vercel previews) to the hosted project's redirect allow-list.
-- Server code checks the user with `lib/auth/session.ts` (`getUser`, `requireUser`, `isAdmin`, `requireAdmin`). Never check roles in the browser.
+- The review team signs in at `/admin` with a 6-digit code (`signInWithOtp` with `shouldCreateUser: false`, then `verifyOtp`). Only existing accounts get a code, and the screen says the same thing for any email. The code and the applicants' link share one template, so the template shows both.
+- Server code checks the user with `lib/auth/session.ts` (`getUser`, `requireUser`) and team access with `lib/auth/team.ts` (`getAdminAccess` for pages; `requireTeamMember` and `requireLead` in every admin server action and route handler). Never check roles in the browser.
 
 ## Checks
 

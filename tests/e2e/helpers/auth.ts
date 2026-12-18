@@ -79,7 +79,7 @@ export async function signInLinkFor(request: APIRequestContext, email: string): 
 /** Signs in through the real magic-link flow and lands on `next`. */
 export async function signIn(page: Page, email: string, next = "/apply"): Promise<void> {
   await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
-  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("textbox", { name: "Email address" }).fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   const link = await signInLinkFor(page.request, email);

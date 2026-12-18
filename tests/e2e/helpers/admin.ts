@@ -1,0 +1,197 @@
+import { expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+import { localEnv, uniqueEmail } from "./auth";
+
+/*
+ * Admin test helpers. They write to the LOCAL Supabase stack with its secret key
+ * (tests skip unless the app points at the local stack: see supabaseReady).
+ */
+
+const env = localEnv();
+const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
+export const publishableKey = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+const mailpitUrl = env.MAILPIT_URL ?? "http://127.0.0.1:54324";
+
+function service() {
+  const key = env.SUPABASE_SECRET_KEY;
+  if (!key) throw new Error("SUPABASE_SECRET_KEY is missing: run pnpm db:env");
+  return createClient(supabaseUrl, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+type Role = "lead" | "reviewer";
+
+/** An account with these roles, as `pnpm team add` would make it. */
+export async function createPerson(prefix: string, roles: Role[], name?: string) {
+  const email = uniqueEmail(prefix);
+  const db = service();
+  const { data, error } = await db.auth.admin.createUser({
+    email,
+    email_confirm: true,
+    user_metadata: name ? { full_name: name } : {},
+  });
+  if (error || !data.user) throw error ?? new Error("no user");
+  if (roles.length > 0) {
+    const updated = await db.from("profiles").update({ roles }).eq("id", data.user.id);
+    if (updated.error) throw updated.error;
+  }
+  return { id: data.user.id, email };
+}
+
+export async function setRoles(id: string, roles: Role[]): Promise<void> {
+  const { error } = await service().from("profiles").update({ roles }).eq("id", id);
+  if (error) throw error;
+}
+
+/** A sent local application from a new applicant, with names that are easy to look for. */
+export async function createSentApplication(label: string) {
+  const applicant = await createPerson(`applicant-${label}`, []);
+  const business = `Sent Business ${label} ${Date.now()}`;
+  const founder = `Founder ${label} ${Date.now()}`;
+  const now = new Date().toISOString();
+  const { data, error } = await service()
+    .from("applications")
+    .insert({
+      applicant_id: applicant.id,
+      type: "local",
+      status: "submitted",
+      answers: {
+        you: {
+          fullName: founder,
+          email: applicant.email,
+          phone: "9000000000",
+          location: "Gangtok",
+        },
+        business: { businessName: business },
+      },
+      applicant_name: founder,
+      organisation_name: business,
+      consented_at: now,
+      submitted_at: now,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return { id: data.id, business, founder, applicant };
+}
+
+/** A draft from a new applicant: never visible to the team. */
+export async function createDraftApplication(label: string) {
+  const applicant = await createPerson(`drafter-${label}`, []);
+  const { data, error } = await service()
+    .from("applications")
+    .insert({
+      applicant_id: applicant.id,
+      type: "local",
+      answers: { you: { fullName: `Drafter ${label}` } },
+      applicant_name: `Drafter ${label}`,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return { id: data.id };
+}
+
+/** Waits for the newest sign-in email to `email` and returns its 6-digit code. */
+export async function signInCodeFor(request: APIRequestContext, email: string): Promise<string> {
+  const query = encodeURIComponent(`to:"${email}"`);
+  let code: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const search = (await (
+          await request.get(`${mailpitUrl}/api/v1/search?query=${query}`)
+        ).json()) as { messages: { ID: string }[] };
+        const id = search.messages[0]?.ID;
+        if (!id) return undefined;
+        const message = (await (
+          await request.get(`${mailpitUrl}/api/v1/message/${id}`)
+        ).json()) as { HTML: string };
+        code = message.HTML.match(/data-code[^>]*>\s*(\d{6})\s*</)?.[1];
+        return code;
+      },
+      { message: `sign-in code for ${email}`, timeout: 15_000 },
+    )
+    .toBeTruthy();
+  return code!;
+}
+
+/** How many emails the local mail catcher holds for this address. */
+export async function emailsTo(request: APIRequestContext, email: string): Promise<number> {
+  const query = encodeURIComponent(`to:"${email}"`);
+  const search = (await (
+    await request.get(`${mailpitUrl}/api/v1/search?query=${query}`)
+  ).json()) as { messages: unknown[] };
+  return search.messages.length;
+}
+
+/*
+ * Role queries match only what is visible. If the streamed HTML arrives after the
+ * browser has rendered a page itself, React can leave the server's copy in the DOM
+ * inside a hidden <div>; label and text queries would find both.
+ */
+export const emailField = (page: Page) => page.getByRole("textbox", { name: "Email", exact: true });
+export const codeField = (page: Page) =>
+  page.getByRole("textbox", { name: "6-digit code", exact: true });
+
+/** The admin sign-in, through the real email-code flow, on whatever admin page is open. */
+export async function signInToAdmin(page: Page, email: string): Promise<void> {
+  await emailField(page).fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  const code = await signInCodeFor(page.request, email);
+  await codeField(page).fill(code);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+
+/** The access token in this browser's Supabase session cookie (@supabase/ssr format). */
+export async function accessToken(context: BrowserContext): Promise<string> {
+  const cookies = (await context.cookies()).filter((c) =>
+    /^sb-.+-auth-token(\.\d+)?$/.test(c.name),
+  );
+  const ordered = cookies.sort((a, b) => {
+    const n = (name: string) => Number(name.match(/\.(\d+)$/)?.[1] ?? -1);
+    return n(a.name) - n(b.name);
+  });
+  const raw = decodeURIComponent(ordered.map((c) => c.value).join(""));
+  const json = raw.startsWith("base64-")
+    ? Buffer.from(raw.slice("base64-".length), "base64url").toString("utf8")
+    : raw;
+  const session = JSON.parse(json) as { access_token?: string };
+  if (!session.access_token) throw new Error("No Supabase session in this browser");
+  return session.access_token;
+}
+
+/** A GET to the Supabase REST API as the person whose token this is. */
+export async function restAs(request: APIRequestContext, token: string, path: string) {
+  return request.get(`${supabaseUrl}/rest/v1/${path}`, {
+    headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
+  });
+}
+
+/** A PATCH through the REST API, as the person whose token this is. */
+export async function patchAs(
+  request: APIRequestContext,
+  token: string,
+  path: string,
+  data: Record<string, unknown>,
+) {
+  return request.patch(`${supabaseUrl}/rest/v1/${path}`, {
+    headers: {
+      apikey: publishableKey,
+      Authorization: `Bearer ${token}`,
+      Prefer: "return=representation",
+    },
+    data,
+  });
+}
+
+/** A POST to a database function through the REST API, as the person whose token this is. */
+export async function rpcAs(request: APIRequestContext, token: string, fn: string) {
+  return request.post(`${supabaseUrl}/rest/v1/rpc/${fn}`, {
+    headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
+    data: {},
+  });
+}

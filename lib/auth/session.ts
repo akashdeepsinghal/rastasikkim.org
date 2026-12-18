@@ -1,7 +1,7 @@
 import "server-only";
 
 import { io } from "next/cache";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { signInPath } from "@/lib/auth/next-path";
@@ -32,20 +32,6 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
   };
 });
 
-/** True when the signed-in user has the admin role. Read from the database, never from the client. */
-export const isAdmin = cache(async (): Promise<boolean> => {
-  const user = await getUser();
-  if (!user) return false;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("roles")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (error || !data) return false;
-  return data.roles.includes("admin");
-});
-
 /** The signed-in user, or a redirect to sign in and come back to `nextPath`. */
 export async function requireUser(nextPath: string): Promise<SessionUser> {
   const user = await getUser();
@@ -53,13 +39,4 @@ export async function requireUser(nextPath: string): Promise<SessionUser> {
   return user;
 }
 
-/**
- * The signed-in admin. Anyone else is sent to sign in (if signed out) or gets a
- * 404, so the admin area does not reveal itself. Row-level security enforces the
- * same rule in the database.
- */
-export async function requireAdmin(nextPath = "/admin"): Promise<SessionUser> {
-  const user = await requireUser(nextPath);
-  if (!(await isAdmin())) notFound();
-  return user;
-}
+// Review team access (roles, the blocked screen) lives in lib/auth/team.ts.

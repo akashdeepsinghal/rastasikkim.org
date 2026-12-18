@@ -20,7 +20,8 @@
     "db:env": "node scripts/supabase-env.mjs",
     "db:types": "supabase gen types --lang typescript --local --schema public > types/database.ts && prettier --write types/database.ts --ignore-path /dev/null",
     "db:test": "supabase test db",
-    "db:lint": "supabase db lint --level warning"
+    "db:lint": "supabase db lint --level warning",
+    "team": "node --env-file-if-exists=.env.local scripts/team.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",
