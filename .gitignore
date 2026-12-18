@@ -171,3 +171,6 @@ next-env.d.ts
 # Supabase local
 supabase/.temp/
 supabase/.branches/
+
+# Admin design exports (PNG). The design itself lives on the canvas linked in docs/admin-handoff.md.
+docs/admin-design/

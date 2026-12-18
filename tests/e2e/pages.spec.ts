@@ -41,6 +41,7 @@ test("home has its sections in order", async ({ page }) => {
   expect(headings).toEqual([
     "Sikkim is a place to build.",
     "By founders, for founders.",
+    "One Family, One Entrepreneur.",
     "A team behind your business.",
     "Every business has a different climb.",
     "The right help, when you need it.",

@@ -77,9 +77,10 @@ export function newApplicationAlertEmail({
     intro,
     replyLine,
     ...steps.map((s) =>
-      [s.title.toUpperCase(), ...s.rows.map((r) => `${r.label}\n${r.value ?? "Not answered"}`)].join(
-        "\n\n",
-      ),
+      [
+        s.title.toUpperCase(),
+        ...s.rows.map((r) => `${r.label}\n${r.value ?? "Not answered"}`),
+      ].join("\n\n"),
     ),
     footer,
   ].join("\n\n");
@@ -91,7 +92,9 @@ export function newApplicationAlertEmail({
 <p style="margin:0 0 24px;color:#5b524c">${escape(replyLine)}</p>
 ${steps
   .map(
-    (s) => `<h2 style="font-family:Georgia,serif;font-size:18px;font-weight:600;margin:32px 0 12px;padding-top:16px;border-top:1px solid #e3dbcd">${escape(s.title)}</h2>
+    (
+      s,
+    ) => `<h2 style="font-family:Georgia,serif;font-size:18px;font-weight:600;margin:32px 0 12px;padding-top:16px;border-top:1px solid #e3dbcd">${escape(s.title)}</h2>
 ${s.rows
   .map(
     (r) =>

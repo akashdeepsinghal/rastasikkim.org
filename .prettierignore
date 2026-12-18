@@ -9,3 +9,6 @@ types/database.ts
 playwright-report/
 test-results/
 supabase/.temp/
+
+# Test data, kept exactly as delivered
+fixtures/
