@@ -103,7 +103,7 @@ export const terms = {
       heading: "Your applications",
       paragraphs: [
         "Give accurate answers. Applying does not guarantee a place, and selection decisions are made by the RASTA team.",
-        "You can edit an application until review starts, and ask us to delete it at any time.",
+        "You can edit an application until you send it, and ask us to delete it at any time.",
       ],
     },
     {

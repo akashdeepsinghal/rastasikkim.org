@@ -37,9 +37,7 @@ const answers: Record<string, StepAnswers> = {
 test.describe("application for founders in Sikkim", () => {
   test.skip(!supabaseReady, supabaseSkipReason);
 
-  test("signed-out visitors start straight away, and looking creates nothing", async ({
-    page,
-  }) => {
+  test("signed-out visitors start straight away, and looking creates nothing", async ({ page }) => {
     await page.goto("/apply");
     await expectStep(page, "About you");
     await expect(page.getByText("No sign-in needed.")).toBeVisible();
@@ -121,12 +119,59 @@ test.describe("application for founders in Sikkim", () => {
     expect(alert.Text).toContain("Market and sales, Finance and compliance");
     expect(alert.ReplyTo?.[0]?.Address).toBe(email);
 
-    // One application per person: coming back opens the same one, not a new draft.
+    // One application per person: coming back opens the same one, read-only.
     await page.goto("/apply");
-    await expect(page.getByText("You sent this application on")).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main.getByText("You sent this application on")).toBeVisible();
+    await expect(main.getByText("Kanchen Crafts")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Your full name" })).toHaveCount(0);
     await page.goto("/apply/status");
-    await expect(page.getByTestId("application-status")).toHaveCount(1);
-    await expect(page.getByTestId("application-status")).toHaveText("Received");
+    const list = page.getByRole("region", { name: "Your applications" });
+    await expect(list.getByTestId("application-status")).toHaveCount(1);
+    await expect(list.getByTestId("application-status")).toHaveText("Received");
+  });
+
+  // The blank "About you" bug: a copy of the form with no answers wrote its empty
+  // step over a sent application. Answers now lock once sent.
+  test("a sent application can't be changed, from another tab or after going back", async ({
+    page,
+    context,
+  }) => {
+    const email = uniqueEmail("local-locked");
+
+    // A second tab, opened before the first answer was saved, so it holds no answers.
+    const stale = await context.newPage();
+    await stale.goto("/apply");
+    await expectStep(stale, "About you");
+
+    // Send a whole application from the first tab.
+    await page.goto("/apply");
+    await fillWholeForm(page, localForm, { ...answers, you: { ...answers.you!, email } });
+    await page.getByRole("button", { name: "Send application" }).click();
+    await expect(page).toHaveURL(/\/apply\/submitted$/);
+
+    // Back to the blank tab, typing in "About you": it says the application was sent
+    // and saves nothing.
+    await stale.bringToFront();
+    await stale.getByRole("textbox", { name: "Your full name" }).fill("Someone else");
+    await expect(stale.getByRole("alert").filter({ hasText: "already been sent" })).toBeVisible();
+
+    // Back from the confirmation page to the form: it says at once that the
+    // application was sent, and typing changes nothing.
+    await page.bringToFront();
+    await page.goBack();
+    await expect(page.getByRole("alert").filter({ hasText: "already been sent" })).toBeVisible();
+    await page.getByRole("button", { name: "Step 1: About you", exact: true }).click();
+    await page.getByRole("textbox", { name: "Your full name" }).fill("Changed after sending");
+
+    // What was sent is unchanged, and opens read-only.
+    const check = await context.newPage();
+    await check.goto("/apply");
+    const main = check.getByRole("main");
+    await expect(main.getByText("You sent this application on")).toBeVisible();
+    await expect(main.getByText("Pema Bhutia")).toBeVisible();
+    await expect(main.getByText(email)).toBeVisible();
+    await expect(check.getByRole("textbox", { name: "Your full name" })).toHaveCount(0);
   });
 
   test("the server refuses to send an incomplete application", async ({ page }) => {

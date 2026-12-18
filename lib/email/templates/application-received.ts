@@ -35,9 +35,10 @@ export function applicationReceivedEmail({
     "What happens next: the RASTA team reads every application. Its status will move from Received to In review, and you may be invited to a short call before a decision.",
     ...(timeline ? [timeline] : []),
     sameBrowserOnly
-      ? "You can still change your answers until review starts, and see the status at any time, from the browser you applied in:"
-      : "You can still change your answers until review starts, and see the status at any time:",
+      ? "You can see its status at any time from the browser you applied in:"
+      : "You can see its status at any time:",
     statusUrl,
+    "Sent answers can't be changed, so the team reviews exactly what you sent. To correct something, reply to this email.",
     "If you did not send this, reply to this email and tell us.",
     "The RASTA team",
   ];

@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(43);
+select plan(46);
 
 -- Users: an applicant, another applicant and a lead (review team; see admin_access.test.sql).
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
@@ -107,53 +107,16 @@ select lives_ok(
      where id = 'a1000000-0000-4000-8000-000000000001' $$,
   'applicants can edit their draft'
 );
-select throws_ok(
-  $$ update public.applications set status = 'submitted'
-     where id = 'a1000000-0000-4000-8000-000000000001' $$,
-  '23514',
-  null,
-  'a draft cannot be submitted without consent'
-);
-select lives_ok(
-  $$ update public.applications set status = 'submitted', consented_at = now()
-     where id = 'a1000000-0000-4000-8000-000000000001' $$,
-  'applicants can submit a draft with consent'
-);
-select isnt(
-  (select submitted_at from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
-  null,
-  'submitting sets submitted_at'
-);
-select lives_ok(
-  $$ update public.applications set answers = '{"founders": {"fullName": "Asha R."}}'
-     where id = 'a1000000-0000-4000-8000-000000000001' $$,
-  'applicants can still edit after submitting'
-);
-select throws_ok(
-  $$ update public.applications set status = 'accepted'
-     where id = 'a1000000-0000-4000-8000-000000000001' $$,
-  '42501',
-  null,
-  'applicants cannot change the status beyond submitting'
-);
-update public.applications set submitted_at = now() - interval '1 year'
-where id = 'a1000000-0000-4000-8000-000000000001';
-select is(
-  (select submitted_at from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
-  now(),
-  'applicants cannot back-date submitted_at'
-);
-
--- Autosave function ------------------------------------------------------------------
+-- Autosave function (on the draft) ---------------------------------------------------
 
 select is(
   public.save_application_step('a1000000-0000-4000-8000-000000000001', 'vision', '{"fiveYears": "Bigger"}') -> 'vision' ->> 'fiveYears',
   'Bigger',
-  'applicants can save a step through save_application_step'
+  'applicants can save a step of their draft through save_application_step'
 );
 select is(
   (select answers -> 'founders' ->> 'fullName' from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
-  'Asha R.',
+  'Asha Rai',
   'saving one step keeps the other steps'
 );
 select throws_ok(
@@ -163,7 +126,7 @@ select throws_ok(
   'step ids are checked'
 );
 
--- Co-founders -------------------------------------------------------------------
+-- Co-founders (on the draft) -----------------------------------------------------------
 
 select lives_ok(
   $$ insert into public.application_cofounders (application_id, position, email, full_name)
@@ -184,6 +147,69 @@ select throws_ok(
   null,
   'applicants cannot mark an invite as accepted'
 );
+
+-- Sending -------------------------------------------------------------------------------
+
+select throws_ok(
+  $$ update public.applications set status = 'submitted'
+     where id = 'a1000000-0000-4000-8000-000000000001' $$,
+  '23514',
+  null,
+  'a draft cannot be submitted without consent'
+);
+select lives_ok(
+  $$ update public.applications set status = 'submitted', consented_at = now()
+     where id = 'a1000000-0000-4000-8000-000000000001' $$,
+  'applicants can submit a draft with consent'
+);
+select isnt(
+  (select submitted_at from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
+  null,
+  'submitting sets submitted_at'
+);
+
+-- Answers lock once sent ------------------------------------------------------------------
+
+update public.applications set answers = '{"founders": {"fullName": "Asha R."}}'
+where id = 'a1000000-0000-4000-8000-000000000001';
+update public.applications set status = 'accepted'
+where id = 'a1000000-0000-4000-8000-000000000001';
+update public.applications set submitted_at = now() - interval '1 year'
+where id = 'a1000000-0000-4000-8000-000000000001';
+select is(
+  (select submitted_at from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
+  now(),
+  'applicants cannot back-date submitted_at'
+);
+select is(
+  public.save_application_step('a1000000-0000-4000-8000-000000000001', 'you', '{"fullName": "", "email": "", "phone": "", "location": ""}'),
+  null,
+  'autosave refuses a sent application'
+);
+select throws_ok(
+  $$ insert into public.application_cofounders (application_id, position, email)
+     values ('a1000000-0000-4000-8000-000000000001', 1, 'late@test.local') $$,
+  '42501',
+  null,
+  'co-founders lock once sent'
+);
+select pg_temp.act_as_owner();
+select is(
+  (select answers -> 'founders' ->> 'fullName' from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
+  'Asha Rai',
+  'applicants cannot edit answers once sent'
+);
+select is(
+  (select answers ? 'you' from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
+  false,
+  'a blank step cannot be written over a sent application'
+);
+select is(
+  (select status::text from public.applications where id = 'a1000000-0000-4000-8000-000000000001'),
+  'submitted',
+  'applicants cannot change the status beyond sending'
+);
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111');
 
 -- Another applicant -----------------------------------------------------------------
 

@@ -12,7 +12,6 @@ import { newApplicationAlertEmail } from "@/lib/email/templates/new-application-
 import {
   draftStepSchema,
   findStep,
-  strictStepSchema,
   validateApplication,
   type Answers,
   type Cofounder,
@@ -25,8 +24,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
 
 export type StartResult =
-  | { ok: true; applicationId: string }
-  | { ok: false; reason: "locked" | "invalid" | "error" };
+  { ok: true; applicationId: string } | { ok: false; reason: "locked" | "invalid" | "error" };
 
 export type SaveResult =
   | { ok: true; savedAt: string }
@@ -84,7 +82,9 @@ export async function startApplication(type: unknown): Promise<StartResult> {
 
   try {
     const app = await getOrCreateApplication(user, parsed.data, supabase);
-    if (app.status !== "draft" && app.status !== "submitted") return { ok: false, reason: "locked" };
+    // Sent already: a form opened before sending (another tab, a page restored by
+    // Back) must not attach to the sent application and write over its answers.
+    if (app.status !== "draft") return { ok: false, reason: "locked" };
     return { ok: true, applicationId: app.id };
   } catch {
     return { ok: false, reason: "error" };
@@ -92,8 +92,32 @@ export async function startApplication(type: unknown): Promise<StartResult> {
 }
 
 /**
- * Autosave: stores one step's answers. Values only need the right shape here
- * (half-typed answers still save); the full checks run on submit.
+ * Whether this person's application of this type has been sent. The form asks when
+ * it appears (including when Back brings an old copy of the page) and when its tab
+ * comes back into view, so it can say so at once instead of looking empty.
+ * Reads only the caller's own application; signed out, the answer is false.
+ */
+export async function isApplicationSent(type: unknown): Promise<boolean> {
+  const parsed = z.enum(["local", "residency", "host"]).safeParse(type);
+  if (!parsed.success) return false;
+  const user = await getUser();
+  if (!user) return false;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("applications")
+    .select("status")
+    .eq("applicant_id", user.id)
+    .eq("type", parsed.data)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return Boolean(data && data.status !== "draft");
+}
+
+/**
+ * Autosave: stores one step's answers in a draft. Values only need the right shape
+ * here (half-typed answers still save); the full checks run on submit. Once an
+ * application is sent its answers are locked (the database refuses too).
  */
 export async function saveStep(input: unknown): Promise<SaveResult> {
   const parsed = saveInput.safeParse(input);
@@ -111,7 +135,7 @@ export async function saveStep(input: unknown): Promise<SaveResult> {
     .eq("applicant_id", user.id)
     .maybeSingle();
   if (!app) return { ok: false, reason: "error" };
-  if (app.status !== "draft" && app.status !== "submitted") return { ok: false, reason: "locked" };
+  if (app.status !== "draft") return { ok: false, reason: "locked" };
 
   const form = getForm(app.type);
   const step = findStep(form, stepId);
@@ -132,41 +156,27 @@ export async function saveStep(input: unknown): Promise<SaveResult> {
     applicant_name: string | null;
     organisation_name: string | null;
     phone: string | null;
-    consented_at?: string | null;
+    consented_at: string | null;
     cohort_id?: string | null;
   } = {
     applicant_name: promoted.applicant_name,
     organisation_name: promoted.organisation_name,
     phone: promoted.phone,
+    // Consent can be withdrawn on a draft; once sent, the recorded consent stays.
+    consented_at: promoted.consented ? (app.consented_at ?? new Date().toISOString()) : null,
   };
-  // Consent can be withdrawn on a draft; once sent, the recorded consent stays.
-  if (app.status === "draft") {
-    update.consented_at = promoted.consented
-      ? (app.consented_at ?? new Date().toISOString())
-      : null;
-  }
   if (step.fields.some((f) => f.kind === "cohort")) {
     const cohorts = await openCohortOptions(app.type);
     update.cohort_id = cohorts.some((c) => c.value === promoted.cohort_id)
       ? promoted.cohort_id
       : null;
   }
-  const updated = await supabase.from("applications").update(update).eq("id", app.id);
+  const updated = await supabase
+    .from("applications")
+    .update(update)
+    .eq("id", app.id)
+    .eq("status", "draft");
   if (updated.error) return { ok: false, reason: "error" };
-
-  // After submitting, keep the co-founder records in step with valid edits.
-  const cofounders = cofounderField(form);
-  if (app.status === "submitted" && cofounders?.step.id === step.id) {
-    const ctx = formContext(await openCohortOptions(app.type));
-    const checked = strictStepSchema(step, ctx).safeParse(values.data);
-    if (checked.success) {
-      await syncCofounders(
-        supabase,
-        app.id,
-        (values.data[cofounders.field.name] as Cofounder[] | undefined) ?? [],
-      );
-    }
-  }
 
   return { ok: true, savedAt: new Date().toISOString() };
 }

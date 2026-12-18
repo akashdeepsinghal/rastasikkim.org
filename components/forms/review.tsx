@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/components/ui/button";
 import {
   displayValue,
@@ -9,7 +7,10 @@ import {
   type FormDefinition,
 } from "@/lib/forms/engine";
 
-/** Every answer, step by step, with a way back to change each step. */
+/**
+ * Every answer, step by step. With `onEdit` (the review step of a draft) each step
+ * has a way back to change it; without it (a sent application) it is read-only.
+ */
 export function Review({
   form,
   ctx,
@@ -19,11 +20,16 @@ export function Review({
   form: FormDefinition;
   ctx: FormContext;
   answers: Answers;
-  onEdit: (stepId: string) => void;
+  onEdit?: (stepId: string) => void;
 }) {
   return (
     <div className="space-y-10">
-      <p className="text-ink-soft">Check your answers. You can change any step before you send.</p>
+      {onEdit ? (
+        <p className="text-ink-soft">
+          Check your answers. You can change any step before you send. Once sent, answers
+          can&rsquo;t be changed.
+        </p>
+      ) : null}
       {form.steps.map((step) => {
         const values = answers[step.id];
         return (
@@ -36,9 +42,11 @@ export function Review({
               <h3 id={`review-${step.id}`} className="text-h4">
                 {step.title}
               </h3>
-              <Button type="button" variant="link" size="sm" onClick={() => onEdit(step.id)}>
-                Change<span className="sr-only"> {step.title}</span>
-              </Button>
+              {onEdit ? (
+                <Button type="button" variant="link" size="sm" onClick={() => onEdit(step.id)}>
+                  Change<span className="sr-only"> {step.title}</span>
+                </Button>
+              ) : null}
             </div>
             <dl className="mt-4 space-y-4">
               {step.fields

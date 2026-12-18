@@ -64,7 +64,7 @@ export function SaveStatus({
         </span>
       ) : state.reason === "locked" ? (
         <span className="text-wine">
-          Review has started, so this application can no longer change.
+          This application has been sent, so it can no longer change.
         </span>
       ) : (
         <span className="inline-flex flex-wrap items-center gap-2 text-wine">

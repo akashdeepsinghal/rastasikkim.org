@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
+  isApplicationSent,
   saveStep,
   startApplication,
   type SaveResult,
@@ -34,6 +35,13 @@ export function useAutosave(type: ApplicationType, applicationId: string | null,
   const pending = useRef<{ stepId: string; json: string } | null>(null);
   const id = useRef(applicationId);
   const starting = useRef<Promise<StartResult> | null>(null);
+  // Once the application is sent, nothing more is sent to the server.
+  const locked = useRef(false);
+
+  const markLocked = useCallback(() => {
+    locked.current = true;
+    setState({ status: "error", reason: "locked" });
+  }, []);
 
   /** The application's id, starting the application first if needed. */
   const ensureApplication = useCallback(async (): Promise<StartResult> => {
@@ -61,12 +69,13 @@ export function useAutosave(type: ApplicationType, applicationId: string | null,
   const run = useCallback(
     (stepId: string, json: string) => {
       queue.current = queue.current.then(async () => {
-        if (lastSaved.current.get(stepId) === json) return;
+        if (locked.current || lastSaved.current.get(stepId) === json) return;
         setState({ status: "saving" });
         try {
           const started = await ensureApplication();
           if (!started.ok) {
-            setState({ status: "error", reason: started.reason });
+            if (started.reason === "locked") markLocked();
+            else setState({ status: "error", reason: started.reason });
             return;
           }
           const result = await saveStep({
@@ -77,6 +86,8 @@ export function useAutosave(type: ApplicationType, applicationId: string | null,
           if (result.ok) {
             lastSaved.current.set(stepId, json);
             setState({ status: "saved", at: result.savedAt });
+          } else if (result.reason === "locked") {
+            markLocked();
           } else {
             setState({ status: "error", reason: result.reason });
           }
@@ -86,7 +97,7 @@ export function useAutosave(type: ApplicationType, applicationId: string | null,
       });
       return queue.current;
     },
-    [ensureApplication],
+    [ensureApplication, markLocked],
   );
 
   /** Saves after a short pause. Call on every change. */
@@ -129,6 +140,29 @@ export function useAutosave(type: ApplicationType, applicationId: string | null,
     [run],
   );
 
+  // Already sent? Ask when the form appears (Back can bring an old, empty copy of the
+  // page) and when its tab comes back into view, so it says so before anyone types.
+  useEffect(() => {
+    let active = true;
+    const check = () => {
+      if (locked.current) return;
+      isApplicationSent(type)
+        .then((sent) => {
+          if (active && sent) markLocked();
+        })
+        .catch(() => {});
+    };
+    check();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [type, markLocked]);
+
   // Warn before leaving with unsaved changes.
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -145,5 +179,5 @@ export function useAutosave(type: ApplicationType, applicationId: string | null,
     [],
   );
 
-  return { state, schedule, flush, retry, ensureApplication };
+  return { state, schedule, flush, retry, ensureApplication, markLocked };
 }

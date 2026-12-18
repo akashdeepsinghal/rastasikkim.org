@@ -31,7 +31,7 @@ export const applicationTitles: Record<ApplicationType, string> = {
   host: "Homestay owner interest form",
 };
 
-/** Applicants can edit until review starts (CLAUDE.md). */
+/** Applicants edit only drafts: answers lock once an application is sent (CLAUDE.md). */
 export function isEditable(status: ApplicationStatus): boolean {
-  return status === "draft" || status === "submitted";
+  return status === "draft";
 }

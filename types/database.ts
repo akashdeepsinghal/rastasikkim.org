@@ -113,6 +113,7 @@ export type Database = {
       applications: {
         Row: {
           answers: NonNullable<Json>;
+          answers_updated_at: string;
           applicant_id: string;
           applicant_name: string | null;
           cohort_id: string | null;
@@ -130,6 +131,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           answers?: NonNullable<Json>;
+          answers_updated_at?: string;
           applicant_id?: string;
           applicant_name?: string | null;
           cohort_id?: string | null;
@@ -146,6 +148,7 @@ export type Database = {
         };
         Update: {
           answers?: NonNullable<Json>;
+          answers_updated_at?: string;
           applicant_id?: string;
           applicant_name?: string | null;
           cohort_id?: string | null;

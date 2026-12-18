@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, m } from "motion/react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FormProvider, useForm, useWatch, type Resolver } from "react-hook-form";
@@ -37,8 +38,6 @@ export type ApplicationFormProps = {
   /** Null for a visitor who has not signed in: the first save starts the application. */
   applicationId: string | null;
   initialAnswers: Answers;
-  status: "draft" | "submitted";
-  submittedAt: string | null;
   email: string | null;
   cohorts: Option[];
   /** Shown to founders outside India once the permit guidance is confirmed; null until then. */
@@ -49,15 +48,10 @@ export type ApplicationFormProps = {
 
 const REVIEW = "review";
 
-// A fixed time zone so the server and the browser print the same date.
-const sentDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
-
 export function ApplicationForm({
   type,
   applicationId,
   initialAnswers,
-  status,
-  submittedAt,
   email,
   cohorts,
   internationalNote,
@@ -102,6 +96,9 @@ export function ApplicationForm({
   const step = form.steps.find((s) => s.id === currentId);
 
   const autosave = useAutosave(type, applicationId, defaults);
+  // This form belongs to an application that has been sent (from another tab, or
+  // before going Back): nothing more is saved, and it says so.
+  const locked = autosave.state.status === "error" && autosave.state.reason === "locked";
   // Read once: signing in later in another tab should not change this page.
   const [signedOut] = useState(applicationId === null);
   const stepValues = useWatch({ control, name: step?.id ?? REVIEW }) as StepValues | undefined;
@@ -161,11 +158,8 @@ export function ApplicationForm({
       await flush();
       const started = await autosave.ensureApplication();
       if (!started.ok) {
-        setSubmitError(
-          started.reason === "locked"
-            ? "Review has started, so this application can no longer change."
-            : "We could not send your application. Try again in a moment.",
-        );
+        if (started.reason === "locked") autosave.markLocked();
+        else setSubmitError("We could not send your application. Try again in a moment.");
         return;
       }
       markApplicationSending(type);
@@ -185,7 +179,7 @@ export function ApplicationForm({
       } else if (result.reason === "signed-out") {
         setSubmitError("You have been signed out. Sign in again; your answers are saved.");
       } else if (result.reason === "locked") {
-        setSubmitError("Review has started, so this application can no longer change.");
+        autosave.markLocked();
       } else {
         setSubmitError(
           "We could not send your application. Your answers are saved; try again in a moment.",
@@ -220,12 +214,16 @@ export function ApplicationForm({
       </div>
 
       <div className="mx-auto max-w-form overflow-x-clip px-6 py-10 md:py-12">
-        {status === "submitted" ? (
-          <p className="mb-8 rounded-lg border border-line bg-cream p-4 text-small">
-            You sent this application
-            {submittedAt ? ` on ${sentDate.format(new Date(submittedAt))}` : ""}. You can still
-            change your answers until review starts; changes save automatically.
-          </p>
+        {locked ? (
+          <div role="alert" className="mb-8 rounded-lg border border-wine/40 p-4">
+            <p className="font-medium text-wine">This application has already been sent.</p>
+            <p className="mt-2 text-small">
+              Sent answers can&rsquo;t be changed, so nothing typed here is saved.{" "}
+              <Link href={formPath(type)} className="text-teal underline underline-offset-4">
+                See what you sent
+              </Link>
+            </p>
+          </div>
         ) : null}
 
         <nav aria-label="Application steps" className="mb-8">
@@ -352,15 +350,9 @@ export function ApplicationForm({
                 <Button type="button" variant="outline" onClick={() => goTo(stepIds[index - 1]!)}>
                   Back
                 </Button>
-                {status === "draft" ? (
-                  <Button type="button" onClick={submit} disabled={submitting}>
-                    {submitting ? "Sending…" : "Send application"}
-                  </Button>
-                ) : (
-                  <p className="text-small text-ink-soft">
-                    Your changes are saved. There is nothing else to send.
-                  </p>
-                )}
+                <Button type="button" onClick={submit} disabled={submitting || locked}>
+                  {submitting ? "Sending…" : "Send application"}
+                </Button>
               </div>
             </div>
           )}

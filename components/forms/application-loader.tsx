@@ -1,20 +1,15 @@
 import Link from "next/link";
 
 import { ApplicationForm, type ApplicationFormProps } from "@/components/forms/application-form";
+import { Review } from "@/components/forms/review";
 import { factText, isTbc } from "@/content/facts";
 import { getUser } from "@/lib/auth/session";
 import type { Answers, ApplicationType, FormDefinition } from "@/lib/forms/engine";
-import { getForm } from "@/lib/forms/registry";
+import { formContext, getForm } from "@/lib/forms/registry";
 import { getOrCreateApplication, openCohortOptions } from "@/lib/forms/server";
 
-const statusLabels: Record<string, string> = {
-  in_review: "in review",
-  call_scheduled: "at the call stage",
-  accepted: "decided",
-  waitlisted: "decided",
-  declined: "decided",
-  withdrawn: "withdrawn",
-};
+// A fixed time zone so the date matches the confirmation email.
+const sentDate = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" });
 
 /** Fills empty email questions with the address the person signed in with; they can change it. */
 function withAccountEmail(form: FormDefinition, answers: Answers, email: string | null): Answers {
@@ -35,6 +30,7 @@ function withAccountEmail(form: FormDefinition, answers: Answers, email: string 
  * Renders the application form. Signed-out visitors get the form straight away
  * (no sign-in wall); their first save starts an anonymous session and the
  * application. Anyone with a session gets their own application, started if new.
+ * A sent application opens read-only: answers lock once sent.
  * Reads the session, so it must sit inside <Suspense>.
  */
 export async function ApplicationLoader({
@@ -55,8 +51,6 @@ export async function ApplicationLoader({
         type={type}
         applicationId={null}
         initialAnswers={{}}
-        status="draft"
-        submittedAt={null}
         email={null}
         cohorts={await openCohortOptions(type)}
         internationalNote={internationalNote}
@@ -66,20 +60,43 @@ export async function ApplicationLoader({
   }
 
   const application = await getOrCreateApplication(user, type);
-  if (application.status !== "draft" && application.status !== "submitted") {
+  if (application.status !== "draft") {
+    const contact = factText("contactEmail");
     return (
       <div className="mx-auto max-w-form px-6 py-12">
         <div role="status" className="rounded-lg border border-line bg-cream p-6">
-          <h2 className="text-h3">
-            Your application is {statusLabels[application.status] ?? "in review"}
-          </h2>
-          <p className="mt-3">Answers can no longer change once review starts.</p>
+          <h2 className="text-h3">You have sent this application</h2>
+          <p className="mt-3">
+            You sent this application
+            {application.submittedAt
+              ? ` on ${sentDate.format(new Date(application.submittedAt))}`
+              : ""}
+            . The team reviews your answers exactly as you sent them, so they can&rsquo;t be
+            changed.
+            {isTbc(contact) ? null : (
+              <>
+                {" "}
+                To correct something, write to{" "}
+                <a href={`mailto:${contact}`} className="text-teal underline underline-offset-4">
+                  {contact}
+                </a>
+                .
+              </>
+            )}
+          </p>
           <Link
             href="/apply/status"
             className="mt-4 inline-flex min-h-11 items-center text-teal underline underline-offset-4"
           >
             See your application status
           </Link>
+        </div>
+        <div className="mt-10">
+          <Review
+            form={form}
+            ctx={formContext(await openCohortOptions(type))}
+            answers={application.answers}
+          />
         </div>
       </div>
     );
@@ -90,8 +107,6 @@ export async function ApplicationLoader({
       type={type}
       applicationId={application.id}
       initialAnswers={withAccountEmail(form, application.answers, user.email)}
-      status={application.status}
-      submittedAt={application.submittedAt}
       email={user.email}
       cohorts={await openCohortOptions(type)}
       internationalNote={internationalNote}

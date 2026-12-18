@@ -118,8 +118,7 @@ export const faqGroups: readonly FaqGroup[] = [
       {
         id: "apply-edit",
         question: "Can I change my answers after I submit?",
-        answer:
-          "Yes, until review starts. The application status page shows where each application stands.",
+        answer: c`No. Once you send your application, its answers are locked, so the team reviews exactly what you sent. To correct something, write to ${fact("contactEmail")}.`,
       },
       {
         id: "apply-hear-back",

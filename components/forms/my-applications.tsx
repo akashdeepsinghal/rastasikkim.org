@@ -67,13 +67,13 @@ export async function MyApplications({
                       : `Last saved ${dateFormat.format(new Date(app.updated_at))}`}
                   </p>
                 </div>
-                {/* Closed forms (the residency) have no page to edit on; their status still shows. */}
-                {isEditable(app.status) && isOpenForm(type) ? (
+                {/* Closed forms (the residency) have no page to open; their status still shows. */}
+                {isOpenForm(type) ? (
                   <Link
                     href={formPath(type)}
                     className="inline-flex min-h-11 items-center font-medium text-teal underline-offset-4 hover:underline"
                   >
-                    {app.status === "draft" ? "Continue" : "View or change answers"}
+                    {isEditable(app.status) ? "Continue" : "View your answers"}
                     <span className="sr-only"> ({applicationTitles[type]})</span>
                   </Link>
                 ) : null}

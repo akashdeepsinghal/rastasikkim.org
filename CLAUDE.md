@@ -67,7 +67,7 @@ Rule: the resident-startup tracker and the local-enterprise tracker are separate
 
 ## Security and privacy
 
-- RLS on every table, deny by default. Applicants read and edit only their own drafts; edits lock once status leaves `submitted`.
+- RLS on every table, deny by default. Applicants read their own applications and edit only their own drafts: answers lock once an application is sent, so the team reviews exactly what was sent.
 - Admin checks happen on the server (route handlers, server actions, middleware), never only in the client.
 - Review team roles are `lead` and `reviewer` in `profiles.roles` (`pnpm team` adds and removes them). A person may hold several roles and permissions add up. Pages use `getAdminAccess`; every admin action calls `requireTeamMember` or `requireLead` (`lib/auth/team.ts`). The team never reads drafts.
 - Never expose the Supabase service role key to the browser.

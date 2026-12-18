@@ -19,7 +19,7 @@ const titles: Record<ApplicationType, string> = {
 export function SubmittedPage({ type }: { type: ApplicationType }) {
   const steps = [
     "Received: the team has your answers. We have emailed you a confirmation.",
-    "In review: the team reads every application. You can change your answers until this starts.",
+    "In review: the team reads every application as it was sent. Sent answers can't be changed.",
     type === "host"
       ? "A visit: the team calls you to arrange a visit to your homestay."
       : "A call: you may be invited to a short call.",
