@@ -178,7 +178,9 @@ test.describe("applications list", () => {
     await expect(item).toContainText("Stopped at step 2 of 5: About your business");
     await expect(item.getByRole("button", { name: "Email a reminder" })).toBeDisabled();
     await expect(
-      page.getByText("Reminder emails are off until the team approves their wording."),
+      page
+        .getByRole("main")
+        .getByText("Reminder emails are off until the team approves their wording."),
     ).toBeVisible();
 
     const html = await response!.text();

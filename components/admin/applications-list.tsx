@@ -11,6 +11,7 @@ import {
   setDecisions,
   type DecisionChange,
 } from "@/app/(admin)/admin/list-actions";
+import { ReleaseButton, ReleasePanel } from "@/components/admin/release-panel";
 import { StatusChip } from "@/components/admin/status-chip";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { TeamOption } from "@/lib/admin/applications";
+import type { ReleaseStatus, TeamOption } from "@/lib/admin/applications";
 import {
   areaCounts,
   defaultFilters,
@@ -47,6 +48,9 @@ type Props = {
   places: number;
   stageOptions: { value: string; label: string }[];
   reminders: { approved: boolean; closed: boolean };
+  /** Leads only. */
+  release: ReleaseStatus | null;
+  results: { allowed: boolean; date: string };
 };
 
 const field =
@@ -98,6 +102,8 @@ export function ApplicationsList({
   places,
   stageOptions,
   reminders,
+  release,
+  results,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -116,6 +122,8 @@ export function ApplicationsList({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [assigning, setAssigning] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+  const releaseId = useId();
   const [pending, startTransition] = useTransition();
 
   const update = (patch: Partial<ListFilters>) => {
@@ -216,25 +224,47 @@ export function ApplicationsList({
             </Link>
           ))}
         </nav>
-        {queue.length > 0 ? (
-          <Button asChild className="max-sm:w-full">
-            <Link href={`/admin/applications/${queue[0]!.id}`}>
-              Review {queue.length === 1 ? "1 application" : `${queue.length} applications`}
-              <svg
-                aria-hidden
-                width="18"
-                height="18"
-                viewBox="0 0 18 18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              >
-                <path d="M3 9h12M10 4l5 5-5 5" />
-              </svg>
-            </Link>
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-3 max-sm:w-full">
+          {release ? (
+            <ReleaseButton
+              open={releasing}
+              released={release.latest !== null && release.unreleased === 0}
+              controls={releaseId}
+              onToggle={() => setReleasing((r) => !r)}
+            />
+          ) : null}
+          {queue.length > 0 ? (
+            <Button asChild className="max-sm:w-full">
+              <Link href={`/admin/applications/${queue[0]!.id}`}>
+                Review {queue.length === 1 ? "1 application" : `${queue.length} applications`}
+                <svg
+                  aria-hidden
+                  width="18"
+                  height="18"
+                  viewBox="0 0 18 18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                >
+                  <path d="M3 9h12M10 4l5 5-5 5" />
+                </svg>
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </div>
+
+      {release && releasing ? (
+        <ReleasePanel
+          id={releaseId}
+          programme={programme}
+          rows={rows}
+          release={release}
+          allowed={results.allowed}
+          resultsDate={results.date}
+          onClose={() => setReleasing(false)}
+        />
+      ) : null}
 
       {programme === "local" ? <PlacesBar places={places} {...taken} /> : null}
 

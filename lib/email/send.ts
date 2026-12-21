@@ -9,6 +9,11 @@ export type Email = {
   html: string;
   /** Where replies go, when that is not the sender (for example the applicant). */
   replyTo?: string;
+  /**
+   * The same key twice means one email: the provider drops a repeat. Used where a
+   * send may be retried (results).
+   */
+  idempotencyKey?: string;
 };
 
 /**
@@ -17,14 +22,18 @@ export type Email = {
  * at http://127.0.0.1:54324 and checked by tests. Never throws: a failed email must
  * not undo the action that triggered it.
  */
-export async function sendEmail(email: Email): Promise<{ sent: boolean }> {
+export async function sendEmail(email: Email): Promise<{ sent: boolean; id?: string | null }> {
   const from = process.env.EMAIL_FROM ?? "RASTA <applications@rasta.test>";
+  const { idempotencyKey, ...message } = email;
   try {
     const apiKey = process.env.RESEND_API_KEY;
     if (apiKey) {
-      const { error } = await new Resend(apiKey).emails.send({ from, ...email });
+      const { data, error } = await new Resend(apiKey).emails.send(
+        { from, ...message },
+        idempotencyKey ? { idempotencyKey } : undefined,
+      );
       if (error) throw new Error(error.message);
-      return { sent: true };
+      return { sent: true, id: data?.id ?? null };
     }
 
     const mailpit = process.env.MAILPIT_URL;
@@ -48,12 +57,16 @@ export async function sendEmail(email: Email): Promise<{ sent: boolean }> {
       return { sent: true };
     }
 
-    console.warn(
-      `[email] No email transport configured; not sent: "${email.subject}" to ${email.to}`,
-    );
+    // Never log the address: no founder data in logs.
+    console.warn(`[email] No email transport configured; not sent: "${email.subject}"`);
     return { sent: false };
   } catch (error) {
-    console.error("[email] Sending failed", error);
+    // The provider's message can repeat the address: never log one.
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(
+      "[email] Sending failed:",
+      message.replace(/[^\s@<>"'`,;:]+@[^\s@<>"'`,;:]+/g, "[address]"),
+    );
     return { sent: false };
   }
 }

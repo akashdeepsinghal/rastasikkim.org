@@ -204,6 +204,8 @@ function describe(h: AuditRow, nameOf: (id: string | null | undefined) => string
   switch (h.action) {
     case "decision.insert":
     case "decision.update":
+      if (!before.released_at && after.released_at)
+        return `${actor} released the results: ${decisionLabels[after.status as DecisionStatus] ?? after.status}`;
       return after.status === "duplicate"
         ? `${actor} marked it as a duplicate`
         : before.status === "duplicate"
@@ -225,6 +227,12 @@ function describe(h: AuditRow, nameOf: (id: string | null | undefined) => string
       return `${actor} removed their review`;
     case "reminder.insert":
       return `${actor} sent a reminder`;
+    case "result_email.sent":
+      return "The result email was sent";
+    case "result_email.failed":
+      return "The result email did not send";
+    case "result_email.no_email":
+      return "No email address for the result: call them";
     default:
       return `${actor}: ${h.action}`;
   }

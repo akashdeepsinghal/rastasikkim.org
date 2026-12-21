@@ -466,6 +466,106 @@ export type Database = {
         };
         Relationships: [];
       };
+      result_batches: {
+        Row: {
+          counts: NonNullable<Json>;
+          id: string;
+          programme: Database["public"]["Enums"]["application_type"];
+          released_at: string;
+          released_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          counts?: NonNullable<Json>;
+          id?: string;
+          programme: Database["public"]["Enums"]["application_type"];
+          released_at?: string;
+          released_by?: string | null;
+        };
+        Update: {
+          counts?: NonNullable<Json>;
+          id?: string;
+          programme?: Database["public"]["Enums"]["application_type"];
+          released_at?: string;
+          released_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "result_batches_released_by_fkey";
+            columns: ["released_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      result_emails: {
+        Row: {
+          application_id: string;
+          attempts: number;
+          batch_id: string;
+          business: string | null;
+          claimed_at: string | null;
+          created_at: string;
+          id: string;
+          last_error: string | null;
+          name: string | null;
+          outcome: Database["public"]["Enums"]["decision_status"];
+          provider_id: string | null;
+          sent_at: string | null;
+          state: Database["public"]["Enums"]["result_email_state"];
+          to_email: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          attempts?: number;
+          batch_id: string;
+          business?: string | null;
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          name?: string | null;
+          outcome: Database["public"]["Enums"]["decision_status"];
+          provider_id?: string | null;
+          sent_at?: string | null;
+          state?: Database["public"]["Enums"]["result_email_state"];
+          to_email?: string | null;
+        };
+        Update: {
+          application_id?: string;
+          attempts?: number;
+          batch_id?: string;
+          business?: string | null;
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          name?: string | null;
+          outcome?: Database["public"]["Enums"]["decision_status"];
+          provider_id?: string | null;
+          sent_at?: string | null;
+          state?: Database["public"]["Enums"]["result_email_state"];
+          to_email?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "result_emails_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: true;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "result_emails_batch_id_fkey";
+            columns: ["batch_id"];
+            isOneToOne: false;
+            referencedRelation: "result_batches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       review_assignments: {
         Row: {
           application_id: string;
@@ -542,6 +642,25 @@ export type Database = {
           submitted_at: string;
         }[];
       };
+      admin_claim_result_emails: {
+        Args: { p_batch: string; p_limit?: number; p_retry_failed?: boolean };
+        Returns: {
+          application_id: string;
+          business: string;
+          id: string;
+          name: string;
+          outcome: Database["public"]["Enums"]["decision_status"];
+          to_email: string;
+        }[];
+      };
+      admin_mark_result_email: {
+        Args: { p_error?: string; p_id: string; p_provider_id?: string; p_sent: boolean };
+        Returns: undefined;
+      };
+      admin_release_results: {
+        Args: { p_type: Database["public"]["Enums"]["application_type"] };
+        Returns: string;
+      };
       admin_unfinished_applications: {
         Args: { p_type: Database["public"]["Enums"]["application_type"] };
         Returns: {
@@ -580,6 +699,7 @@ export type Database = {
         "local_founder" | "founder" | "homestay_owner" | "mentor" | "partner" | "press" | "other";
       decision_status:
         "in_review" | "interview" | "accepted" | "waitlisted" | "declined" | "duplicate";
+      result_email_state: "pending" | "sending" | "sent" | "failed" | "no_email";
       review_recommendation: "accept" | "interview" | "decline";
     };
     CompositeTypes: {
@@ -725,6 +845,7 @@ export const Constants = {
         "declined",
         "duplicate",
       ],
+      result_email_state: ["pending", "sending", "sent", "failed", "no_email"],
       review_recommendation: ["accept", "interview", "decline"],
     },
   },

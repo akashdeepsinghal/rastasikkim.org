@@ -270,3 +270,68 @@ export async function createReview(
   });
   if (error) throw error;
 }
+
+/** Sets a decision directly, as a lead would. */
+export async function setDecision(
+  applicationId: string,
+  status: "in_review" | "interview" | "accepted" | "waitlisted" | "declined" | "duplicate",
+  duplicateOf?: string,
+) {
+  const { error } = await service()
+    .from("application_decisions")
+    .upsert({ application_id: applicationId, status, duplicate_of: duplicateOf ?? null });
+  if (error) throw error;
+}
+
+/**
+ * Declines every sent application of this type that has no decision yet, so a
+ * release is not blocked by applications other tests left behind.
+ */
+export async function decideTheRest(type: "local" | "residency") {
+  const db = service();
+  const { data, error } = await db
+    .from("applications")
+    .select(
+      "id, application_decisions!application_decisions_application_id_fkey(status, released_at)",
+    )
+    .eq("type", type)
+    .neq("status", "draft");
+  if (error) throw error;
+  const open = data.filter((a) => {
+    // One decision per application; the untyped client returns it as a list.
+    const list = a.application_decisions as unknown as
+      { status: string }[] | { status: string } | null;
+    const d = Array.isArray(list) ? list[0] : list;
+    return !d || d.status === "in_review" || d.status === "interview";
+  });
+  for (const a of open) await setDecision(a.id, "declined");
+}
+
+/** The queued result email for an application (the test sets up a failure with it). */
+export async function resultEmail(applicationId: string) {
+  const { data, error } = await service()
+    .from("result_emails")
+    .select("state, to_email, attempts")
+    .eq("application_id", applicationId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function setResultEmailAddress(applicationId: string, email: string) {
+  const { error } = await service()
+    .from("result_emails")
+    .update({ to_email: email })
+    .eq("application_id", applicationId);
+  if (error) throw error;
+}
+
+/** Gives every other refused test address a deliverable one (leftovers from stopped runs). */
+export async function repairRefusedResultEmails(except: string) {
+  const { error } = await service()
+    .from("result_emails")
+    .update({ to_email: `leftover-${Date.now()}@rasta.test` })
+    .eq("to_email", "not-an-email")
+    .neq("application_id", except);
+  if (error) throw error;
+}

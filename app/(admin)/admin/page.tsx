@@ -7,6 +7,7 @@ import { loadApplicationList } from "@/lib/admin/applications";
 import { applicationsClosed } from "@/lib/admin/deadline";
 import { getAdminAccess } from "@/lib/auth/team";
 import { reminderWording } from "@/lib/email/templates/application-reminder";
+import { resultEmailsAllowed } from "@/lib/email/templates/application-result";
 import { getForm } from "@/lib/forms/registry";
 import { withoutYear } from "@/lib/format";
 
@@ -57,6 +58,8 @@ async function AdminHome({ searchParams }: { searchParams: PageProps<"/admin">["
             : []
         }
         reminders={{ approved: reminderWording.approved, closed: applicationsClosed() }}
+        release={list.release}
+        results={{ allowed: resultEmailsAllowed(), date: withoutYear(factText("resultsDate")) }}
       />
     </AdminShell>
   );

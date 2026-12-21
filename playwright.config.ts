@@ -14,8 +14,20 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: /admin-release\.spec\.ts/,
+    },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: /admin-release\.spec\.ts/ },
+    // Releasing results covers every application in a programme, so it runs on its
+    // own, after the rest (or alone with --project release --no-deps).
+    {
+      name: "release",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /admin-release\.spec\.ts/,
+      dependencies: ["desktop", "mobile"],
+    },
   ],
   webServer: {
     // CI runs against the production build; locally the dev server is enough.
