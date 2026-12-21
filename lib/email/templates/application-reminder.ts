@@ -1,13 +1,14 @@
+import { factText, isTbc } from "@/content/facts";
 import type { Email } from "@/lib/email/send";
 import { escapeHtml as escape } from "@/lib/email/html";
 
 /**
  * The reminder a lead can send to a founder who started but has not sent their
- * application. The handoff says this wording "is not written yet", so this is a
- * draft: until the team approves it and sets `approved` to true, the Unfinished
- * tab offers no reminder and the server refuses to send one.
+ * application. Wording approved 21 Dec 2026; set `approved` to false to turn
+ * reminders off again (the Unfinished tab then offers none and the server refuses).
+ * Replies go to the team's inbox (content/facts.ts, contactEmail).
  */
-export const reminderWording = { approved: false } as const;
+export const reminderWording = { approved: true } as const;
 
 type Input = {
   to: string;
@@ -37,5 +38,12 @@ ${lines
   )
   .join("\n")}
 </div></body></html>`;
-  return { to, subject: "Your RASTA application is not sent yet", text: lines.join("\n\n"), html };
+  const replyTo = factText("contactEmail");
+  return {
+    to,
+    subject: "Your RASTA application is not sent yet",
+    text: lines.join("\n\n"),
+    html,
+    ...(isTbc(replyTo) || !replyTo ? {} : { replyTo }),
+  };
 }

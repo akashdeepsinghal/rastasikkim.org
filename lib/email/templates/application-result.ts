@@ -4,20 +4,11 @@ import type { Email } from "@/lib/email/send";
 import type { ApplicationType } from "@/lib/forms/engine";
 
 /**
- * The result emails founders get when results are released. The handoff says this
- * wording "is not written yet", so these are drafts: until the team approves them
- * and sets `approved` to true, results cannot be released on the live site.
+ * The result emails founders get when results are released (wording approved 21 Dec
+ * 2026). Replies go to the team's inbox (content/facts.ts, contactEmail), the one
+ * that already gets every new application, so "reply to this email" reaches someone.
+ * Release itself stays locked until the results date (lib/admin/deadline.ts).
  */
-export const resultWording = { approved: false } as const;
-
-/**
- * Whether result emails may be sent. Outside production, tests may send the drafts
- * (they go to the local mail catcher) by setting ALLOW_DRAFT_EMAILS=true.
- */
-export function resultEmailsAllowed(): boolean {
-  if (resultWording.approved) return true;
-  return process.env.ALLOW_DRAFT_EMAILS === "true" && process.env.VERCEL_ENV !== "production";
-}
 
 export type Outcome = "accepted" | "waitlisted" | "declined";
 
@@ -90,5 +81,6 @@ ${lines
   )
   .join("\n")}
 </div></body></html>`;
-  return { to, subject, text: lines.join("\n\n"), html };
+  const replyTo = fact("contactEmail");
+  return { to, subject, text: lines.join("\n\n"), html, ...(replyTo ? { replyTo } : {}) };
 }

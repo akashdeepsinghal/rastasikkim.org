@@ -14,3 +14,24 @@ export function applicationsCloseAt(deadline = factText("applicationDeadline")):
 export function applicationsClosed(now = new Date(), closeAt = applicationsCloseAt()): boolean {
   return closeAt !== null && now.getTime() > closeAt.getTime();
 }
+
+/**
+ * When results may be released: the start of the results day in India
+ * (content/facts.ts, resultsDate). Null if the date is not confirmed.
+ */
+export function resultsOpenAt(date = factText("resultsDate")): Date | null {
+  const span = parseDateSpan(date);
+  return span ? new Date(`${span.start}T00:00:00.000+05:30`) : null;
+}
+
+/**
+ * Release stays locked until the results date, and while that date is not confirmed.
+ * Outside production, tests may open it early with ALLOW_EARLY_RESULTS=true (emails
+ * then go to the local mail catcher).
+ */
+export function resultsOpen(now = new Date(), openAt = resultsOpenAt()): boolean {
+  if (process.env.ALLOW_EARLY_RESULTS === "true" && process.env.VERCEL_ENV !== "production") {
+    return true;
+  }
+  return openAt !== null && now.getTime() >= openAt.getTime();
+}

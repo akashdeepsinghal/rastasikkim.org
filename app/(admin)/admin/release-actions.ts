@@ -2,13 +2,13 @@
 
 import { z } from "zod";
 
+import { factText } from "@/content/facts";
+import { resultsOpen, resultsOpenAt } from "@/lib/admin/deadline";
 import { sendResultRound, type ClaimedEmail, type ResultStore } from "@/lib/admin/release";
 import { AdminAccessError, requireLead } from "@/lib/auth/team";
 import { sendEmail } from "@/lib/email/send";
-import {
-  applicationResultEmail,
-  resultEmailsAllowed,
-} from "@/lib/email/templates/application-result";
+import { applicationResultEmail } from "@/lib/email/templates/application-result";
+import { withoutYear } from "@/lib/format";
 import { absoluteUrl } from "@/lib/seo/site";
 import { createClient } from "@/lib/supabase/server";
 
@@ -117,18 +117,20 @@ async function sendBatch(
 
 /**
  * Locks every decision, updates what founders see and emails each founder once.
- * Refused while anything is In review or Interview, or until the email wording
- * is approved.
+ * Refused before the results date (content/facts.ts, resultsDate) and while
+ * anything is In review or Interview.
  */
 export async function releaseResults(programme: unknown): Promise<ReleaseResult> {
   const denied = await asLead();
   if (denied) return denied;
   const parsed = programmeSchema.safeParse(programme);
   if (!parsed.success) return { ok: false, message: "Choose a programme." };
-  if (!resultEmailsAllowed()) {
+  if (!resultsOpen()) {
     return {
       ok: false,
-      message: "Results stay closed until the team approves the result emails' wording.",
+      message: resultsOpenAt()
+        ? `Results can go out from ${withoutYear(factText("resultsDate"))}. Nothing was sent.`
+        : "The results date is not confirmed yet. Nothing was sent.",
     };
   }
 
@@ -155,12 +157,6 @@ export async function sendRemainingResults(programme: unknown): Promise<ReleaseR
   if (denied) return denied;
   const parsed = programmeSchema.safeParse(programme);
   if (!parsed.success) return { ok: false, message: "Choose a programme." };
-  if (!resultEmailsAllowed()) {
-    return {
-      ok: false,
-      message: "Results stay closed until the team approves the result emails' wording.",
-    };
-  }
 
   const supabase = await createClient();
   const { data: batch, error } = await supabase

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { factText } from "@/content/facts";
+import { resultsOpen, resultsOpenAt } from "@/lib/admin/deadline";
 import {
   resultKey,
   sendResultRound,
@@ -9,11 +11,19 @@ import {
 } from "@/lib/admin/release";
 import type { Email } from "@/lib/email/send";
 import {
-  applicationResultEmail,
-  resultEmailsAllowed,
-  resultWording,
-  type Outcome,
-} from "@/lib/email/templates/application-result";
+  applicationReminderEmail,
+  reminderWording,
+} from "@/lib/email/templates/application-reminder";
+import { applicationResultEmail, type Outcome } from "@/lib/email/templates/application-result";
+import { withoutYear } from "@/lib/format";
+
+// The release action, with a lead signed in and a database that records whether it was reached.
+const db = vi.hoisted(() => ({ createClient: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: db.createClient }));
+vi.mock("@/lib/auth/team", () => ({
+  AdminAccessError: class AdminAccessError extends Error {},
+  requireLead: async () => ({ id: "lead", isLead: true }),
+}));
 
 /*
  * Releasing results is safe to retry: a fake store that behaves like the database
@@ -193,15 +203,15 @@ describe("sending result emails", () => {
   });
 });
 
-describe("result emails", () => {
-  const base = {
-    to: "founder@example.test",
-    name: "Pema",
-    business: "Hill Loom",
-    type: "local" as const,
-    statusUrl: "https://www.rastasikkim.org/apply/status",
-  };
+const base = {
+  to: "founder@example.test",
+  name: "Pema",
+  business: "Hill Loom",
+  type: "local" as const,
+  statusUrl: "https://www.rastasikkim.org/apply/status",
+};
 
+describe("result emails", () => {
   it.each(outcomes)("%s: plain copy, a link to the status page, no placeholders", (outcome) => {
     const email = applicationResultEmail({ ...base, outcome });
     expect(email.subject).toMatch(/^Your RASTA application/);
@@ -242,18 +252,83 @@ describe("result emails", () => {
   });
 });
 
-describe("result emails are off until the wording is approved", () => {
-  afterEach(() => vi.unstubAllEnvs());
+describe("replies reach the team", () => {
+  const team = factText("contactEmail");
 
-  it("is a draft today", () => {
-    expect(resultWording.approved).toBe(false);
-    expect(resultEmailsAllowed()).toBe(false);
+  it("result emails reply to the team's inbox", () => {
+    for (const outcome of outcomes) {
+      expect(applicationResultEmail({ ...base, outcome }).replyTo).toBe(team);
+    }
   });
 
-  it("tests may send the drafts locally, never in production", () => {
-    vi.stubEnv("ALLOW_DRAFT_EMAILS", "true");
-    expect(resultEmailsAllowed()).toBe(true);
+  it("reminders are on and reply to the team's inbox", () => {
+    expect(reminderWording.approved).toBe(true);
+    const email = applicationReminderEmail({
+      to: "f@example.test",
+      name: "Pema",
+      applyUrl: "https://www.rastasikkim.org/apply",
+      deadline: "28 December 2026",
+    });
+    expect(email.replyTo).toBe(team);
+    expect(email.text).toContain("reply to this email and the team will help");
+    expect(email.text).not.toMatch(/[—–]|\[TBC/);
+  });
+});
+
+describe("release is locked until the results date", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    db.createClient.mockReset();
+  });
+
+  it("opens at the start of the results day, India time", () => {
+    const openAt = resultsOpenAt("2 January 2027");
+    expect(openAt?.toISOString()).toBe("2027-01-01T18:30:00.000Z");
+    expect(resultsOpen(new Date("2027-01-01T23:59:59+05:30"), openAt)).toBe(false);
+    expect(resultsOpen(new Date("2027-01-02T00:00:00+05:30"), openAt)).toBe(true);
+  });
+
+  it("stays locked while the date is not confirmed, and the confirmed date reads", () => {
+    expect(resultsOpenAt("[TBC: results date]")).toBeNull();
+    expect(resultsOpen(new Date("2030-01-01"), null)).toBe(false);
+    expect(resultsOpenAt()).not.toBeNull();
+  });
+
+  it("tests may open it early, never in production", () => {
+    const openAt = resultsOpenAt("2 January 2027");
+    const before = new Date("2026-12-21T12:00:00+05:30");
+    vi.stubEnv("ALLOW_EARLY_RESULTS", "true");
+    expect(resultsOpen(before, openAt)).toBe(true);
     vi.stubEnv("VERCEL_ENV", "production");
-    expect(resultEmailsAllowed()).toBe(false);
+    expect(resultsOpen(before, openAt)).toBe(false);
+  });
+
+  it("the server refuses a release before the date, without reaching the database", async () => {
+    vi.stubEnv("ALLOW_EARLY_RESULTS", "");
+    const openAt = resultsOpenAt()!;
+    const { releaseResults } = await import("@/app/(admin)/admin/release-actions");
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(openAt.getTime() - 1);
+    expect(await releaseResults("local")).toEqual({
+      ok: false,
+      message: `Results can go out from ${withoutYear(factText("resultsDate"))}. Nothing was sent.`,
+    });
+    expect(db.createClient).not.toHaveBeenCalled();
+
+    // From the date on, the request reaches the database (which still checks decisions).
+    db.createClient.mockResolvedValue({
+      rpc: async () => ({
+        data: null,
+        error: { code: "P0001", message: "2 applications still need a decision." },
+      }),
+    });
+    vi.setSystemTime(openAt);
+    expect(await releaseResults("local")).toEqual({
+      ok: false,
+      message: "2 applications still need a decision. Nothing was sent.",
+    });
+    expect(db.createClient).toHaveBeenCalledOnce();
   });
 });

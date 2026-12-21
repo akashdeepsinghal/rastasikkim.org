@@ -5,7 +5,11 @@ import {
   createPerson,
   createReview,
   createSentApplication,
+  emailsTo,
+  latestEmailTo,
+  remindersOpen,
   signInToAdmin,
+  teamInbox,
   uniquePhone,
 } from "./helpers/admin";
 import { supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
@@ -176,12 +180,23 @@ test.describe("applications list", () => {
     const item = page.getByRole("listitem").filter({ hasText: `Drafter ${n}` });
     await expect(item).toContainText(email);
     await expect(item).toContainText("Stopped at step 2 of 5: About your business");
-    await expect(item.getByRole("button", { name: "Email a reminder" })).toBeDisabled();
-    await expect(
-      page
-        .getByRole("main")
-        .getByText("Reminder emails are off until the team approves their wording."),
-    ).toBeVisible();
+
+    if (!remindersOpen()) {
+      await expect(item.getByRole("button", { name: "Email a reminder" })).toBeDisabled();
+      await expect(
+        page.getByRole("main").getByText("Applications have closed, so reminders are off."),
+      ).toBeVisible();
+    } else {
+      // One reminder a day; replies go to the team. The email goes to the local mail catcher.
+      await item.getByRole("button", { name: "Email a reminder" }).click();
+      await expect(item.getByRole("status")).toHaveText("Reminder sent.");
+      await expect(item.getByRole("button", { name: "Reminder sent today" })).toBeDisabled();
+      await expect.poll(() => emailsTo(page.request, email)).toBe(1);
+      expect(await latestEmailTo(page.request, email)).toMatchObject({
+        subject: "Your RASTA application is not sent yet",
+        replyTo: [teamInbox],
+      });
+    }
 
     const html = await response!.text();
     const rsc = await (

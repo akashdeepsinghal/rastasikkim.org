@@ -144,6 +144,41 @@ export async function signInCodeFor(request: APIRequestContext, email: string): 
   return code!;
 }
 
+/*
+ * Facts from content/facts.ts, which is server-only: browser tests state them, as
+ * pages.spec.ts does, and fail if the site disagrees.
+ */
+export const teamInbox = "rastasikkim@gmail.com";
+/** Applications close at the end of 28 December 2026, India time. */
+export const remindersOpen = () => Date.now() <= Date.parse("2026-12-28T23:59:59.999+05:30");
+/** Release opens at the start of 2 January 2027, India time (or earlier in tests). */
+export const resultsOpen = () =>
+  process.env.ALLOW_EARLY_RESULTS === "true" ||
+  Date.now() >= Date.parse("2027-01-02T00:00:00.000+05:30");
+
+/** The newest email the local mail catcher holds for this address. */
+export async function latestEmailTo(
+  request: APIRequestContext,
+  email: string,
+): Promise<{ subject: string; replyTo: string[]; text: string } | null> {
+  const query = encodeURIComponent(`to:"${email}"`);
+  const search = (await (
+    await request.get(`${mailpitUrl}/api/v1/search?query=${query}`)
+  ).json()) as { messages: { ID: string }[] };
+  const id = search.messages[0]?.ID;
+  if (!id) return null;
+  const message = (await (await request.get(`${mailpitUrl}/api/v1/message/${id}`)).json()) as {
+    Subject: string;
+    ReplyTo: { Address: string }[] | null;
+    Text: string;
+  };
+  return {
+    subject: message.Subject,
+    replyTo: (message.ReplyTo ?? []).map((r) => r.Address),
+    text: message.Text,
+  };
+}
+
 /** How many emails the local mail catcher holds for this address. */
 export async function emailsTo(request: APIRequestContext, email: string): Promise<number> {
   const query = encodeURIComponent(`to:"${email}"`);

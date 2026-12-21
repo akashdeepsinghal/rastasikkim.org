@@ -23,7 +23,7 @@ type Props = {
   programme: "local" | "residency";
   rows: ListRow[];
   release: ReleaseStatus;
-  /** False until the team approves the result emails' wording. */
+  /** False until the results date (content/facts.ts, resultsDate). */
   allowed: boolean;
   /** "2 January" */
   resultsDate: string;
@@ -159,11 +159,14 @@ export function ReleasePanel({
     title = "Every application has a decision";
     body = (
       <p id={`${id}-why`} className="text-ink-soft">
-        The result emails are drafts until the team approves their wording, so results cannot go out
-        yet: {summary(o)}.
+        Email all founders turns on {resultsDate}, the results date. Ready to send: {summary(o)}.
       </p>
     );
-    action = <Button disabled>Email all founders</Button>;
+    action = (
+      <Button disabled aria-describedby={`${id}-why`}>
+        Email all founders
+      </Button>
+    );
   } else {
     title = "Every application has a decision";
     body = (
@@ -203,8 +206,7 @@ export function ReleasePanel({
             Email {plural(founders, "founder", "founders")} now?
           </h3>
           <p id={`${id}-confirm-text`} className="text-ink-soft">
-            {summary(o)}. This cannot be undone: every decision locks. Results are planned for{" "}
-            {resultsDate}.
+            {summary(o)}. This cannot be undone: every decision locks.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={pending} onClick={() => run(() => releaseResults(programme))}>

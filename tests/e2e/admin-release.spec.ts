@@ -6,11 +6,14 @@ import {
   createSentApplication,
   decideTheRest,
   emailsTo,
+  latestEmailTo,
   resultEmail,
   setDecision,
   repairRefusedResultEmails,
+  resultsOpen,
   setResultEmailAddress,
   signInToAdmin,
+  teamInbox,
   uniquePhone,
 } from "./helpers/admin";
 import { supabaseReady, supabaseSkipReason } from "./helpers/auth";
@@ -64,8 +67,8 @@ test.describe("releasing results", () => {
     page,
   }) => {
     test.skip(
-      process.env.ALLOW_DRAFT_EMAILS !== "true",
-      "The result emails are drafts: start the server with ALLOW_DRAFT_EMAILS=true to send them locally.",
+      !resultsOpen(),
+      "Release opens on the results date: run with ALLOW_EARLY_RESULTS=true (server and tests) to test it sooner.",
     );
     const n = unique();
     const residency = { type: "residency" as const };
@@ -127,6 +130,10 @@ test.describe("releasing results", () => {
     expect(await emailsTo(page.request, accepted.applicant.email)).toBe(1);
     expect(await emailsTo(page.request, waitlisted.applicant.email)).toBe(1);
     expect(await emailsTo(page.request, duplicate.applicant.email)).toBe(0);
+    expect(await latestEmailTo(page.request, accepted.applicant.email)).toMatchObject({
+      subject: "Your RASTA application: you have a place",
+      replyTo: [teamInbox],
+    });
     expect(await resultEmail(duplicate.id)).toBeNull();
     expect(await resultEmail(failing.id)).toMatchObject({ state: "failed" });
 

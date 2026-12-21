@@ -4,10 +4,9 @@ import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-she
 import { ApplicationsList } from "@/components/admin/applications-list";
 import { factText, isTbc } from "@/content/facts";
 import { loadApplicationList } from "@/lib/admin/applications";
-import { applicationsClosed } from "@/lib/admin/deadline";
+import { applicationsClosed, resultsOpen } from "@/lib/admin/deadline";
 import { getAdminAccess } from "@/lib/auth/team";
 import { reminderWording } from "@/lib/email/templates/application-reminder";
-import { resultEmailsAllowed } from "@/lib/email/templates/application-result";
 import { getForm } from "@/lib/forms/registry";
 import { withoutYear } from "@/lib/format";
 
@@ -59,7 +58,7 @@ async function AdminHome({ searchParams }: { searchParams: PageProps<"/admin">["
         }
         reminders={{ approved: reminderWording.approved, closed: applicationsClosed() }}
         release={list.release}
-        results={{ allowed: resultEmailsAllowed(), date: withoutYear(factText("resultsDate")) }}
+        results={{ allowed: resultsOpen(), date: withoutYear(factText("resultsDate")) }}
       />
     </AdminShell>
   );
