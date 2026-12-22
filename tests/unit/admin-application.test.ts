@@ -126,8 +126,9 @@ describe("the application page, from the form config", () => {
 
   it("option labels from the form config, and help areas in form order", () => {
     expect(fieldOf("efe9218d", "stage")).toMatchObject({ value: "Growing, and ready to do more" });
-    expect(fieldOf("efe9218d", "areas")).toEqual({
+    expect(fieldOf("efe9218d", "areas")).toMatchObject({
       name: "areas",
+      step: "help",
       kind: "tags",
       label: "Which areas would you like help with?",
       values: [

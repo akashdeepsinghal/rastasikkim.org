@@ -100,6 +100,40 @@ export async function createSentApplication(
   return { id: data.id, business, founder, applicant };
 }
 
+/**
+ * A lead's earlier change to one answer, written straight to the database (as
+ * admin_edit_answers would) so a test can start from an edited application.
+ */
+export async function recordAnswerEdit(
+  applicationId: string,
+  edit: { step: string; field: string; before: unknown; after: unknown; by: string },
+) {
+  const db = service();
+  const { data: app, error } = await db
+    .from("applications")
+    .select("answers")
+    .eq("id", applicationId)
+    .single();
+  if (error) throw error;
+  const answers = app.answers as Record<string, Record<string, unknown>>;
+  const { error: updateError } = await db
+    .from("applications")
+    .update({
+      answers: { ...answers, [edit.step]: { ...answers[edit.step], [edit.field]: edit.after } },
+    })
+    .eq("id", applicationId);
+  if (updateError) throw updateError;
+  const { error: insertError } = await db.from("application_answer_edits").insert({
+    application_id: applicationId,
+    step: edit.step,
+    field: edit.field,
+    before: edit.before,
+    after: edit.after,
+    edited_by: edit.by,
+  });
+  if (insertError) throw insertError;
+}
+
 /** A draft from a new applicant: never visible to the team, beyond contact details to leads. */
 export async function createDraftApplication(
   label: string,

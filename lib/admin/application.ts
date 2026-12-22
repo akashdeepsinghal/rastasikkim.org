@@ -1,6 +1,10 @@
 import "server-only";
 
-import { applicationSections, type SectionView } from "@/lib/admin/application-view";
+import {
+  applicationSections,
+  type AnswerEditRow,
+  type SectionView,
+} from "@/lib/admin/application-view";
 import { checksFor, normaliseEmail, phoneKey, type Check } from "@/lib/admin/checks";
 import { longAnswer } from "@/lib/admin/display";
 import type { DecisionStatus } from "@/lib/admin/list";
@@ -33,6 +37,8 @@ export type ApplicationDetail = {
   sentLabel: string | null;
   checks: Check[];
   sections: SectionView[];
+  /** When the answers last changed: a lead's edit must start from this version. */
+  answersUpdatedAt: string;
   record: RecordRow[];
   twin: TwinView | null;
 };
@@ -71,7 +77,7 @@ export async function loadApplication(
   const answers = (app.answers ?? {}) as Answers;
   const local = type === "local";
 
-  const [siblings, decisions, cohorts] = await Promise.all([
+  const [siblings, decisions, cohorts, edits] = await Promise.all([
     supabase
       .from("applications")
       .select("id, answers, submitted_at")
@@ -79,9 +85,32 @@ export async function loadApplication(
       .neq("status", "draft"),
     supabase.from("application_decisions").select("application_id, status, duplicate_of"),
     openCohortOptions(type),
+    // Row-level security leaves out edits to private fields for reviewers.
+    supabase
+      .from("application_answer_edits")
+      .select("step, field, before, edited_by, edited_at")
+      .eq("application_id", app.id)
+      .order("edited_at")
+      .order("id"),
   ]);
   if (siblings.error) throw siblings.error;
   if (decisions.error) throw decisions.error;
+  if (edits.error) throw edits.error;
+
+  const editorIds = [...new Set(edits.data.map((e) => e.edited_by).filter((id) => id !== null))];
+  const { data: editors } = editorIds.length
+    ? await supabase.from("profiles").select("id, full_name, email").in("id", editorIds)
+    : { data: [] };
+  const editRows: AnswerEditRow[] = edits.data.map((e) => {
+    const p = (editors ?? []).find((x) => x.id === e.edited_by);
+    return {
+      step: e.step,
+      field: e.field,
+      before: e.before,
+      by: e.edited_by === member.id ? "you" : p?.full_name?.trim() || p?.email || "a team member",
+      at: formatIndiaDateTime(e.edited_at),
+    };
+  });
 
   const decisionOf = new Map(decisions.data.map((d) => [d.application_id, d]));
   const decision = (decisionOf.get(app.id)?.status ?? "in_review") as DecisionStatus;
@@ -146,6 +175,11 @@ export async function loadApplication(
 
   const editedAfter =
     app.submitted_at !== null && Date.parse(app.answers_updated_at) > Date.parse(app.submitted_at);
+  // Since 18 Dec 2026 only leads change sent answers; their last change sets answers_updated_at.
+  const lastTeamEdit = edits.data.at(-1)?.edited_at;
+  const teamEditedLast =
+    lastTeamEdit !== undefined &&
+    Date.parse(lastTeamEdit) >= Date.parse(app.answers_updated_at) - 1000;
   const cohortName = app.cohort_id ? cohorts.find((c) => c.value === app.cohort_id)?.label : null;
 
   return {
@@ -167,7 +201,9 @@ export async function loadApplication(
       ctx: formContext(cohorts),
       consentedAt: app.consented_at,
       isLead: member.isLead,
+      edits: editRows,
     }),
+    answersUpdatedAt: app.answers_updated_at,
     record: [
       { label: "Started", value: formatIndiaDateTime(app.created_at) },
       {
@@ -176,7 +212,11 @@ export async function loadApplication(
       },
       {
         label: "Edited after sending",
-        value: editedAfter ? formatIndiaDateTime(app.answers_updated_at) : "No",
+        value: !editedAfter
+          ? "No"
+          : teamEditedLast
+            ? `By the team, ${formatIndiaDateTime(app.answers_updated_at)}`
+            : formatIndiaDateTime(app.answers_updated_at),
         warn: editedAfter,
       },
       { label: "Programme", value: local ? "Local founders" : "Rey residency" },

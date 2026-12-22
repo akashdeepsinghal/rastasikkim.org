@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-shell";
+import { AnswerEditor, EditAllButton, EditBar, FieldRow } from "@/components/admin/answer-editor";
 import { CopyButton, LongAnswer } from "@/components/admin/answer-parts";
 import { ReviewPanel, ScoreButton } from "@/components/admin/review-panel";
 import { StatusChip } from "@/components/admin/status-chip";
@@ -158,101 +159,105 @@ function Application({
 }) {
   const title = a.business ?? "Business name not given";
   return (
-    <article className="flex max-w-[880px] min-w-0 flex-col gap-10">
-      <header className="flex flex-col gap-3">
-        <h1
-          className={cn(
-            "font-heading leading-[1.15] font-medium tracking-[-0.01em] text-balance break-words",
-            isLongTitle(title) ? "text-[28px]" : "text-[40px] leading-[1.1]",
-          )}
-        >
-          {title}
-        </h1>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[16px] text-ink-soft">
-          <StatusChip status={a.decision} />
-          <span>
-            {a.founder ?? "Name not given"}
-            {a.place ? `, ${a.place}` : ""}.{a.sentLabel ? ` Sent ${a.sentLabel}.` : ""}
-          </span>
-        </p>
-      </header>
+    <AnswerEditor applicationId={a.id} answersUpdatedAt={a.answersUpdatedAt} canEdit={isLead}>
+      <article className="flex max-w-[880px] min-w-0 flex-col gap-10">
+        <header className="flex flex-col gap-3">
+          <h1
+            className={cn(
+              "font-heading leading-[1.15] font-medium tracking-[-0.01em] text-balance break-words",
+              isLongTitle(title) ? "text-[28px]" : "text-[40px] leading-[1.1]",
+            )}
+          >
+            {title}
+          </h1>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[16px] text-ink-soft">
+            <StatusChip status={a.decision} />
+            <span>
+              {a.founder ?? "Name not given"}
+              {a.place ? `, ${a.place}` : ""}.{a.sentLabel ? ` Sent ${a.sentLabel}.` : ""}
+            </span>
+          </p>
+          <EditAllButton />
+        </header>
 
-      {a.checks.length > 0 || a.twin ? (
-        <section
-          aria-labelledby="worth-checking"
-          className="flex flex-col gap-3 rounded-xl bg-check-bg px-5 py-5 sm:px-6"
-        >
-          <h2 id="worth-checking" className="font-sans text-[18px] font-semibold">
-            Worth checking
+        {a.checks.length > 0 || a.twin ? (
+          <section
+            aria-labelledby="worth-checking"
+            className="flex flex-col gap-3 rounded-xl bg-check-bg px-5 py-5 sm:px-6"
+          >
+            <h2 id="worth-checking" className="font-sans text-[18px] font-semibold">
+              Worth checking
+            </h2>
+            {a.checks.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {a.checks.map((check) => (
+                  <li key={check.key} className="flex gap-2">
+                    <svg
+                      aria-hidden
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      className="mt-[5px] shrink-0 text-check"
+                    >
+                      <path d="M8 2 14.5 13.5h-13Z" strokeLinejoin="round" />
+                      <path d="M8 6.5v3.2M8 11.4v.4" />
+                    </svg>
+                    <span>
+                      <strong className="font-semibold text-check">{check.label}.</strong>{" "}
+                      {check.reason}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {a.twin ? <TwinPanel currentId={a.id} twin={a.twin} isLead={isLead} /> : null}
+          </section>
+        ) : null}
+
+        {a.sections.map((section) => (
+          <Section key={section.id} section={section} />
+        ))}
+
+        <section aria-labelledby="record" className="flex flex-col gap-4 border-t border-line pt-8">
+          <h2 id="record" className="font-sans text-[22px] font-semibold">
+            Application record
           </h2>
-          {a.checks.length > 0 ? (
-            <ul className="flex flex-col gap-2">
-              {a.checks.map((check) => (
-                <li key={check.key} className="flex gap-2">
-                  <svg
-                    aria-hidden
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    className="mt-[5px] shrink-0 text-check"
-                  >
-                    <path d="M8 2 14.5 13.5h-13Z" strokeLinejoin="round" />
-                    <path d="M8 6.5v3.2M8 11.4v.4" />
-                  </svg>
-                  <span>
-                    <strong className="font-semibold text-check">{check.label}.</strong>{" "}
-                    {check.reason}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {a.twin ? <TwinPanel currentId={a.id} twin={a.twin} isLead={isLead} /> : null}
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,220px)_1fr]">
+            {a.record.map((row) => (
+              <RecordItem key={row.label} row={row} />
+            ))}
+          </dl>
+          <p className="text-small text-ink-soft">Times are India time.</p>
         </section>
-      ) : null}
 
-      {a.sections.map((section) => (
-        <Section key={section.id} section={section} />
-      ))}
-
-      <section aria-labelledby="record" className="flex flex-col gap-4 border-t border-line pt-8">
-        <h2 id="record" className="font-sans text-[22px] font-semibold">
-          Application record
-        </h2>
-        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,220px)_1fr]">
-          {a.record.map((row) => (
-            <RecordItem key={row.label} row={row} />
-          ))}
-        </dl>
-        <p className="text-small text-ink-soft">Times are India time.</p>
-      </section>
-
-      {history ? (
-        <section
-          aria-labelledby="history"
-          className="flex flex-col gap-4 border-t border-line pt-8"
-        >
-          <h2 id="history" className="font-sans text-[22px] font-semibold">
-            History
-          </h2>
-          {history.length === 0 ? (
-            <p className="text-ink-soft">Nothing has changed since it was sent.</p>
-          ) : (
-            <ol className="flex flex-col gap-2">
-              {history.map((item, i) => (
-                <li key={i} className="flex flex-wrap gap-x-3">
-                  <span className="text-small text-ink-soft tabular-nums">{item.at}</span>
-                  <span>{item.text}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      ) : null}
-    </article>
+        {history ? (
+          <section
+            aria-labelledby="history"
+            className="flex flex-col gap-4 border-t border-line pt-8"
+          >
+            <h2 id="history" className="font-sans text-[22px] font-semibold">
+              History
+            </h2>
+            {history.length === 0 ? (
+              <p className="text-ink-soft">Nothing has changed since it was sent.</p>
+            ) : (
+              <ol className="flex flex-col gap-2">
+                {history.map((item, i) => (
+                  <li key={i} className="flex flex-wrap gap-x-3">
+                    <span className="text-small text-ink-soft tabular-nums">{item.at}</span>
+                    <span>{item.text}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        ) : null}
+        <EditBar />
+      </article>
+    </AnswerEditor>
   );
 }
 
@@ -270,25 +275,37 @@ function Section({ section }: { section: SectionView }) {
       {short.length > 0 ? (
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,220px)_1fr]">
           {short.map((field) => (
-            <div key={field.name} className="contents">
-              <dt className="text-small text-ink-soft sm:pt-0.5">{field.label}</dt>
-              <dd className="min-w-0">
-                <Value field={field} />
-              </dd>
-            </div>
+            <FieldRow
+              key={field.name}
+              step={field.step}
+              name={field.name}
+              label={field.label}
+              layout="row"
+              edit={field.edit}
+              edited={field.edited}
+            >
+              <Value field={field} />
+            </FieldRow>
           ))}
         </dl>
       ) : null}
       {long.map((field) =>
         field.kind === "long" ? (
-          <div key={field.name} className="flex flex-col gap-2">
-            <h3 className="font-sans font-semibold text-teal">{field.label}</h3>
+          <FieldRow
+            key={field.name}
+            step={field.step}
+            name={field.name}
+            label={field.label}
+            layout="long"
+            edit={field.edit}
+            edited={field.edited}
+          >
             {field.value ? (
               <LongAnswer text={field.value} preview={field.preview} words={field.words} />
             ) : (
               <NotGiven />
             )}
-          </div>
+          </FieldRow>
         ) : null,
       )}
     </section>

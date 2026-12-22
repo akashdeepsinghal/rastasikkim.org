@@ -3,6 +3,58 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      application_answer_edits: {
+        Row: {
+          after: Json | null;
+          application_id: string;
+          before: Json | null;
+          edited_at: string;
+          edited_by: string | null;
+          field: string;
+          id: number;
+          private: boolean;
+          step: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          after?: Json | null;
+          application_id: string;
+          before?: Json | null;
+          edited_at?: string;
+          edited_by?: string | null;
+          field: string;
+          id?: never;
+          private?: boolean;
+          step: string;
+        };
+        Update: {
+          after?: Json | null;
+          application_id?: string;
+          before?: Json | null;
+          edited_at?: string;
+          edited_by?: string | null;
+          field?: string;
+          id?: never;
+          private?: boolean;
+          step?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "application_answer_edits_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "application_answer_edits_edited_by_fkey";
+            columns: ["edited_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       application_cofounders: {
         Row: {
           application_id: string;
@@ -652,6 +704,10 @@ export type Database = {
           outcome: Database["public"]["Enums"]["decision_status"];
           to_email: string;
         }[];
+      };
+      admin_edit_answers: {
+        Args: { p_application_id: string; p_changes: Json; p_expected: string; p_promoted: Json };
+        Returns: string;
       };
       admin_mark_result_email: {
         Args: { p_error?: string; p_id: string; p_provider_id?: string; p_sent: boolean };

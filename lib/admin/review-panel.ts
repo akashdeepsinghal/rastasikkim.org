@@ -12,6 +12,7 @@ import {
 import type { TeamMember } from "@/lib/auth/team";
 import { formatIndiaDateTime } from "@/lib/format";
 import type { ApplicationType } from "@/lib/forms/engine";
+import { getForm } from "@/lib/forms/registry";
 import { createClient } from "@/lib/supabase/server";
 
 export type TeamReview = ReviewDraft & {
@@ -188,7 +189,7 @@ export async function loadReviewPanel(
     history: member.isLead
       ? (audit.data ?? []).map((h) => ({
           at: formatIndiaDateTime(h.created_at),
-          text: describe(h, nameOf),
+          text: describe(h, nameOf, (step, field) => fieldLabel(type, step, field)),
         }))
       : null,
   };
@@ -196,8 +197,21 @@ export async function loadReviewPanel(
 
 type AuditRow = { actor_id: string | null; action: string; before: unknown; after: unknown };
 
+/** The question as the founder saw it, for "changed “Your email”". */
+function fieldLabel(type: ApplicationType, step: string, field: string): string {
+  return (
+    getForm(type)
+      .steps.find((s) => s.id === step)
+      ?.fields.find((f) => f.name === field)?.label ?? `${step}.${field}`
+  );
+}
+
 /** One line of history, in plain words. */
-function describe(h: AuditRow, nameOf: (id: string | null | undefined) => string): string {
+function describe(
+  h: AuditRow,
+  nameOf: (id: string | null | undefined) => string,
+  labelOf: (step: string, field: string) => string,
+): string {
   const actor = h.actor_id ? nameOf(h.actor_id) : "The team";
   const after = (h.after ?? {}) as Record<string, string | null>;
   const before = (h.before ?? {}) as Record<string, string | null>;
@@ -225,6 +239,8 @@ function describe(h: AuditRow, nameOf: (id: string | null | undefined) => string
       return `${actor} changed their review`;
     case "review.removed":
       return `${actor} removed their review`;
+    case "answer_edit.insert":
+      return `${actor} changed the answer to “${labelOf(after.step ?? "", after.field ?? "")}”`;
     case "reminder.insert":
       return `${actor} sent a reminder`;
     case "result_email.sent":
