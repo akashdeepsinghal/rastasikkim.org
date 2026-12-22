@@ -3,6 +3,7 @@
 import { useState, type Ref } from "react";
 
 import { CODE_LENGTH, codeDigits, isCompleteCode } from "@/lib/auth/admin-sign-in";
+import { submitOnEnter } from "@/lib/submit-on-enter";
 import { cn } from "@/lib/utils";
 
 type CodeInputProps = {
@@ -77,6 +78,7 @@ export function CodeInput({
           event.preventDefault();
           update(codeDigits(event.clipboardData.getData("text")));
         }}
+        onKeyDown={submitOnEnter}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         aria-invalid={invalid || undefined}

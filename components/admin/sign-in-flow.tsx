@@ -14,6 +14,7 @@ import {
   RESEND_AFTER_SECONDS,
   verifyMessages,
 } from "@/lib/auth/admin-sign-in";
+import { submitOnEnter } from "@/lib/submit-on-enter";
 
 export type BlockedAs = { email: string | null; isAnonymous: boolean };
 
@@ -250,6 +251,7 @@ export function AdminSignIn({ blocked }: { blocked: BlockedAs | null }) {
             inputMode="email"
             autoComplete="email"
             autoCapitalize="none"
+            onKeyDown={submitOnEnter}
             placeholder="you@example.com"
             defaultValue={email}
             aria-invalid={emailError ? true : undefined}

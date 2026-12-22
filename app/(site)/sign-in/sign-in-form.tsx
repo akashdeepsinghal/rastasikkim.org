@@ -14,6 +14,7 @@ import {
   RESEND_AFTER_SECONDS,
   verifyMessages,
 } from "@/lib/auth/admin-sign-in";
+import { submitOnEnter } from "@/lib/submit-on-enter";
 
 import { sendSignInCode, verifySignInCode, type SignInState } from "./actions";
 
@@ -183,6 +184,7 @@ function EmailForm({ next, onReset }: { next: string; onReset: () => void }) {
           inputMode="email"
           autoComplete="email"
           autoCapitalize="none"
+          onKeyDown={submitOnEnter}
           required
           aria-invalid={fieldError ? true : undefined}
           aria-describedby={fieldError ? errorId : undefined}
