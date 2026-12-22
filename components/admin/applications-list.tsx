@@ -501,7 +501,7 @@ function Filters({
       aria-label={label}
       value={filters[key]}
       onChange={(e) => update({ [key]: e.target.value } as Partial<ListFilters>)}
-      className={cn(field, "max-[760px]:min-w-0 max-[760px]:flex-[1_1_140px]")}
+      className={cn(field, "select-chevron max-[760px]:min-w-0 max-[760px]:flex-[1_1_140px]")}
     >
       {options.map(([value, text]) => (
         <option key={value} value={value}>
