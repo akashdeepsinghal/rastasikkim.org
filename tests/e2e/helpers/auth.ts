@@ -52,10 +52,15 @@ export function uniqueEmail(prefix: string): string {
 type MailpitSearch = { messages: { ID: string }[] };
 type MailpitMessage = { HTML: string; Subject: string };
 
-/** Waits for the newest sign-in email to `email` in the local mail catcher and returns its link. */
-export async function signInLinkFor(request: APIRequestContext, email: string): Promise<string> {
+/** Waits for the newest sign-in email to `email` in the local mail catcher and returns its HTML. */
+async function latestSignInEmail(
+  request: APIRequestContext,
+  email: string,
+  pick: (html: string) => string | undefined,
+  what: string,
+): Promise<string> {
   const query = encodeURIComponent(`to:"${email}"`);
-  let link: string | undefined;
+  let found: string | undefined;
   await expect
     .poll(
       async () => {
@@ -67,23 +72,43 @@ export async function signInLinkFor(request: APIRequestContext, email: string): 
         const message = (await (
           await request.get(`${mailpitUrl}/api/v1/message/${id}`)
         ).json()) as MailpitMessage;
-        link = message.HTML.match(/href="([^"]*token_hash=[^"]*)"/)?.[1]?.replace(/&amp;/g, "&");
-        return link;
+        found = pick(message.HTML);
+        return found;
       },
-      { message: `sign-in email to ${email}`, timeout: 15_000 },
+      { message: `${what} for ${email}`, timeout: 15_000 },
     )
     .toBeTruthy();
-  return link!;
+  return found!;
 }
 
-/** Signs in through the real magic-link flow and lands on `next`. */
+/** The sign-in button's link from the newest sign-in email to `email`. */
+export function signInLinkFor(request: APIRequestContext, email: string): Promise<string> {
+  return latestSignInEmail(
+    request,
+    email,
+    (html) => html.match(/href="([^"]*token_hash=[^"]*)"/)?.[1]?.replace(/&amp;/g, "&"),
+    "sign-in link",
+  );
+}
+
+/** The 6-digit code from the newest sign-in email to `email`. */
+export function signInCodeFor(request: APIRequestContext, email: string): Promise<string> {
+  return latestSignInEmail(
+    request,
+    email,
+    (html) => html.match(/data-code[^>]*>\s*(\d{6})\s*</)?.[1],
+    "sign-in code",
+  );
+}
+
+/** Signs in with the emailed 6-digit code and lands on `next`. */
 export async function signIn(page: Page, email: string, next = "/apply"): Promise<void> {
   await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
   await page.getByRole("textbox", { name: "Email address" }).fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  const link = await signInLinkFor(page.request, email);
-  // The link points at the port the app ran on when the email was sent.
-  await page.goto(link);
+  const code = await signInCodeFor(page.request, email);
+  await page.getByRole("textbox", { name: "6-digit code" }).fill(code);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${next.replace(/[/?]/g, "\\$&")}$`));
 }

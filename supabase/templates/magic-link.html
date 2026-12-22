@@ -26,8 +26,25 @@
       <h1 style="font-family: Georgia, serif; font-size: 24px; font-weight: 500; margin: 0 0 16px">
         Sign in to RASTA
       </h1>
+      <!-- Sign-in pages (/sign-in and /admin) ask for this code (signInWithOtp, then verifyOtp). -->
       <p style="margin: 0 0 24px">
-        Use this button to sign in. It works once and expires in one hour.
+        Enter this code on the RASTA page that asked for it. It works once and expires in one hour.
+        <strong
+          data-code
+          style="
+            display: block;
+            margin-top: 8px;
+            font-size: 28px;
+            letter-spacing: 6px;
+            font-variant-numeric: tabular-nums;
+            -webkit-user-select: all;
+            user-select: all;
+          "
+          >{{ .Token }}</strong
+        >
+      </p>
+      <p style="margin: 0 0 12px">
+        Reading this on another device? Sign in there with this button:
       </p>
       <p style="margin: 0 0 24px">
         <a
@@ -42,21 +59,6 @@
             font-weight: 600;
           "
           >Sign in to RASTA</a
-        >
-      </p>
-      <!-- The review team signs in at /admin with this code (signInWithOtp, then verifyOtp). -->
-      <p style="margin: 0 0 24px">
-        If a RASTA page asked you for a code, enter this one instead:
-        <strong
-          data-code
-          style="
-            display: block;
-            margin-top: 8px;
-            font-size: 28px;
-            letter-spacing: 6px;
-            font-variant-numeric: tabular-nums;
-          "
-          >{{ .Token }}</strong
         >
       </p>
       <p style="margin: 0; color: #5b524c; font-size: 14px">

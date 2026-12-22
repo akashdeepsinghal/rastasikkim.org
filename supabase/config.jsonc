@@ -292,11 +292,11 @@
       // in the hosted project's dashboard.
       "template": {
         "magic_link": {
-          "subject": "Your RASTA sign-in link and code",
+          "subject": "{{ .Token }} is your RASTA sign-in code",
           "content_path": "./supabase/templates/magic-link.html",
         },
         "confirmation": {
-          "subject": "Your RASTA sign-in link and code",
+          "subject": "{{ .Token }} is your RASTA sign-in code",
           "content_path": "./supabase/templates/magic-link.html",
         },
       },
@@ -390,8 +390,8 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
-      // Google sign-in. Off locally until OAuth credentials are set in .env; in production
-      // it is configured in the Supabase dashboard.
+      // Google sign-in was removed from the site (22 Dec 2026). Keep it off here and in
+      // the hosted project's dashboard.
       "google": {
         "enabled": false,
         "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",

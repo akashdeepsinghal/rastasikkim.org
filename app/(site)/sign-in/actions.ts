@@ -1,8 +1,8 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { isCompleteCode, verifyFailure, type VerifyFailure } from "@/lib/auth/admin-sign-in";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { requestOrigin } from "@/lib/auth/origin";
 import { createClient } from "@/lib/supabase/server";
@@ -18,8 +18,12 @@ const emailSchema = z
   .toLowerCase()
   .pipe(z.email({ error: "Enter an email address like name@example.com." }).max(320));
 
-/** Sends a one-time sign-in link. New emails get an account automatically. */
-export async function sendMagicLink(_prev: SignInState, formData: FormData): Promise<SignInState> {
+/**
+ * Emails a 6-digit sign-in code. New emails get an account automatically. The same
+ * email has a button that signs in and opens `next`, for anyone who opens it on
+ * another device or would rather tap than type.
+ */
+export async function sendSignInCode(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const parsed = emailSchema.safeParse(formData.get("email") ?? "");
   if (!parsed.success) {
     return {
@@ -48,35 +52,30 @@ export async function sendMagicLink(_prev: SignInState, formData: FormData): Pro
     return {
       status: "error",
       message: tooMany
-        ? "We have sent a few links already. Wait a minute, then try again."
-        : "We could not send the link. Check the address and try again.",
+        ? "We have sent a few codes already. Wait a minute, then try again."
+        : "We could not send the code. Check the address and try again.",
     };
   }
 
   return { status: "sent", email };
 }
 
-export type GoogleState = { status: "idle" } | { status: "error"; message: string };
+export type VerifyState =
+  { ok: true; next: string } | { ok: false; reason: VerifyFailure | "invalid" };
 
-/** Starts Google sign-in and sends the browser to Google. */
-export async function signInWithGoogle(
-  _prev: GoogleState,
-  formData: FormData,
-): Promise<GoogleState> {
-  const next = safeNextPath(formData.get("next"));
-  const origin = await requestOrigin();
+const verifyInput = z.object({ email: emailSchema, code: z.string(), next: z.unknown() });
+
+/** Checks the 6-digit code, starts the session and says where to go next. */
+export async function verifySignInCode(input: unknown): Promise<VerifyState> {
+  const parsed = verifyInput.safeParse(input);
+  if (!parsed.success || !isCompleteCode(parsed.data.code)) return { ok: false, reason: "invalid" };
+
   const supabase = await createClient();
-
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}` },
+  const { error } = await supabase.auth.verifyOtp({
+    email: parsed.data.email,
+    token: parsed.data.code,
+    type: "email",
   });
-
-  if (error || !data.url) {
-    return {
-      status: "error",
-      message: "Google sign-in is not available right now. Use your email address instead.",
-    };
-  }
-  redirect(data.url);
+  if (error) return { ok: false, reason: verifyFailure(error) };
+  return { ok: true, next: safeNextPath(parsed.data.next) };
 }

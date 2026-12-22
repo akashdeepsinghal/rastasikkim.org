@@ -24,7 +24,7 @@ export const privacy = {
     {
       heading: "What we collect",
       items: [
-        "Your account details: your email address, and your name if you sign in with Google.",
+        "Your account details: your email address.",
         "If you have not signed in, a random session identifier kept in your browser, so your draft can save.",
         "Your application answers, saved as you type so you can come back to them.",
         "Messages you send us through the contact form.",

@@ -113,7 +113,7 @@ export const faqGroups: readonly FaqGroup[] = [
         id: "apply-save",
         question: "Can I save and come back later?",
         answer:
-          "Yes. Every answer saves as you go, in the browser you use, so you can close it and come back. No sign-in is needed. To move between a phone and a computer, sign in with your email or Google on both before you start.",
+          "Yes. Every answer saves as you go, in the browser you use, so you can close it and come back. No sign-in is needed. To move between a phone and a computer, sign in with your email on both before you start.",
       },
       {
         id: "apply-edit",

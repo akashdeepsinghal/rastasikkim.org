@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   signIn,
+  signInCodeFor,
   signInLinkFor,
   supabaseReady,
   supabaseSkipReason,
@@ -11,7 +12,7 @@ import {
 test.describe("sign in", () => {
   test.skip(!supabaseReady, supabaseSkipReason);
 
-  test("a magic link signs a new person in and returns them to where they were going", async ({
+  test("an emailed code signs a new person in and returns them to where they were going", async ({
     page,
   }) => {
     const email = uniqueEmail("signin");
@@ -26,7 +27,34 @@ test.describe("sign in", () => {
     await signIn(page, uniqueEmail("signout"), "/apply");
     await page.evaluate(() => fetch("/auth/sign-out", { method: "POST" }));
     await page.goto("/sign-in?next=/faq");
-    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Email me a code" })).toBeVisible();
+  });
+
+  test("a wrong code shows an error tied to the field", async ({ page }) => {
+    const email = uniqueEmail("wrongcode");
+    await page.goto("/sign-in");
+    await page.getByRole("textbox", { name: "Email address" }).fill(email);
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    const real = await signInCodeFor(page.request, email);
+    const wrong = real === "000000" ? "111111" : "000000";
+    const field = page.getByRole("textbox", { name: "6-digit code" });
+    await field.fill(wrong);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toHaveAccessibleDescription(/doesn't match/);
+  });
+
+  test("the email's sign-in button works on another device", async ({ page, browser }) => {
+    const email = uniqueEmail("button");
+    await page.goto(`/sign-in?next=${encodeURIComponent("/apply/status")}`);
+    await page.getByRole("textbox", { name: "Email address" }).fill(email);
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    const link = await signInLinkFor(page.request, email);
+    const other = await browser.newContext();
+    const otherPage = await other.newPage();
+    await otherPage.goto(link);
+    await expect(otherPage).toHaveURL(/\/apply\/status$/);
+    await other.close();
   });
 
   test("a sign-in link works only once", async ({ page, browser }) => {
@@ -48,7 +76,7 @@ test.describe("sign in", () => {
     await page.goto("/sign-in");
     const field = page.getByRole("textbox", { name: "Email address" });
     await field.fill("not-an-email");
-    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await page.getByRole("button", { name: "Email me a code" }).click();
     await expect(field).toHaveAttribute("aria-invalid", "true");
     await expect(field).toHaveAccessibleDescription(/Enter an email address/);
   });
@@ -57,7 +85,7 @@ test.describe("sign in", () => {
     const email = uniqueEmail("redirect");
     await page.goto(`/sign-in?next=${encodeURIComponent("https://evil.example/")}`);
     await page.getByRole("textbox", { name: "Email address" }).fill(email);
-    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await page.getByRole("button", { name: "Email me a code" }).click();
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     await page.goto(await signInLinkFor(page.request, email));
     await expect(page).toHaveURL(/\/apply$/);

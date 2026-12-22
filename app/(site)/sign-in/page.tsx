@@ -11,14 +11,14 @@ import { SignInForm } from "./sign-in-form";
 
 export const metadata = pageMetadata({
   title: "Sign in",
-  description: "Sign in to RASTA with an email link or Google to start or continue an application.",
+  description:
+    "Sign in to RASTA with a code sent to your email to start or continue an application.",
   path: "/sign-in",
   noIndex: true,
 });
 
 const notices: Record<string, string> = {
-  link: "That sign-in link has expired or was already used. Send yourself a new one below.",
-  google: "Google sign-in did not finish. Try again, or use your email address.",
+  link: "That sign-in button has expired or was already used. Ask for a new code below.",
 };
 
 async function SignInPanel({
@@ -39,7 +39,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
       <PageHeader
         path="/sign-in"
         title="Sign in"
-        intro="Sign in with a link sent to your email, or with Google, to start or continue an application."
+        intro="Sign in with a code sent to your email to start or continue an application."
       />
       <Container className="py-12 md:py-16">
         <div className="max-w-form">

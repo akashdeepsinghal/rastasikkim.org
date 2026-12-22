@@ -2,15 +2,19 @@
 
 import { useState, type Ref } from "react";
 
-import { CODE_LENGTH, codeDigits } from "@/lib/auth/admin-sign-in";
+import { CODE_LENGTH, codeDigits, isCompleteCode } from "@/lib/auth/admin-sign-in";
 import { cn } from "@/lib/utils";
 
 type CodeInputProps = {
   id: string;
   value: string;
   onChange: (value: string) => void;
+  /** Called when a paste, autofill or the last typed digit completes the code. */
+  onComplete?: (value: string) => void;
   invalid?: boolean;
   describedBy?: string;
+  /** "admin" draws on the admin surface; "site" on the public paper background. */
+  tone?: "admin" | "site";
   ref?: Ref<HTMLInputElement>;
 };
 
@@ -19,8 +23,21 @@ type CodeInputProps = {
  * and screen readers hear a single field), drawn as six boxes. The boxes are
  * decoration only.
  */
-export function CodeInput({ id, value, onChange, invalid, describedBy, ref }: CodeInputProps) {
+export function CodeInput({
+  id,
+  value,
+  onChange,
+  onComplete,
+  invalid,
+  describedBy,
+  tone = "admin",
+  ref,
+}: CodeInputProps) {
   const [focused, setFocused] = useState(false);
+  const update = (next: string) => {
+    onChange(next);
+    if (next !== value && isCompleteCode(next)) onComplete?.(next);
+  };
   return (
     <div className="relative">
       <div aria-hidden className="grid grid-cols-6 gap-2">
@@ -30,9 +47,10 @@ export function CodeInput({ id, value, onChange, invalid, describedBy, ref }: Co
             <div
               key={i}
               className={cn(
-                "flex h-15 items-center justify-center rounded-button border bg-surface text-[26px] font-medium tabular-nums transition-colors duration-150",
+                "flex h-15 items-center justify-center rounded-button border text-[26px] font-medium tabular-nums transition-colors duration-150",
+                tone === "admin" ? "bg-surface" : "bg-paper",
                 invalid
-                  ? "border-2 border-error"
+                  ? cn("border-2", tone === "admin" ? "border-error" : "border-wine")
                   : active
                     ? "border-2 border-teal"
                     : "border-ink-soft",
@@ -53,11 +71,11 @@ export function CodeInput({ id, value, onChange, invalid, describedBy, ref }: Co
         pattern="[0-9]*"
         maxLength={CODE_LENGTH}
         value={value}
-        onChange={(event) => onChange(codeDigits(event.target.value))}
+        onChange={(event) => update(codeDigits(event.target.value))}
         onPaste={(event) => {
           // Pasted codes often carry spaces or a dash; keep the digits.
           event.preventDefault();
-          onChange(codeDigits(event.clipboardData.getData("text")));
+          update(codeDigits(event.clipboardData.getData("text")));
         }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}

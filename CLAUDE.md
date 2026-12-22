@@ -21,7 +21,7 @@ The full strategy, sitemap, homepage spec, form specs, data model and roadmap li
 - Next.js (App Router, TypeScript, strict mode), React Server Components by default
 - Tailwind CSS with design tokens (below); shadcn/ui on Radix primitives for accessible components
 - Motion for React (`motion`, formerly Framer Motion) for animation, loaded lazily; shared pieces in `components/motion`
-- Supabase: Postgres, Auth (email magic link + Google), Storage, row-level security
+- Supabase: Postgres, Auth (email code, with a sign-in button in the same email), Storage, row-level security
 - Vercel hosting; Vercel Analytics; PostHog (or similar) for the apply funnel
 - React Hook Form + Zod; one Zod schema shared by client and server per form
 - Transactional email through Resend (or similar), templates in code
@@ -109,7 +109,7 @@ check-bg  #F7ECD3   admin only: the "Worth checking" box
 
 ## Forms
 
-- No sign-in wall: the form opens straight away. The first autosave starts a Supabase anonymous session (kept in that browser), so RLS works as for signed-in users. Signing in (magic link or Google) stays optional, for picking up on another device. Autosave every field (debounced server action) with a visible "Saved" state.
+- No sign-in wall: the form opens straight away. The first autosave starts a Supabase anonymous session (kept in that browser), so RLS works as for signed-in users. Signing in (a 6-digit email code) stays optional, for picking up on another device. Autosave every field (debounced server action) with a visible "Saved" state.
 - Multi-step with a progress bar, back/next, review screen, submit, confirmation screen and email.
 - Long answers show a word guide, not a hard limit. Optional means optional.
 - Field specs are in the plan, section G. Keep each form's schema in `lib/forms/<type>.ts`.

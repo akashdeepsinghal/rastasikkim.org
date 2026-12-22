@@ -83,7 +83,7 @@ export function AdminSignIn({ blocked }: { blocked: BlockedAs | null }) {
       go("code");
     });
 
-  const signIn = () => {
+  const signIn = (code: string) => {
     if (!isCompleteCode(code)) {
       setCodeError(verifyMessages.invalid);
       codeRef.current?.focus();
@@ -163,7 +163,7 @@ export function AdminSignIn({ blocked }: { blocked: BlockedAs | null }) {
           className="flex flex-col gap-5"
           onSubmit={(event) => {
             event.preventDefault();
-            signIn();
+            signIn(code);
           }}
         >
           <div className="flex flex-col gap-2">
@@ -177,6 +177,9 @@ export function AdminSignIn({ blocked }: { blocked: BlockedAs | null }) {
               onChange={(value) => {
                 setCode(value);
                 if (codeError) setCodeError(null);
+              }}
+              onComplete={(value) => {
+                if (!pending && !signingIn) signIn(value);
               }}
               invalid={Boolean(codeError)}
               describedBy={codeError ? ids.codeError : undefined}
@@ -247,7 +250,6 @@ export function AdminSignIn({ blocked }: { blocked: BlockedAs | null }) {
             inputMode="email"
             autoComplete="email"
             autoCapitalize="none"
-            spellCheck={false}
             placeholder="you@example.com"
             defaultValue={email}
             aria-invalid={emailError ? true : undefined}

@@ -20,8 +20,8 @@ export type AnalyticsEvents = {
   application_step_complete: { form_type: ApplicationType; step_id: string; step_number: number };
   /** The application was sent (fires once, on the confirmation page). */
   application_submit: { form_type: ApplicationType };
-  /** A sign-in link was emailed, or Google sign-in was chosen. */
-  sign_in_request: { method: "email" | "google" };
+  /** A sign-in code was emailed. */
+  sign_in_request: { method: "email" };
   /** An email address or phone number was clicked. */
   contact_click: { method: "email" | "phone" };
 };

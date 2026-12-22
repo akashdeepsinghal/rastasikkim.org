@@ -19,7 +19,7 @@ async function Status() {
     return (
       <div className="rounded-lg border border-line bg-cream p-6">
         <h2 className="text-h3">Sign in to see your applications</h2>
-        <p className="mt-3">Use the same email or Google account you applied with.</p>
+        <p className="mt-3">Use the same email you applied with.</p>
         <Button asChild className="mt-6">
           <Link href={signInPath(page.path)}>Sign in</Link>
         </Button>

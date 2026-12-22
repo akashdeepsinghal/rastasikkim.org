@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
-import { localEnv, uniqueEmail } from "./auth";
+import { localEnv, signInCodeFor, uniqueEmail } from "./auth";
 
 /*
  * Admin test helpers. They write to the LOCAL Supabase stack with its secret key
@@ -120,29 +120,7 @@ export async function createDraftApplication(
   return { id: data.id };
 }
 
-/** Waits for the newest sign-in email to `email` and returns its 6-digit code. */
-export async function signInCodeFor(request: APIRequestContext, email: string): Promise<string> {
-  const query = encodeURIComponent(`to:"${email}"`);
-  let code: string | undefined;
-  await expect
-    .poll(
-      async () => {
-        const search = (await (
-          await request.get(`${mailpitUrl}/api/v1/search?query=${query}`)
-        ).json()) as { messages: { ID: string }[] };
-        const id = search.messages[0]?.ID;
-        if (!id) return undefined;
-        const message = (await (
-          await request.get(`${mailpitUrl}/api/v1/message/${id}`)
-        ).json()) as { HTML: string };
-        code = message.HTML.match(/data-code[^>]*>\s*(\d{6})\s*</)?.[1];
-        return code;
-      },
-      { message: `sign-in code for ${email}`, timeout: 15_000 },
-    )
-    .toBeTruthy();
-  return code!;
-}
+export { signInCodeFor };
 
 /*
  * Facts from content/facts.ts, which is server-only: browser tests state them, as
