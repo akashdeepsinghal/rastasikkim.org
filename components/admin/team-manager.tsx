@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { addTeamMember, changeTeamRole, type TeamResult } from "@/app/(admin)/admin/team-actions";
 import { Button } from "@/components/ui/button";
@@ -73,16 +73,62 @@ export function TeamManager({ rows, selfId }: { rows: TeamRow[]; selfId: string 
   );
 }
 
+/** "Add someone" opens the form; Cancel, Escape or a successful add closes it. */
 function AddMember() {
-  const ids = { email: useId(), name: useId(), role: useId(), heading: useId() };
+  const ids = { email: useId(), name: useId(), role: useId(), heading: useId(), panel: useId() };
+  const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState<TeamRole>("reviewer");
-  const { pending, result, run } = useTeamAction();
+  const { pending, result, run, clear } = useTeamAction();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) emailInput.current?.focus();
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    setEmail("");
+    setName("");
+    setRole("reviewer");
+    requestAnimationFrame(() => toggle.current?.focus());
+  };
+  const cancel = () => {
+    clear();
+    close();
+  };
+
+  if (!open) {
+    return (
+      <div className="flex flex-col gap-3">
+        <div>
+          <Button
+            ref={toggle}
+            aria-expanded={false}
+            aria-controls={ids.panel}
+            onClick={() => {
+              clear();
+              setOpen(true);
+            }}
+            className="max-sm:w-full"
+          >
+            Add someone
+          </Button>
+        </div>
+        <Outcome result={result} />
+      </div>
+    );
+  }
 
   return (
     <section
+      id={ids.panel}
       aria-labelledby={ids.heading}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !pending) cancel();
+      }}
       className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:p-6"
     >
       <h2 id={ids.heading} className="font-sans text-[18px] font-semibold">
@@ -95,11 +141,7 @@ function AddMember() {
           run(
             () => addTeamMember({ email, name: name || undefined, role }),
             (r) => {
-              if (r.ok) {
-                setEmail("");
-                setName("");
-                setRole("reviewer");
-              }
+              if (r.ok) close();
             },
           );
         }}
@@ -110,6 +152,7 @@ function AddMember() {
               Email
             </label>
             <input
+              ref={emailInput}
               id={ids.email}
               type="email"
               required
@@ -173,9 +216,18 @@ function AddMember() {
           They sign in at /admin with a 6-digit code sent to this email. Nobody is emailed when you
           add them, so let them know.
         </p>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={pending} className="max-sm:w-full">
             {pending ? "Adding…" : "Add to the team"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={cancel}
+            className="max-sm:w-full"
+          >
+            Cancel
           </Button>
         </div>
         <Outcome result={result} />

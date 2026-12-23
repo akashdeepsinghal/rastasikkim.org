@@ -29,6 +29,9 @@ test.describe("managing the team", () => {
     // A new person, who has never signed in.
     const email = uniqueEmail("new-reviewer");
     const name = `New Reviewer ${unique()}`;
+    await expect(main.getByRole("textbox", { name: "Email" })).toHaveCount(0);
+    await main.getByRole("button", { name: "Add someone" }).click();
+    await expect(main.getByRole("textbox", { name: "Email" })).toBeFocused();
     await main.getByRole("textbox", { name: "Email" }).fill(email);
     await main.getByRole("textbox", { name: "Name (optional)" }).fill(name);
     await main.getByRole("button", { name: "Add to the team" }).click();
@@ -38,10 +41,15 @@ test.describe("managing the team", () => {
     await expect(row).toContainText(name);
     await expect(row).toContainText("Never signed in");
 
-    // Adding them again says they are already on the team.
+    // The form closes after adding. Adding them again says they are already on the team.
+    await expect(main.getByRole("textbox", { name: "Email" })).toHaveCount(0);
+    await main.getByRole("button", { name: "Add someone" }).click();
     await main.getByRole("textbox", { name: "Email" }).fill(email);
     await main.getByRole("button", { name: "Add to the team" }).click();
     await expect(main.getByRole("alert")).toContainText("already on the team");
+    // Escape closes the form and returns focus to its button.
+    await main.getByRole("textbox", { name: "Email" }).press("Escape");
+    await expect(main.getByRole("button", { name: "Add someone" })).toBeFocused();
 
     const role = row.getByRole("combobox", { name: `Role for ${name}` });
     await expect(role).toHaveValue("reviewer");
@@ -75,7 +83,7 @@ test.describe("managing the team", () => {
     await signInAs(page, "reviewer");
     const main = page.getByRole("main");
     await expect(main.getByText("Only RASTA leads manage the team.")).toBeVisible();
-    await expect(main.getByRole("button", { name: "Add to the team" })).toHaveCount(0);
+    await expect(main.getByRole("button", { name: "Add someone" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Team" })).toHaveCount(0);
   });
 });
