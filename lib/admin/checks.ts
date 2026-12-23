@@ -52,6 +52,25 @@ export function phoneKey(value: string): string | null {
   return digits.length >= 10 ? digits.slice(-10) : null;
 }
 
+/**
+ * The digits to look for when search text is a phone number, or part of one (four
+ * digits or more, with any spaces, dashes, dots or brackets); null for other text.
+ */
+export function phoneQuery(text: string): string | null {
+  if (!/^[\d\s()+.-]+$/.test(text)) return null;
+  const digits = text.replace(/\D/g, "");
+  return digits.length >= 4 ? digits : null;
+}
+
+/** Whether a phone number has these digits, with or without +91 or a leading 0 on either. */
+export function phoneMatches(phone: string, query: string): boolean {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.includes(query)) return true;
+  const key = phoneKey(digits);
+  if (!key) return false;
+  return `91${key}`.includes(query) || `0${key}`.includes(query) || phoneKey(query) === key;
+}
+
 // ---------------------------------------------------------------------------
 // Places
 // ---------------------------------------------------------------------------

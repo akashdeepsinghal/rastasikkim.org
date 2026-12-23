@@ -3,9 +3,11 @@
 import { z } from "zod";
 
 import { factText } from "@/content/facts";
+import { findByPhone } from "@/lib/admin/applications";
+import { phoneQuery } from "@/lib/admin/checks";
 import { remindersOff } from "@/lib/admin/deadline";
 import { requestOrigin } from "@/lib/auth/origin";
-import { AdminAccessError, requireLead } from "@/lib/auth/team";
+import { AdminAccessError, requireLead, requireTeamMember } from "@/lib/auth/team";
 import { sendEmail } from "@/lib/email/send";
 import { applicationReminderEmail } from "@/lib/email/templates/application-reminder";
 import type { Answers } from "@/lib/forms/engine";
@@ -13,8 +15,8 @@ import { formPath } from "@/lib/forms/registry";
 import { createClient } from "@/lib/supabase/server";
 
 /*
- * Lead-only actions on the applications list. Each checks the caller on the server,
- * and row-level security checks again in the database.
+ * Actions on the applications list: lead-only, except searching by phone number. Each
+ * checks the caller on the server, and row-level security checks again in the database.
  */
 
 type Failure = { ok: false; message: string };
@@ -27,6 +29,29 @@ async function asLead(): Promise<Failure | null> {
     if (error instanceof AdminAccessError)
       return { ok: false, message: "Only RASTA leads can do this." };
     throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Searching by phone number
+// ---------------------------------------------------------------------------
+
+export type PhoneSearchResult = { ok: true; ids: string[] } | Failure;
+
+/**
+ * Which applications have this phone number, or part of one. The numbers stay on the
+ * server, and the search text comes in the request body, so it is not in any URL log.
+ */
+export async function searchByPhone(input: unknown): Promise<PhoneSearchResult> {
+  const failed = { ok: false, message: "We could not search phone numbers. Try again." } as const;
+  try {
+    const member = await requireTeamMember();
+    const parsed = z.string().max(100).safeParse(input);
+    const digits = parsed.success ? phoneQuery(parsed.data) : null;
+    return { ok: true, ids: digits ? await findByPhone(member, digits) : [] };
+  } catch (error) {
+    if (error instanceof AdminAccessError) return { ok: false, message: error.message };
+    return failed;
   }
 }
 

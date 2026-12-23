@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import fixture from "../../fixtures/applications.sample.json";
-import { checksFor, checkSummary, phoneKey, placeDistrict } from "@/lib/admin/checks";
+import {
+  checksFor,
+  checkSummary,
+  phoneKey,
+  phoneMatches,
+  phoneQuery,
+  placeDistrict,
+} from "@/lib/admin/checks";
 import {
   areaCounts,
   buildDraftRows,
@@ -231,6 +238,39 @@ describe("the list, with the sample data", () => {
     expect(search("hillside")).toEqual(["efe9218d"]);
     expect(search("passang")).toEqual(["efe9218d"]);
     expect(search("rhenock")).toEqual(["a90058bc"]);
+  });
+
+  it("finds a phone number however it is typed, whole or in part", () => {
+    const found = (typed: string, stored: string) => phoneMatches(stored, phoneQuery(typed)!);
+    for (const stored of ["+91 90000 12344", "9000012344", "09000012344", "90000-12344"]) {
+      for (const typed of [
+        "+91 90000 12344",
+        "919000012344",
+        "9000012344",
+        "090000 12344",
+        "0091 90000 12344",
+        "+91 90000 123",
+        "12344",
+      ])
+        expect(found(typed, stored), `${typed} in ${stored}`).toBe(true);
+      expect(found("90000 12345", stored)).toBe(false);
+    }
+  });
+
+  it("only treats text as a phone number when it looks like one", () => {
+    expect(phoneQuery("+91 90000 12344")).toBe("919000012344");
+    for (const text of ["", "+91", "Hillside", "Cafe 9000012344"])
+      expect(phoneQuery(text)).toBeNull();
+  });
+
+  it("adds the applications the server matched by phone, within the other filters", () => {
+    const hit = byId("efe9218d");
+    const ids = (f: Partial<ListFilters>) =>
+      visibleRows(rows, { ...defaultFilters, q: "90000 12344", ...f }, new Set([hit.id])).map(
+        (r) => r.id,
+      );
+    expect(ids({})).toEqual([hit.id]);
+    expect(ids({ tab: "accepted" })).toEqual([]);
   });
 
   it("filters by stage, place, commitment and checks", () => {

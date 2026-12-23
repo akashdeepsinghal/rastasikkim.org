@@ -97,6 +97,38 @@ test.describe("applications list", () => {
     );
   });
 
+  test("search finds sent applications and drafts by phone number", async ({ page }) => {
+    const n = unique();
+    const phone = uniquePhone();
+    const draftPhone = uniquePhone();
+    const you = { fullName: `Founder ${n}`, email: uniqueEmail("phone"), location: "Gangtok" };
+    await createSentApplication("by-phone", {
+      you: { ...you, phone },
+      business: { businessName: `Dial Biz ${n}` },
+    });
+    await createDraftApplication("by-phone-draft", {
+      you: { ...you, email: uniqueEmail("phone-draft"), phone: draftPhone },
+      business: { businessName: `Dial Draft ${n}` },
+    });
+    await openAsLead(page);
+
+    await search(page, `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`);
+    await expect(entry(page, `Dial Biz ${n}`)).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Showing" })).toHaveText(
+      /^Showing 1 of \d+$/,
+    );
+    // It survives a reload, like any other search.
+    await page.reload();
+    await expect(entry(page, `Dial Biz ${n}`)).toBeVisible();
+
+    await search(page, "+91 00000 00000");
+    await expect(page.getByRole("heading", { name: "No applications match" })).toBeVisible();
+
+    await page.getByRole("button", { name: /^Draft/ }).click();
+    await search(page, draftPhone);
+    await expect(entry(page, `Dial Draft ${n}`)).toBeVisible();
+  });
+
   test("the list says when filters hide applications, and clears them", async ({ page }) => {
     const n = unique();
     const you = { fullName: `Founder ${n}`, email: uniqueEmail("count"), phone: uniquePhone() };

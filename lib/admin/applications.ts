@@ -1,9 +1,10 @@
 import "server-only";
 
+import { phoneMatches } from "@/lib/admin/checks";
 import { buildDraftRows, buildListRows, type ListRow, type ListSource } from "@/lib/admin/list";
 import type { TeamMember } from "@/lib/auth/team";
 import { formatIndiaDateTime } from "@/lib/format";
-import type { ApplicationType } from "@/lib/forms/engine";
+import type { Answers, ApplicationType } from "@/lib/forms/engine";
 import { createClient } from "@/lib/supabase/server";
 
 export type TeamOption = { id: string; name: string; isLead: boolean };
@@ -115,4 +116,30 @@ export async function loadApplicationList(
       isLead: p.roles.includes("lead"),
     })),
   };
+}
+
+/**
+ * The local applications (and, for leads, drafts) whose phone number has these digits.
+ * Only IDs leave the server. The residency form does not ask for a phone number.
+ */
+export async function findByPhone(member: TeamMember, digits: string): Promise<string[]> {
+  const supabase = await createClient();
+  const [list, drafts] = await Promise.all([
+    supabase.rpc("admin_application_list", { p_type: "local" }).select("id, answers"),
+    member.isLead
+      ? supabase
+          .from("applications")
+          .select("id, answers")
+          .eq("type", "local")
+          .eq("status", "draft")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (list.error) throw list.error;
+  if (drafts.error) throw drafts.error;
+  return [...(list.data ?? []), ...(drafts.data ?? [])]
+    .filter(({ answers }) => {
+      const phone = ((answers ?? {}) as Answers).you?.phone;
+      return typeof phone === "string" && phoneMatches(phone, digits);
+    })
+    .map(({ id }) => id);
 }

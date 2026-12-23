@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 import {
   assignReviewers,
   removeAssignments,
+  searchByPhone,
   setDecisions,
   type DecisionChange,
 } from "@/app/(admin)/admin/list-actions";
@@ -22,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { TeamOption } from "@/lib/admin/applications";
+import { phoneQuery } from "@/lib/admin/checks";
 import {
   areaCounts,
   defaultFilters,
@@ -90,6 +92,46 @@ function subscribeToHash(onChange: () => void) {
 }
 const searchInHash = () => new URLSearchParams(window.location.hash.slice(1)).get("q") ?? "";
 
+const noIds: ReadonlySet<string> = new Set();
+
+/**
+ * Phone numbers are not in the browser, so when the search text looks like one, ask
+ * the server which applications match (once typing pauses).
+ */
+function usePhoneSearch(digits: string | null) {
+  const [result, setResult] = useState<{
+    digits: string;
+    ids: ReadonlySet<string>;
+    error: string | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!digits) return;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const found = await searchByPhone(digits).catch(() => ({
+        ok: false as const,
+        message: "We could not search phone numbers. Try again.",
+      }));
+      if (!current) return;
+      setResult(
+        found.ok
+          ? { digits, ids: new Set(found.ids), error: null }
+          : { digits, ids: noIds, error: found.message },
+      );
+    }, 250);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [digits]);
+  const answered = digits !== null && result?.digits === digits;
+  return {
+    ids: answered ? result.ids : noIds,
+    error: answered ? result.error : null,
+    searching: digits !== null && !answered,
+  };
+}
+
 export function ApplicationsList({
   programme,
   rows,
@@ -113,6 +155,8 @@ export function ApplicationsList({
   const hashQ = useSyncExternalStore(subscribeToHash, searchInHash, () => "");
   const [typedQ, setTypedQ] = useState<string | null>(null);
   const filters: ListFilters = { ...chosen, q: typedQ ?? hashQ };
+  // The residency form does not ask for a phone number.
+  const phone = usePhoneSearch(programme === "local" ? phoneQuery(filters.q) : null);
   const [selected, setSelected] = useState<string[]>([]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -138,8 +182,8 @@ export function ApplicationsList({
   const onDrafts = filters.tab === "draft";
   // Drafts stay out of `rows`, so counts, places and results only ever see sent applications.
   const source = onDrafts ? (drafts ?? []) : rows;
-  const shown = visibleRows(source, filters);
-  const areas = areaCounts(source, filters);
+  const shown = visibleRows(source, filters, phone.ids);
+  const areas = areaCounts(source, filters, phone.ids);
   const taken = placesTaken(rows);
   const filtered = Boolean(
     filters.q ||
@@ -246,7 +290,16 @@ export function ApplicationsList({
             ))}
           </div>
 
-          <Filters filters={filters} update={update} stageOptions={stageOptions} />
+          <Filters
+            filters={filters}
+            update={update}
+            stageOptions={stageOptions}
+            searchHint={
+              programme === "local"
+                ? "Search business, founder, place or phone"
+                : "Search business, founder or place"
+            }
+          />
           <div
             role="group"
             aria-label="Filter by help needed"
@@ -276,7 +329,9 @@ export function ApplicationsList({
           {filtered ? (
             <div className="flex flex-wrap items-center gap-x-4">
               <p role="status" className="font-medium tabular-nums">
-                Showing {shown.length} of {counts[filters.tab]}
+                {phone.searching && shown.length === 0
+                  ? "Searching phone numbers…"
+                  : `Showing ${shown.length} of ${counts[filters.tab]}`}
               </p>
               <button
                 type="button"
@@ -342,6 +397,12 @@ export function ApplicationsList({
             </p>
           ) : null}
 
+          {phone.error ? (
+            <p role="alert" className="font-medium text-error">
+              {phone.error}
+            </p>
+          ) : null}
+
           {onDrafts ? (
             <p className="max-w-[64ch] text-[16px] text-ink-soft">
               These founders started but haven&rsquo;t sent their application. You can read their
@@ -360,7 +421,7 @@ export function ApplicationsList({
               drafts={onDrafts}
               remindersOff={remindersOff}
             />
-          ) : (
+          ) : phone.searching || phone.error ? null : (
             <Empty
               title={
                 filtered
@@ -461,10 +522,12 @@ function Filters({
   filters,
   update,
   stageOptions,
+  searchHint,
 }: {
   filters: ListFilters;
   update: (patch: Partial<ListFilters>) => void;
   stageOptions: { value: string; label: string }[];
+  searchHint: string;
 }) {
   const select = (label: string, key: keyof ListFilters, options: [string, string][]) => (
     <select
@@ -485,7 +548,7 @@ function Filters({
       <input
         type="search"
         aria-label="Search applications"
-        placeholder="Search business, founder or place"
+        placeholder={searchHint}
         value={filters.q}
         onChange={(e) => update({ q: e.target.value })}
         className={cn(field, "min-w-0 flex-[1_1_260px]")}

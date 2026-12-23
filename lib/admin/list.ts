@@ -4,7 +4,8 @@
  * and the browser (which filters and sorts them), and tested with the sample data.
  *
  * Rows carry only what the list shows. Emails and phone numbers stay on the server:
- * they are used for the "Applied twice" check, then left out.
+ * they are used for the "Applied twice" check, then left out. Searching by phone
+ * number asks the server which applications match (searchByPhone in list-actions).
  */
 import {
   checksFor,
@@ -356,9 +357,17 @@ export function inTab(row: ListRow, tab: Tab): boolean {
   }
 }
 
-function matches(row: ListRow, f: ListFilters): boolean {
+/** Applications whose phone number matches the search text, found by the server. */
+export type PhoneHits = ReadonlySet<string>;
+const noHits: PhoneHits = new Set();
+
+function matches(row: ListRow, f: ListFilters, phoneHits: PhoneHits): boolean {
   const q = f.q.trim().toLowerCase();
-  if (q && ![row.business, row.founder, row.place].join(" ").toLowerCase().includes(q))
+  if (
+    q &&
+    !phoneHits.has(row.id) &&
+    ![row.business, row.founder, row.place].join(" ").toLowerCase().includes(q)
+  )
     return false;
   if (f.stage && row.stage !== f.stage) return false;
   if (f.place) {
@@ -372,13 +381,21 @@ function matches(row: ListRow, f: ListFilters): boolean {
 }
 
 /** The rows in a tab after every filter except the help area (the buttons count these). */
-export function baseRows(rows: readonly ListRow[], f: ListFilters): ListRow[] {
-  return rows.filter((r) => inTab(r, f.tab) && matches(r, f));
+export function baseRows(
+  rows: readonly ListRow[],
+  f: ListFilters,
+  phoneHits: PhoneHits = noHits,
+): ListRow[] {
+  return rows.filter((r) => inTab(r, f.tab) && matches(r, f, phoneHits));
 }
 
 /** What the list shows: tab, filters, help area and sort. */
-export function visibleRows(rows: readonly ListRow[], f: ListFilters): ListRow[] {
-  const shown = baseRows(rows, f).filter((r) => !f.area || r.areas.includes(f.area));
+export function visibleRows(
+  rows: readonly ListRow[],
+  f: ListFilters,
+  phoneHits?: PhoneHits,
+): ListRow[] {
+  const shown = baseRows(rows, f, phoneHits).filter((r) => !f.area || r.areas.includes(f.area));
   const time = (r: ListRow) => Date.parse(r.sentAt);
   return shown.sort((a, b) => {
     if (f.sort === "new") return time(b) - time(a);
@@ -403,8 +420,12 @@ export function tabCounts(rows: readonly ListRow[], drafts: number): Record<Tab,
 }
 
 /** Live counts for the help-area buttons: the current tab and filters, every area. */
-export function areaCounts(rows: readonly ListRow[], f: ListFilters): Record<string, number> {
-  const base = baseRows(rows, f);
+export function areaCounts(
+  rows: readonly ListRow[],
+  f: ListFilters,
+  phoneHits?: PhoneHits,
+): Record<string, number> {
+  const base = baseRows(rows, f, phoneHits);
   return Object.fromEntries(
     HELP_AREA_BUTTONS.map((area) => [area, base.filter((r) => r.areas.includes(area)).length]),
   );
