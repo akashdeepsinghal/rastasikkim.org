@@ -97,6 +97,39 @@ test.describe("applications list", () => {
     );
   });
 
+  test("the list says when filters hide applications, and clears them", async ({ page }) => {
+    const n = unique();
+    const you = { fullName: `Founder ${n}`, email: uniqueEmail("count"), phone: uniquePhone() };
+    await createSentApplication("count-a", {
+      you: { ...you, location: "Gangtok" },
+      business: { businessName: `Count A ${n}` },
+    });
+    await createSentApplication("count-b", {
+      you: { ...you, location: "Mangan" },
+      business: { businessName: `Count B ${n}` },
+    });
+    await openAsLead(page);
+    const clear = page.getByRole("button", { name: "Clear filters" });
+    // Not just any status: the dev server's own badge is one too.
+    const showing = page.getByRole("status").filter({ hasText: "Showing" });
+    await expect(clear).toBeHidden();
+
+    await search(page, n);
+    await expect(showing).toHaveText(/^Showing 2 of \d+$/);
+    await page.getByRole("combobox", { name: "Sort" }).selectOption("new");
+    await page.getByRole("combobox", { name: "Based in" }).selectOption("home");
+    await expect(showing).toHaveText(/^Showing 1 of \d+$/);
+    await expect(entry(page, `Count B ${n}`)).toBeHidden();
+
+    // Clearing keeps the tab and sort order.
+    await clear.click();
+    await expect(clear).toBeHidden();
+    await expect(page.getByRole("combobox", { name: "Based in" })).toHaveValue("");
+    await expect(page.getByRole("searchbox", { name: "Search applications" })).toHaveValue("");
+    await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("new");
+    await expect(entry(page, `Count B ${n}`)).toBeVisible();
+  });
+
   test("a lead moves applications to interview, then undoes it", async ({ page }) => {
     const n = unique();
     await createSentApplication("bulk-a", { business: { businessName: `Bulk A ${n}` } });

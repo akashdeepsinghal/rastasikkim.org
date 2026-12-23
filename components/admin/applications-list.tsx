@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useState, useSyncExternalStore, useTransition } from "react";
+import { useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
 import {
   assignReviewers,
@@ -118,6 +118,7 @@ export function ApplicationsList({
   const [failure, setFailure] = useState<string | null>(null);
   const [assigning, setAssigning] = useState(false);
   const [pending, startTransition] = useTransition();
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   const update = (patch: Partial<ListFilters>) => {
     const next = { ...filters, ...patch };
@@ -125,6 +126,13 @@ export function ApplicationsList({
     setChosen(next);
     writeUrl(next, programme);
     if (patch.tab) setSelected([]);
+  };
+
+  /** Clears the search and filters, and keeps the tab and sort order. */
+  const clearFilters = () => {
+    update({ ...defaultFilters, tab: filters.tab, sort: filters.sort });
+    // The button goes away with the filters, so keep the keyboard's place in the list.
+    tabsRef.current?.focus();
   };
 
   const onDrafts = filters.tab === "draft";
@@ -213,6 +221,8 @@ export function ApplicationsList({
       ) : (
         <div className="flex flex-col gap-4">
           <div
+            ref={tabsRef}
+            tabIndex={-1}
             role="group"
             aria-label="Show"
             className="flex [scrollbar-width:none] gap-1 overflow-x-auto border-b border-line"
@@ -262,6 +272,21 @@ export function ApplicationsList({
               );
             })}
           </div>
+
+          {filtered ? (
+            <div className="flex flex-wrap items-center gap-x-4">
+              <p role="status" className="font-medium tabular-nums">
+                Showing {shown.length} of {counts[filters.tab]}
+              </p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="min-h-11 font-medium text-teal underline-offset-4 hover:underline"
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : null}
 
           {canSelect && selectedRows.length > 0 ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-ink py-2.5 pr-3 pl-4 text-paper">

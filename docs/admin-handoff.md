@@ -174,6 +174,7 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 - **My queue:** assigned to me, In review, and I haven't submitted a review.
 - **Search:** business, founder and place.
 - **Filters:** stage, place, commitment, checks. **Sort:** oldest, newest, highest score.
+- **When a search or filter is on:** show "Showing 13 of 28" (28 is the tab's count) and "Clear filters", which keeps the tab and sort.
 - **Help-area buttons:** show a live count for the current tab and filters. Clicking one filters the list.
 - **Places bar:** 60 places from config, showing accepted, then interview, then open.
 - **Bulk actions:** show an undo message after each one.
