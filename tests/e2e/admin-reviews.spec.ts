@@ -55,7 +55,7 @@ test.describe("reviews and decisions", () => {
 
     await page.goto("/admin");
     await signInToAdmin(page, reviewer.email);
-    await page.getByRole("link", { name: "Review 2 applications" }).click();
+    await page.getByRole("link", { name: new RegExp(`First ${n}`) }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/applications/${first.id}$`));
     await expect(page.getByRole("navigation", { name: "Your queue" })).toContainText(
       "1 of 2 in your queue",

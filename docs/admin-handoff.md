@@ -171,7 +171,7 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 ## Applications list
 
 - **Tabs:** My queue, All, Interview, Accepted, Waitlist, Declined, Unfinished.
-- **My queue:** assigned to me, In review, and I haven't submitted a review. "Review N applications" opens the oldest.
+- **My queue:** assigned to me, In review, and I haven't submitted a review.
 - **Search:** business, founder and place.
 - **Filters:** stage, place, commitment, checks. **Sort:** oldest, newest, highest score.
 - **Help-area buttons:** show a live count for the current tab and filters. Clicking one filters the list.

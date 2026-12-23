@@ -4,7 +4,7 @@ import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-she
 import { ApplicationsList } from "@/components/admin/applications-list";
 import { factText, isTbc } from "@/content/facts";
 import { loadApplicationList } from "@/lib/admin/applications";
-import { remindersOff, resultsOpen } from "@/lib/admin/deadline";
+import { remindersOff } from "@/lib/admin/deadline";
 import { getAdminAccess } from "@/lib/auth/team";
 import { getForm } from "@/lib/forms/registry";
 import { withoutYear } from "@/lib/format";
@@ -56,8 +56,6 @@ async function AdminHome({ searchParams }: { searchParams: PageProps<"/admin">["
             : []
         }
         remindersOff={remindersOff()}
-        release={list.release}
-        results={{ allowed: resultsOpen(), date: withoutYear(factText("resultsDate")) }}
       />
     </AdminShell>
   );

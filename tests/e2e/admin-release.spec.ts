@@ -28,6 +28,9 @@ const unique = () => `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
 
 test.describe("releasing results", () => {
   test.skip(!supabaseReady, supabaseSkipReason);
+  // The Release results button was taken off /admin, so there is no screen to test.
+  // The server side stays covered by tests/unit/admin-release.test.ts.
+  test.fixme(true, "Release results has no button in /admin at the moment.");
 
   test("release is blocked while anything is undecided, and only leads see it", async ({
     page,

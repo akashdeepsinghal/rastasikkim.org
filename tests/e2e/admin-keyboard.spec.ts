@@ -73,7 +73,9 @@ test.describe("with a keyboard only", () => {
     await page.keyboard.type(`nothing like this ${n}`);
     await expect(page.getByRole("main").getByText("No applications match")).toBeVisible();
 
-    await tabTo(page, page.getByRole("link", { name: "Review 2 applications" }));
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Delete");
+    await tabTo(page, page.getByRole("link", { name: new RegExp(`Keys One ${n}`) }));
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: `Keys One ${n}` })).toBeVisible();
 
@@ -102,7 +104,7 @@ test.describe("with a keyboard only", () => {
     await expect(page.getByRole("heading", { level: 1, name: `Keys Two ${n}` })).toBeVisible();
   });
 
-  test("a lead decides, undoes, and opens and closes Release results", async ({ page }) => {
+  test("a lead decides and undoes", async ({ page }) => {
     const n = unique();
     const app = await createSentApplication("kb-decide", {
       business: { businessName: `Keys Decide ${n}` },
@@ -124,14 +126,5 @@ test.describe("with a keyboard only", () => {
     await tabTo(page, page.getByRole("button", { name: "Undo decision" }));
     await page.keyboard.press("Enter");
     await expect(decision.getByRole("button", { name: "Accept" })).toBeVisible();
-
-    await page.goto("/admin");
-    await tabTo(page, page.getByRole("button", { name: "Release results" }));
-    await page.keyboard.press("Enter");
-    const release = page.getByRole("region", { name: /decision$/ });
-    await expect(release.getByRole("button", { name: "Email all founders" })).toBeDisabled();
-    await tabTo(page, release.getByRole("button", { name: "Close" }));
-    await page.keyboard.press("Enter");
-    await expect(release).toBeHidden();
   });
 });

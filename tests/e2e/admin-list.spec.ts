@@ -159,9 +159,6 @@ test.describe("applications list", () => {
     await expect(mine).toContainText("Needs yours");
     await expect(mine).toContainText("1 of 2");
     await expect(mine).not.toContainText("4.0");
-    await expect(
-      reviewerPage.getByRole("link", { name: /^Review \d+ applications?/ }),
-    ).toBeVisible();
     await context.close();
   });
 
