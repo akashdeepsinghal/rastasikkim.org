@@ -215,8 +215,9 @@ export async function signInToAdmin(page: Page, email: string): Promise<void> {
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   const code = await signInCodeFor(page.request, email);
+  // A complete code signs in by itself (no click), so wait for the sign-in screen to go.
   await codeField(page).fill(code);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(codeField(page)).toHaveCount(0, { timeout: 15_000 });
 }
 
 /** The access token in this browser's Supabase session cookie (@supabase/ssr format). */

@@ -10,12 +10,19 @@ import type { AdminAccess, TeamMember } from "@/lib/auth/team";
 /** Header and page frame for the review team. */
 export function AdminShell({
   member,
+  current = "applications",
   children,
 }: {
   member: TeamMember;
+  /** The section this page belongs to, marked in the leads' navigation. */
+  current?: "applications" | "team";
   children: React.ReactNode;
 }) {
   const firstName = member.name?.trim().split(/\s+/u)[0];
+  const sections = [
+    { key: "applications", href: "/admin", label: "Applications" },
+    { key: "team", href: "/admin/team", label: "Team" },
+  ] as const;
   return (
     <>
       <SkipLink />
@@ -29,6 +36,20 @@ export function AdminShell({
             <RastaLogo className="h-8" eager />
             <span className="font-medium text-ink-soft">Admin</span>
           </Link>
+          {member.isLead ? (
+            <nav aria-label="Admin" className="flex items-center gap-1">
+              {sections.map((s) => (
+                <Link
+                  key={s.key}
+                  href={s.href}
+                  aria-current={current === s.key ? "page" : undefined}
+                  className="flex min-h-11 items-center rounded-button px-3 font-medium text-ink-soft transition-colors duration-150 hover:bg-cream hover:text-ink aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:decoration-wine aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+                >
+                  {s.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
           <div className="ml-auto">
             <AccountMenu
               shortName={firstName || member.email || "Account"}

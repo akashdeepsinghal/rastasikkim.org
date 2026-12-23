@@ -108,7 +108,7 @@ export async function signIn(page: Page, email: string, next = "/apply"): Promis
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   const code = await signInCodeFor(page.request, email);
+  // A complete code signs in by itself (no click).
   await page.getByRole("textbox", { name: "6-digit code" }).fill(code);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${next.replace(/[/?]/g, "\\$&")}$`));
 }

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Adds and removes members of the review team (profiles.roles: lead, reviewer).
- * Roles cannot be changed through the app or the API, so this runs with the
- * Supabase secret key, on your machine, never in the browser.
+ * Leads can do the same in /admin/team. This script runs with the Supabase secret
+ * key, on your machine, never in the browser: use it for the first lead, or when
+ * nobody can sign in.
  *
  * Usage:
  *   pnpm team list

@@ -717,6 +717,21 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["application_type"] };
         Returns: string;
       };
+      admin_set_team_roles: {
+        Args: { p_profile_id: string; p_roles: Database["public"]["Enums"]["app_role"][] };
+        Returns: Database["public"]["Enums"]["app_role"][];
+      };
+      admin_team_members: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          email: string;
+          full_name: string;
+          id: string;
+          last_sign_in_at: string;
+          open_reviews: number;
+          roles: Database["public"]["Enums"]["app_role"][];
+        }[];
+      };
       admin_unfinished_applications: {
         Args: { p_type: Database["public"]["Enums"]["application_type"] };
         Returns: {

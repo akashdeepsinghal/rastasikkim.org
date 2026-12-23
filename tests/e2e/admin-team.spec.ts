@@ -1,0 +1,81 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { createPerson, signInToAdmin } from "./helpers/admin";
+import { supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
+
+/*
+ * Leads manage the review team at /admin/team: add someone (creating their account
+ * if needed), change their role, and take them off the team.
+ */
+
+const unique = () => `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+
+async function signInAs(page: Page, role: "lead" | "reviewer") {
+  const person = await createPerson(`${role}-team`, [role], `Team ${role} ${unique()}`);
+  await page.goto("/admin/team");
+  await signInToAdmin(page, person.email);
+  return person;
+}
+
+test.describe("managing the team", () => {
+  test.skip(!supabaseReady, supabaseSkipReason);
+
+  test("a lead adds, promotes and removes a team member", async ({ page }) => {
+    await signInAs(page, "lead");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: "Team", level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "page");
+
+    // A new person, who has never signed in.
+    const email = uniqueEmail("new-reviewer");
+    const name = `New Reviewer ${unique()}`;
+    await main.getByRole("textbox", { name: "Email" }).fill(email);
+    await main.getByRole("textbox", { name: "Name (optional)" }).fill(name);
+    await main.getByRole("button", { name: "Add to the team" }).click();
+    await expect(main.getByRole("status")).toContainText(`Added ${email} as a reviewer.`);
+
+    const row = main.getByRole("listitem").filter({ hasText: email });
+    await expect(row).toContainText(name);
+    await expect(row).toContainText("Never signed in");
+
+    // Adding them again says they are already on the team.
+    await main.getByRole("textbox", { name: "Email" }).fill(email);
+    await main.getByRole("button", { name: "Add to the team" }).click();
+    await expect(main.getByRole("alert")).toContainText("already on the team");
+
+    const role = row.getByRole("combobox", { name: `Role for ${name}` });
+    await expect(role).toHaveValue("reviewer");
+    await role.selectOption("lead");
+    await expect(row.getByRole("status")).toHaveText("Now a lead.");
+    await page.reload();
+    await expect(
+      main
+        .getByRole("listitem")
+        .filter({ hasText: email })
+        .getByRole("combobox", { name: `Role for ${name}` }),
+    ).toHaveValue("lead");
+
+    const reloaded = main.getByRole("listitem").filter({ hasText: email });
+    await reloaded.getByRole("button", { name: "Remove" }).click();
+    const confirm = reloaded.getByRole("alertdialog", { name: `Remove ${name} from the team?` });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Remove" }).click();
+    await expect(main.getByRole("listitem").filter({ hasText: email })).toHaveCount(0);
+  });
+
+  test("a lead cannot change their own role", async ({ page }) => {
+    const me = await signInAs(page, "lead");
+    const mine = page.getByRole("main").getByRole("listitem").filter({ hasText: me.email });
+    await expect(mine).toContainText("(you)");
+    await expect(mine.getByRole("combobox")).toHaveCount(0);
+    await expect(mine.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  });
+
+  test("a reviewer sees no team controls", async ({ page }) => {
+    await signInAs(page, "reviewer");
+    const main = page.getByRole("main");
+    await expect(main.getByText("Only RASTA leads manage the team.")).toBeVisible();
+    await expect(main.getByRole("button", { name: "Add to the team" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Team" })).toHaveCount(0);
+  });
+});
