@@ -7,7 +7,7 @@ import {
 } from "@/lib/admin/application-view";
 import { checksFor, normaliseEmail, phoneKey, type Check } from "@/lib/admin/checks";
 import { longAnswer } from "@/lib/admin/display";
-import type { DecisionStatus } from "@/lib/admin/list";
+import { draftProgress, type DecisionStatus, type DraftProgress } from "@/lib/admin/list";
 import type { TeamMember } from "@/lib/auth/team";
 import { formatIndiaDateTime } from "@/lib/format";
 import { displayValue, type Answers, type ApplicationType } from "@/lib/forms/engine";
@@ -34,6 +34,8 @@ export type ApplicationDetail = {
   founder: string | null;
   place: string | null;
   decision: DecisionStatus;
+  /** Set while the founder has not sent it: read-only, with nothing to review yet. */
+  draft: DraftProgress | null;
   sentLabel: string | null;
   checks: Check[];
   sections: SectionView[];
@@ -55,8 +57,8 @@ const sentDay = new Intl.DateTimeFormat("en-IN", {
 });
 
 /**
- * One sent application, read as the signed-in team member (row-level security
- * hides drafts). Null when it does not exist or is not theirs to see.
+ * One application, read as the signed-in team member (row-level security shows
+ * drafts to leads only). Null when it does not exist or is not theirs to see.
  */
 export async function loadApplication(
   member: TeamMember,
@@ -66,7 +68,7 @@ export async function loadApplication(
   const { data: app, error } = await supabase
     .from("applications")
     .select(
-      "id, type, answers, cohort_id, consented_at, submitted_at, created_at, answers_updated_at",
+      "id, type, status, answers, cohort_id, consented_at, submitted_at, created_at, answers_updated_at, application_reminders(sent_on)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -76,6 +78,7 @@ export async function loadApplication(
   const type = app.type as ApplicationType;
   const answers = (app.answers ?? {}) as Answers;
   const local = type === "local";
+  const draft = app.status === "draft" ? draftProgress(type, app) : null;
 
   const [siblings, decisions, cohorts, edits] = await Promise.all([
     supabase
@@ -124,7 +127,8 @@ export async function loadApplication(
         phone: phoneKey(str(a, "you", "phone") ?? ""),
       };
     });
-  const checks = local ? checksFor({ id: app.id, answers }, { others }) : [];
+  // A draft is still being written, so blanks and unsure answers are not worth checking yet.
+  const checks = local && !draft ? checksFor({ id: app.id, answers }, { others }) : [];
 
   // The other application: an "Applied twice" match, or one already marked as a duplicate.
   const keptHere = decisions.data.find((d) => d.duplicate_of === app.id)?.application_id;
@@ -195,12 +199,14 @@ export async function loadApplication(
           .filter(Boolean)
           .join(", ") || null,
     decision,
+    draft,
     sentLabel: app.submitted_at ? sentDay.format(new Date(app.submitted_at)) : null,
     checks,
     sections: applicationSections(type, answers, {
       ctx: formContext(cohorts),
       consentedAt: app.consented_at,
       isLead: member.isLead,
+      canEdit: member.isLead && !draft,
       edits: editRows,
     }),
     answersUpdatedAt: app.answers_updated_at,
@@ -210,15 +216,17 @@ export async function loadApplication(
         label: "Sent",
         value: app.submitted_at ? formatIndiaDateTime(app.submitted_at) : "Not sent",
       },
-      {
-        label: "Edited after sending",
-        value: !editedAfter
-          ? "No"
-          : teamEditedLast
-            ? `By the team, ${formatIndiaDateTime(app.answers_updated_at)}`
-            : formatIndiaDateTime(app.answers_updated_at),
-        warn: editedAfter,
-      },
+      draft
+        ? { label: "Last saved", value: formatIndiaDateTime(app.answers_updated_at) }
+        : {
+            label: "Edited after sending",
+            value: !editedAfter
+              ? "No"
+              : teamEditedLast
+                ? `By the team, ${formatIndiaDateTime(app.answers_updated_at)}`
+                : formatIndiaDateTime(app.answers_updated_at),
+            warn: editedAfter,
+          },
       { label: "Programme", value: local ? "Local founders" : "Rey residency" },
       {
         label: "Cohort",

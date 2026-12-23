@@ -1,13 +1,6 @@
 import "server-only";
 
-import {
-  buildListRows,
-  buildUnfinishedRows,
-  type ListRow,
-  type ListSource,
-  type UnfinishedRow,
-  type UnfinishedSource,
-} from "@/lib/admin/list";
+import { buildDraftRows, buildListRows, type ListRow, type ListSource } from "@/lib/admin/list";
 import type { TeamMember } from "@/lib/auth/team";
 import { formatIndiaDateTime } from "@/lib/format";
 import type { ApplicationType } from "@/lib/forms/engine";
@@ -35,8 +28,8 @@ export type ReleaseStatus = {
 export type ApplicationList = {
   rows: ListRow[];
   release: ReleaseStatus | null;
-  /** Leads only; null for reviewers, who never receive unfinished applications. */
-  unfinished: UnfinishedRow[] | null;
+  /** Leads only; null for reviewers, who never receive drafts. */
+  drafts: ListRow[] | null;
   team: TeamOption[];
 };
 
@@ -49,10 +42,14 @@ export async function loadApplicationList(
   type: ApplicationType,
 ): Promise<ApplicationList> {
   const supabase = await createClient();
-  const [list, unfinished, team, unreleased, latest] = await Promise.all([
+  const [list, drafts, team, unreleased, latest] = await Promise.all([
     supabase.rpc("admin_application_list", { p_type: type }),
     member.isLead
-      ? supabase.rpc("admin_unfinished_applications", { p_type: type })
+      ? supabase
+          .from("applications")
+          .select("id, created_at, answers, answers_updated_at, application_reminders(sent_on)")
+          .eq("type", type)
+          .eq("status", "draft")
       : Promise.resolve({ data: null, error: null }),
     supabase
       .from("profiles")
@@ -77,7 +74,7 @@ export async function loadApplicationList(
       : Promise.resolve({ data: null, error: null }),
   ]);
   if (list.error) throw list.error;
-  if (unfinished.error) throw unfinished.error;
+  if (drafts.error) throw drafts.error;
   if (team.error) throw team.error;
   if (unreleased.error) throw unreleased.error;
   if (latest.error) throw latest.error;
@@ -111,9 +108,7 @@ export async function loadApplicationList(
   return {
     rows: buildListRows(type, (list.data ?? []) as ListSource[]),
     release,
-    unfinished: member.isLead
-      ? buildUnfinishedRows(type, (unfinished.data ?? []) as UnfinishedSource[])
-      : null,
+    drafts: member.isLead ? buildDraftRows(type, drafts.data ?? []) : null,
     team: (team.data ?? []).map((p) => ({
       id: p.id,
       name: p.full_name?.trim() || p.email || "Team member",

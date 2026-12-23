@@ -17,6 +17,7 @@ import {
 } from "@/lib/admin/checks";
 import type { Answers, ApplicationType, Option } from "@/lib/forms/engine";
 import { getForm } from "@/lib/forms/registry";
+import { indiaDay } from "@/lib/format";
 
 export type DecisionStatus =
   "in_review" | "interview" | "accepted" | "waitlisted" | "declined" | "duplicate";
@@ -29,6 +30,11 @@ export const decisionLabels: Record<DecisionStatus, string> = {
   declined: "Declined",
   duplicate: "Duplicate",
 };
+
+/** What the status chip can say: the team's decision, or that it is not sent yet. */
+export type RowStatus = DecisionStatus | "draft";
+
+export const statusLabels: Record<RowStatus, string> = { ...decisionLabels, draft: "Draft" };
 
 /** One row of `admin_application_list` (the database function). */
 export type ListSource = {
@@ -78,6 +84,8 @@ export type ListRow = {
   sentAt: string;
   /** "13 Dec", India time */
   sentLabel: string;
+  /** Set while the founder has not sent it; null once sent. */
+  draft: DraftProgress | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -196,38 +204,33 @@ export function buildListRows(type: ApplicationType, sources: readonly ListSourc
       needsMine: s.assigned_to_me && s.decision === "in_review" && !s.reviewed_by_me,
       sentAt,
       sentLabel: sentDay.format(new Date(sentAt)),
+      draft: null,
     };
   });
 }
 
 // ---------------------------------------------------------------------------
-// Unfinished applications
+// Drafts
 // ---------------------------------------------------------------------------
 
-/** One row of `admin_unfinished_applications`. */
-export type UnfinishedSource = {
-  id: string;
-  name: string | null;
-  email: string | null;
-  phone: string | null;
-  last_step: number;
-  saved_at: string;
-  reminded_today: boolean;
-  last_reminded_at: string | null;
-};
-
-export type UnfinishedRow = {
-  id: string;
-  name: string | null;
-  email: string | null;
-  phone: string | null;
+/** How far a founder got, and whether a lead can remind them. */
+export type DraftProgress = {
   /** 1-based; 0 when nothing is saved yet. */
   lastStep: number;
   /** Steps in the form, plus the review step. */
   totalSteps: number;
   stepName: string | null;
+  /** "16 Dec, 10:05 am", India time */
   savedLabel: string;
-  remindedToday: boolean;
+  /** Null when this form has no reminder email (only the local one does). */
+  reminder: "ready" | "sent-today" | "no-email" | null;
+};
+
+/** The parts of a draft's row that its progress comes from. */
+export type DraftSource = {
+  answers: unknown;
+  answers_updated_at: string;
+  application_reminders: { sent_on: string }[];
 };
 
 const savedTime = new Intl.DateTimeFormat("en-IN", {
@@ -239,21 +242,66 @@ const savedTime = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
-export function buildUnfinishedRows(
+/** An answer someone gave, rather than an empty field the form saved. */
+function isGiven(value: unknown): boolean {
+  if (typeof value === "string") return value.trim() !== "";
+  if (Array.isArray(value)) return value.length > 0;
+  return value !== null && value !== undefined && value !== false;
+}
+
+export function draftProgress(
   type: ApplicationType,
-  sources: readonly UnfinishedSource[],
-): UnfinishedRow[] {
+  draft: DraftSource,
+  now = new Date(),
+): DraftProgress {
   const steps = getForm(type).steps;
-  return sources.map((s) => ({
-    id: s.id,
-    name: s.name,
-    email: s.email,
-    phone: s.phone,
-    lastStep: s.last_step,
+  const answers = (draft.answers ?? {}) as Answers;
+  const lastStep = steps.findLastIndex((s) => Object.values(answers[s.id] ?? {}).some(isGiven)) + 1;
+  const today = indiaDay(now);
+  return {
+    lastStep,
     totalSteps: steps.length + 1,
-    stepName: s.last_step > 0 ? (steps[s.last_step - 1]?.title ?? null) : null,
-    savedLabel: savedTime.format(new Date(s.saved_at)),
-    remindedToday: s.reminded_today,
+    stepName: steps[lastStep - 1]?.title ?? null,
+    savedLabel: savedTime.format(new Date(draft.answers_updated_at)),
+    reminder:
+      type !== "local"
+        ? null
+        : !str(answers, "you", "email")
+          ? "no-email"
+          : draft.application_reminders.some((r) => r.sent_on === today)
+            ? "sent-today"
+            : "ready",
+  };
+}
+
+/** Draft rows for the same list as sent applications. Nothing is reviewed or checked yet. */
+export function buildDraftRows(
+  type: ApplicationType,
+  drafts: readonly (DraftSource & { id: string; created_at: string })[],
+): ListRow[] {
+  const rows = buildListRows(
+    type,
+    drafts.map((d) => ({
+      id: d.id,
+      created_at: d.created_at,
+      submitted_at: null,
+      answers: d.answers,
+      decision: "in_review",
+      duplicate_of: null,
+      reviewer_ids: [],
+      assigned_to_me: false,
+      reviewed_by_me: false,
+      reviews_done: 0,
+      score: null,
+    })),
+  );
+  return rows.map((row, i) => ({
+    ...row,
+    checks: [],
+    checkSummary: null,
+    // Drafts sort by when they were last saved.
+    sentAt: drafts[i]!.answers_updated_at,
+    draft: draftProgress(type, drafts[i]!),
   }));
 }
 
@@ -268,7 +316,7 @@ export const TABS = [
   { key: "accepted", label: "Accepted" },
   { key: "waitlisted", label: "Waitlist" },
   { key: "declined", label: "Declined" },
-  { key: "unfinished", label: "Unfinished" },
+  { key: "draft", label: "Draft" },
 ] as const;
 
 export type Tab = (typeof TABS)[number]["key"];
@@ -300,9 +348,9 @@ export function inTab(row: ListRow, tab: Tab): boolean {
     case "mine":
       return row.needsMine;
     case "all":
-      return true;
-    case "unfinished":
-      return false;
+      return row.draft === null;
+    case "draft":
+      return row.draft !== null;
     default:
       return row.decision === tab;
   }
@@ -345,12 +393,12 @@ export function visibleRows(rows: readonly ListRow[], f: ListFilters): ListRow[]
   });
 }
 
-export function tabCounts(rows: readonly ListRow[], unfinished: number): Record<Tab, number> {
+export function tabCounts(rows: readonly ListRow[], drafts: number): Record<Tab, number> {
   const counts = Object.fromEntries(TABS.map((t) => [t.key, 0])) as Record<Tab, number>;
   for (const row of rows) {
     for (const t of TABS) if (inTab(row, t.key)) counts[t.key] += 1;
   }
-  counts.unfinished = unfinished;
+  counts.draft = drafts;
   return counts;
 }
 

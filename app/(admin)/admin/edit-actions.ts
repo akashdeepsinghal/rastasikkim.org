@@ -52,6 +52,7 @@ export async function editAnswers(input: unknown): Promise<EditResult> {
     .from("applications")
     .select("type, answers, answers_updated_at")
     .eq("id", applicationId)
+    .neq("status", "draft")
     .maybeSingle();
   if (error) return { ok: false, message: "Not saved. Check your connection and try again." };
   if (!app) return { ok: false, message: "This application could not be found." };

@@ -1,17 +1,18 @@
-import { decisionLabels, type DecisionStatus } from "@/lib/admin/list";
+import { statusLabels, type RowStatus } from "@/lib/admin/list";
 import { cn } from "@/lib/utils";
 
 // Colours from the design; the label always says the status in words too.
-const chip: Record<DecisionStatus, string> = {
+const chip: Record<RowStatus, string> = {
   in_review: "bg-cream text-ink",
   interview: "bg-[#f6dfae] text-[#4d2f00]",
   accepted: "bg-wine text-paper",
   waitlisted: "bg-[#d5e5e5] text-[#1b4a4d]",
   declined: "bg-line text-[#4a423d]",
   duplicate: "border border-line bg-paper text-ink-soft",
+  draft: "border border-dashed border-ink-soft bg-paper text-ink-soft",
 };
 
-export function StatusChip({ status }: { status: DecisionStatus }) {
+export function StatusChip({ status }: { status: RowStatus }) {
   return (
     <span
       className={cn(
@@ -19,7 +20,7 @@ export function StatusChip({ status }: { status: DecisionStatus }) {
         chip[status],
       )}
     >
-      {decisionLabels[status]}
+      {statusLabels[status]}
     </span>
   );
 }

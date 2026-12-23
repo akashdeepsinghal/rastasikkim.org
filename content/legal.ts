@@ -12,7 +12,7 @@ export const privacy = {
   heading: "Privacy notice",
   intro:
     "This notice explains what personal data RASTA collects when you use this site or apply, why, and the rights you have over it.",
-  lastUpdated: "2026-12-14",
+  lastUpdated: "2026-12-23",
   sections: [
     {
       heading: "Who is responsible for your data",
@@ -47,6 +47,7 @@ export const privacy = {
       heading: "Who can see it",
       paragraphs: [
         "Only the RASTA team members who review applications can see your answers. Anything you mark as private, such as accessibility or living needs, is visible only to administrators.",
+        "RASTA administrators can also see a draft you have started, so they can help you finish it.",
         "Your data is held for the Gangtok District Administrative Centre and Sarvahitey, and no one else uses it for their own purposes. The service providers that host this site, store the data and send email handle it only on their behalf, on their instructions and to run this site.",
         "Nothing about you is public. If profiles become public in future, each field will need your explicit permission.",
       ],

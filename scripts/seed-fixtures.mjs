@@ -55,5 +55,5 @@ execFileSync(
 );
 const sent = rows.filter((r) => r.status !== "draft").length;
 console.log(
-  `Loaded ${rows.length} sample applications (${sent} sent, ${rows.length - sent} unfinished) into the local database.`,
+  `Loaded ${rows.length} sample applications (${sent} sent, ${rows.length - sent} drafts) into the local database.`,
 );

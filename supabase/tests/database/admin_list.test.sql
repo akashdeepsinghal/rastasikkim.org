@@ -2,14 +2,14 @@
 --
 -- Scores stay hidden until a team member has submitted their own review (or is a
 -- lead not reviewing that application), in the list function itself, so no page,
--- API response or sort order can reveal them. Unfinished applications give leads
--- contact details and progress only. Assignments, decisions, reminders and the
+-- API response or sort order can reveal them. Leads read drafts;
+-- reviewers never do. Assignments, decisions, reminders and the
 -- audit log follow the handoff's access table.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(45);
+select plan(44);
 
 -- People: applicants A (sent), B (draft), N (sent); reviewers R1, R2; leads L, L2.
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
@@ -110,27 +110,21 @@ select is(
   2, 'and can read the teammate''s review too'
 );
 
--- Unfinished applications --------------------------------------------------------------
+-- Drafts --------------------------------------------------------------------------------
 
-select throws_ok(
-  $$ select * from public.admin_unfinished_applications('local') $$,
-  '42501', null, 'a reviewer cannot see unfinished applications'
-);
+create function pg_temp.drafts_read() returns int language sql as $$
+  select count(*)::int from public.applications where id = 'cb000000-0000-4000-8000-000000000002';
+$$;
+
+select is(pg_temp.drafts_read(), 0, 'a reviewer cannot read a draft');
 select pg_temp.act_as('ca000000-0000-4000-8000-000000000001');
-select throws_ok(
-  $$ select * from public.admin_unfinished_applications('local') $$,
-  '42501', null, 'nor can an applicant'
-);
+select is(pg_temp.drafts_read(), 0, 'nor can another applicant');
 select pg_temp.act_as('ca000000-0000-4000-8000-000000000005');
+select is(pg_temp.drafts_read(), 1, 'a lead reads it');
+update public.applications set answers = '{}' where id = 'cb000000-0000-4000-8000-000000000002';
 select is(
-  (select name || '|' || email || '|' || phone || '|' || last_step
-   from public.admin_unfinished_applications('local') where id = 'cb000000-0000-4000-8000-000000000002'),
-  'Dina Draft|dina@example.com|9000000001|2',
-  'a lead sees name, email, phone and the last step reached'
-);
-select is(
-  pg_get_function_result('public.admin_unfinished_applications(public.application_type)'::regprocedure) ~* 'answers|building',
-  false, 'and never the answers'
+  (select answers #>> '{you,fullName}' from public.applications where id = 'cb000000-0000-4000-8000-000000000002'),
+  'Dina Draft', 'but cannot change it'
 );
 
 -- Assignments -------------------------------------------------------------------------------
@@ -237,7 +231,7 @@ select throws_ok(
 
 select lives_ok(
   $$ insert into public.application_reminders (application_id) values ('cb000000-0000-4000-8000-000000000002') $$,
-  'a lead reminds an unfinished application'
+  'a lead reminds a draft'
 );
 select throws_ok(
   $$ insert into public.application_reminders (application_id, sent_on)
@@ -251,10 +245,6 @@ select is(
 select throws_ok(
   $$ insert into public.application_reminders (application_id) values ('cb000000-0000-4000-8000-000000000001') $$,
   '42501', null, 'sent applications get no reminders'
-);
-select is(
-  (select reminded_today from public.admin_unfinished_applications('local') where id = 'cb000000-0000-4000-8000-000000000002'),
-  true, 'the unfinished list shows today''s reminder'
 );
 select pg_temp.act_as('ca000000-0000-4000-8000-000000000003');
 select throws_ok(

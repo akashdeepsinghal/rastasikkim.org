@@ -179,7 +179,7 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 - **Bulk actions:** show an undo message after each one.
 - **Below 760px:** the table becomes cards, and the help-area buttons scroll sideways.
 
-**Unfinished:** show only name, email, phone, last step reached and last saved time. Never send the other answers to the browser, because these founders have not given consent. Allow one reminder per founder per day, and stop reminders after applications close. The reminder wording is not written yet.
+**Draft (changed 23 Dec 2026):** called "Unfinished" below and in the design. Leads now read a draft's answers, read-only, in the same list and application page as sent applications; reviewers never see drafts. The original rule was: show only name, email, phone, last step reached and last saved time. Never send the other answers to the browser, because these founders have not given consent. Allow one reminder per founder per day, and stop reminders after applications close. The reminder wording is not written yet.
 
 ## Scoring
 

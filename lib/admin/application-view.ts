@@ -221,11 +221,14 @@ export function applicationSections(
     ctx,
     consentedAt,
     isLead,
+    canEdit = isLead,
     edits = [],
   }: {
     ctx: FormContext;
     consentedAt: string | null;
     isLead: boolean;
+    /** Leads edit sent answers; a draft is still the founder's to change. */
+    canEdit?: boolean;
     /** Changes leads made after sending, oldest first. */
     edits?: readonly AnswerEditRow[];
   },
@@ -250,7 +253,7 @@ export function applicationSections(
             name: field.name,
             step: step.id,
             label: field.label,
-            edit: isLead && isEditable(field) ? editSpec(field, value, ctx) : null,
+            edit: canEdit && isEditable(field) ? editSpec(field, value, ctx) : null,
             edited: editMark(field, value, editsOf.get(fieldKey(step.id, field.name)) ?? [], ctx),
           };
         }),

@@ -5,11 +5,13 @@ import { z } from "zod";
 import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-shell";
 import { AnswerEditor, EditAllButton, EditBar, FieldRow } from "@/components/admin/answer-editor";
 import { CopyButton, LongAnswer } from "@/components/admin/answer-parts";
+import { DraftPanel } from "@/components/admin/draft-panel";
 import { ReviewPanel, ScoreButton } from "@/components/admin/review-panel";
 import { StatusChip } from "@/components/admin/status-chip";
 import { TwinPanel } from "@/components/admin/twin-panel";
 import { loadApplication, type ApplicationDetail, type RecordRow } from "@/lib/admin/application";
 import type { FieldView, SectionView } from "@/lib/admin/application-view";
+import { remindersOff } from "@/lib/admin/deadline";
 import { isLongTitle } from "@/lib/admin/display";
 import { loadReviewPanel, type HistoryItem, type ReviewPanelData } from "@/lib/admin/review-panel";
 import { getAdminAccess } from "@/lib/auth/team";
@@ -39,9 +41,11 @@ async function ApplicationContent({
   const application = z.uuid().safeParse(id).success
     ? await loadApplication(access.member, id)
     : null;
-  const panel = application
-    ? await loadReviewPanel(access.member, application.type, application.id, application.business)
-    : null;
+  // Nothing to review until it is sent.
+  const panel =
+    application && !application.draft
+      ? await loadReviewPanel(access.member, application.type, application.id, application.business)
+      : null;
 
   return (
     <AdminShell member={access.member}>
@@ -65,22 +69,25 @@ async function ApplicationContent({
         </Link>
         {panel?.queue.position ? <QueueNav queue={panel.queue} /> : null}
       </div>
-      {application && panel ? (
+      {application ? (
         <>
           <div className="grid items-start gap-10 min-[1080px]:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
             <Application
               application={application}
               isLead={access.member.isLead}
-              history={panel.history}
+              history={panel?.history ?? null}
             />
             <aside
-              aria-label="Review"
+              aria-label={panel ? "Review" : "Draft"}
               className="min-[1080px]:sticky min-[1080px]:top-4 min-[1080px]:max-h-[calc(100dvh-2rem)] min-[1080px]:overflow-y-auto"
             >
-              <ReviewPanel data={panel} />
+              {panel ? <ReviewPanel data={panel} /> : null}
+              {application.draft ? (
+                <DraftPanel id={application.id} draft={application.draft} off={remindersOff()} />
+              ) : null}
             </aside>
           </div>
-          {panel.assignment === "active" && !panel.mine.submitted && !panel.decision.released ? (
+          {panel?.assignment === "active" && !panel.mine.submitted && !panel.decision.released ? (
             <ScoreButton />
           ) : null}
         </>
@@ -159,7 +166,11 @@ function Application({
 }) {
   const title = a.business ?? "Business name not given";
   return (
-    <AnswerEditor applicationId={a.id} answersUpdatedAt={a.answersUpdatedAt} canEdit={isLead}>
+    <AnswerEditor
+      applicationId={a.id}
+      answersUpdatedAt={a.answersUpdatedAt}
+      canEdit={isLead && !a.draft}
+    >
       <article className="flex max-w-[880px] min-w-0 flex-col gap-10">
         <header className="flex flex-col gap-3">
           <h1
@@ -171,10 +182,11 @@ function Application({
             {title}
           </h1>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[16px] text-ink-soft">
-            <StatusChip status={a.decision} />
+            <StatusChip status={a.draft ? "draft" : a.decision} />
             <span>
               {a.founder ?? "Name not given"}
-              {a.place ? `, ${a.place}` : ""}.{a.sentLabel ? ` Sent ${a.sentLabel}.` : ""}
+              {a.place ? `, ${a.place}` : ""}.
+              {a.draft ? " Not sent yet." : a.sentLabel ? ` Sent ${a.sentLabel}.` : ""}
             </span>
           </p>
           <EditAllButton />

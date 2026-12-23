@@ -1,4 +1,5 @@
 import { factText } from "@/content/facts";
+import { reminderWording } from "@/lib/email/templates/application-reminder";
 import { parseDateSpan } from "@/lib/format";
 
 /**
@@ -13,6 +14,14 @@ export function applicationsCloseAt(deadline = factText("applicationDeadline")):
 /** Reminders stop once applications close. */
 export function applicationsClosed(now = new Date(), closeAt = applicationsCloseAt()): boolean {
   return closeAt !== null && now.getTime() > closeAt.getTime();
+}
+
+/** Why leads cannot send reminders now, or null when they can. */
+export function remindersOff(): string | null {
+  if (!reminderWording.approved) {
+    return "Reminder emails are off until the team approves their wording.";
+  }
+  return applicationsClosed() ? "Applications have closed, so reminders are off." : null;
 }
 
 /**

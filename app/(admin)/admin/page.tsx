@@ -4,9 +4,8 @@ import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-she
 import { ApplicationsList } from "@/components/admin/applications-list";
 import { factText, isTbc } from "@/content/facts";
 import { loadApplicationList } from "@/lib/admin/applications";
-import { applicationsClosed, resultsOpen } from "@/lib/admin/deadline";
+import { remindersOff, resultsOpen } from "@/lib/admin/deadline";
 import { getAdminAccess } from "@/lib/auth/team";
-import { reminderWording } from "@/lib/email/templates/application-reminder";
 import { getForm } from "@/lib/forms/registry";
 import { withoutYear } from "@/lib/format";
 
@@ -47,7 +46,7 @@ async function AdminHome({ searchParams }: { searchParams: PageProps<"/admin">["
       <ApplicationsList
         programme={programme}
         rows={list.rows}
-        unfinished={list.unfinished}
+        drafts={list.drafts}
         team={list.team}
         isLead={access.member.isLead}
         places={Number.isFinite(places) && !isTbc(factText("localFounderCount")) ? places : 60}
@@ -56,7 +55,7 @@ async function AdminHome({ searchParams }: { searchParams: PageProps<"/admin">["
             ? stageField.options.map((o) => ({ value: o.value, label: o.short ?? o.label }))
             : []
         }
-        reminders={{ approved: reminderWording.approved, closed: applicationsClosed() }}
+        remindersOff={remindersOff()}
         release={list.release}
         results={{ allowed: resultsOpen(), date: withoutYear(factText("resultsDate")) }}
       />

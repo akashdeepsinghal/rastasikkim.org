@@ -5,7 +5,7 @@ import { escapeHtml as escape } from "@/lib/email/html";
 /**
  * The reminder a lead can send to a founder who started but has not sent their
  * application. Wording approved 21 Dec 2026; set `approved` to false to turn
- * reminders off again (the Unfinished tab then offers none and the server refuses).
+ * reminders off again (drafts in /admin then offer none and the server refuses).
  * Replies go to the team's inbox (content/facts.ts, contactEmail).
  */
 export const reminderWording = { approved: true } as const;

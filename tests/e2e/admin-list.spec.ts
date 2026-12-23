@@ -165,26 +165,29 @@ test.describe("applications list", () => {
     await context.close();
   });
 
-  test("unfinished applications show leads contact details and progress, never answers", async ({
+  test("leads see drafts in the same list, open one read-only, and send a reminder", async ({
     page,
   }) => {
     const n = unique();
     const email = uniqueEmail("drafter");
-    await createDraftApplication("unfinished", {
+    await createDraftApplication("draft-tab", {
       you: { fullName: `Drafter ${n}`, email, phone: uniquePhone() },
       business: { businessName: `Draft Biz ${n}`, building: `Secret plan ${n}` },
     });
     await openAsLead(page);
 
-    const response = await page.goto("/admin?tab=unfinished");
-    const item = page.getByRole("listitem").filter({ hasText: `Drafter ${n}` });
-    await expect(item).toContainText(email);
+    await page.getByRole("button", { name: /^Draft/ }).click();
+    await search(page, `Draft Biz ${n}`);
+    const item = entry(page, `Draft Biz ${n}`);
+    await expect(item).toContainText(`Drafter ${n}`);
+    await expect(item).toContainText(`Secret plan ${n}`);
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
     await expect(item).toContainText("Stopped at step 2 of 5: About your business");
 
     if (!remindersOpen()) {
       await expect(item.getByRole("button", { name: "Email a reminder" })).toBeDisabled();
       await expect(
-        page.getByRole("main").getByText("Applications have closed, so reminders are off."),
+        page.getByRole("main").getByText(/Applications have closed, so reminders are off\./),
       ).toBeVisible();
     } else {
       // One reminder a day; replies go to the team. The email goes to the local mail catcher.
@@ -198,33 +201,40 @@ test.describe("applications list", () => {
       });
     }
 
-    const html = await response!.text();
-    const rsc = await (
-      await page.request.get("/admin?tab=unfinished", { headers: { RSC: "1" } })
-    ).text();
-    for (const body of [html, rsc]) {
-      expect(body).toContain(`Drafter ${n}`);
-      expect(body).not.toContain(`Secret plan ${n}`);
-      expect(body).not.toContain(`Draft Biz ${n}`);
-    }
+    await item.getByRole("link", { name: new RegExp(`Draft Biz ${n}`) }).click();
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1, name: `Draft Biz ${n}` })).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Not sent yet" })).toBeVisible();
+    await expect(main.getByRole("link", { name: email })).toBeVisible();
+    // Still the founder's to change, and nothing to review yet.
+    await expect(main.getByRole("button", { name: /^Edit/ })).toHaveCount(0);
+    await expect(main.getByRole("heading", { name: "Worth checking" })).toHaveCount(0);
+    await expect(main.getByRole("complementary", { name: "Review" })).toHaveCount(0);
   });
 
-  test("reviewers get no unfinished applications, checkboxes or bulk actions", async ({ page }) => {
+  test("reviewers get no drafts, checkboxes or bulk actions", async ({ page }) => {
     const n = unique();
-    await createDraftApplication("hidden-draft", { you: { fullName: `Hidden Drafter ${n}` } });
+    const draft = await createDraftApplication("hidden-draft", {
+      you: { fullName: `Hidden Drafter ${n}` },
+    });
     const reviewer = await createPerson("reviewer-limits", ["reviewer"]);
     await page.goto("/admin");
     await signInToAdmin(page, reviewer.email);
     await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
 
-    await expect(page.getByRole("button", { name: /^Unfinished/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Draft/ })).toHaveCount(0);
     await expect(page.getByRole("checkbox")).toHaveCount(0);
-    const response = await page.goto("/admin?tab=unfinished");
+    const response = await page.goto("/admin?tab=draft");
     const rsc = await (
-      await page.request.get("/admin?tab=unfinished", { headers: { RSC: "1" } })
+      await page.request.get("/admin?tab=draft", { headers: { RSC: "1" } })
     ).text();
     expect(await response!.text()).not.toContain(`Hidden Drafter ${n}`);
     expect(rsc).not.toContain(`Hidden Drafter ${n}`);
+
+    await page.goto(`/admin/applications/${draft.id}`);
+    await expect(
+      page.getByRole("heading", { name: "We couldn’t find that application" }),
+    ).toBeVisible();
   });
 
   test("on a phone, applications are cards and the help areas scroll sideways", async ({

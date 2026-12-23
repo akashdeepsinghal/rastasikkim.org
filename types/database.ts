@@ -732,19 +732,6 @@ export type Database = {
           roles: Database["public"]["Enums"]["app_role"][];
         }[];
       };
-      admin_unfinished_applications: {
-        Args: { p_type: Database["public"]["Enums"]["application_type"] };
-        Returns: {
-          email: string;
-          id: string;
-          last_reminded_at: string;
-          last_step: number;
-          name: string;
-          phone: string;
-          reminded_today: boolean;
-          saved_at: string;
-        }[];
-      };
       save_application_step: {
         Args: { p_application_id: string; p_step: string; p_values: Json };
         Returns: Json;

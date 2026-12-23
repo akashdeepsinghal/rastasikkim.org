@@ -68,6 +68,13 @@ export function formatIndiaDateTime(timestamp: string | Date): string {
   return indiaDateTime.format(typeof timestamp === "string" ? new Date(timestamp) : timestamp);
 }
 
+const indiaDayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
+
+/** The date in India, as Postgres writes it: "2026-12-14" */
+export function indiaDay(date: Date): string {
+  return indiaDayFormat.format(date);
+}
+
 /** "28 December 2026" -> "28 December". Leaves anything else (a TBC marker) as it is. */
 export function withoutYear(date: string): string {
   return date.replace(/^(\d{1,2} [A-Za-z]+) \d{4}$/, "$1");

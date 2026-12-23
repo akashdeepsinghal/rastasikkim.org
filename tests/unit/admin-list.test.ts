@@ -4,9 +4,10 @@ import fixture from "../../fixtures/applications.sample.json";
 import { checksFor, checkSummary, phoneKey, placeDistrict } from "@/lib/admin/checks";
 import {
   areaCounts,
+  buildDraftRows,
   buildListRows,
-  buildUnfinishedRows,
   defaultFilters,
+  draftProgress,
   HELP_AREA_BUTTONS,
   tabCounts,
   visibleRows,
@@ -189,10 +190,10 @@ describe("each check, on the sample data", () => {
 });
 
 describe("the list, with the sample data", () => {
-  it("All shows 22 and Unfinished shows 2", () => {
+  it("All shows 22 and Draft shows 2", () => {
     const counts = tabCounts(rows, drafts.length);
     expect(counts.all).toBe(22);
-    expect(counts.unfinished).toBe(2);
+    expect(counts.draft).toBe(2);
     expect(counts.mine).toBe(0);
   });
 
@@ -291,25 +292,52 @@ describe("queue, decisions and scores", () => {
   });
 });
 
-describe("unfinished applications", () => {
-  it("shows the step reached by name", () => {
-    const [row] = buildUnfinishedRows("local", [
-      {
-        id: "d",
-        name: "Kunal Dutta",
-        email: "kunal23@example.com",
-        phone: "9000000123",
-        last_step: 2,
-        saved_at: "2026-12-16T04:35:00Z",
-        reminded_today: false,
-        last_reminded_at: null,
-      },
+describe("drafts", () => {
+  const draft = (answers: Answers, reminded: string[] = []) => ({
+    id: "d",
+    created_at: "2026-12-15T04:35:00Z",
+    answers,
+    answers_updated_at: "2026-12-16T04:35:00Z",
+    application_reminders: reminded.map((sent_on) => ({ sent_on })),
+  });
+  const you = { fullName: "Kunal Dutta", email: "kunal23@example.com" };
+  // 1 am on 17 December in India, still the 16th in UTC.
+  const now = new Date("2026-12-16T19:30:00Z");
+
+  it("are the same rows as sent applications, with the step reached by name", () => {
+    const [row] = buildDraftRows("local", [
+      draft({ you, business: { businessName: "Tea Co" }, help: { areas: [], goal: "" } }),
     ]);
     expect(row).toMatchObject({
-      lastStep: 2,
-      totalSteps: 5,
-      stepName: "About your business",
-      savedLabel: "16 Dec, 10:05 am",
+      founder: "Kunal Dutta",
+      business: "Tea Co",
+      checks: [],
+      draft: {
+        lastStep: 2,
+        totalSteps: 5,
+        stepName: "About your business",
+        savedLabel: "16 Dec, 10:05 am",
+        reminder: "ready",
+      },
+    });
+  });
+
+  it("show only in the Draft tab", () => {
+    const draftRows = buildDraftRows("local", [draft({ you })]);
+    expect(visibleRows(draftRows, { ...defaultFilters, tab: "draft" })).toHaveLength(1);
+    expect(visibleRows(draftRows, defaultFilters)).toHaveLength(0);
+    expect(visibleRows(rows, { ...defaultFilters, tab: "draft" })).toHaveLength(0);
+  });
+
+  it("offer one reminder per India day, and only with an email address", () => {
+    const reminder = (d: ReturnType<typeof draft>) => draftProgress("local", d, now).reminder;
+    expect(reminder(draft({ you }, ["2026-12-16"]))).toBe("ready");
+    expect(reminder(draft({ you }, ["2026-12-17"]))).toBe("sent-today");
+    expect(reminder(draft({ you: { fullName: "No Email", email: "" } }))).toBe("no-email");
+    expect(draftProgress("residency", draft({}), now)).toMatchObject({
+      lastStep: 0,
+      stepName: null,
+      reminder: null,
     });
   });
 });

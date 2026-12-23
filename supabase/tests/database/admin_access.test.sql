@@ -2,7 +2,7 @@
 --
 -- Proves, row by row, that a signed-in applicant (with an email or anonymous)
 -- reads nothing of anyone else's and nothing the team writes; that the team reads
--- sent applications but never drafts; and that roles add up and come off at once.
+-- sent applications, and only leads read drafts; and that roles add up and come off at once.
 -- Counts are limited to this file's own rows, so local data does not affect them.
 begin;
 
@@ -216,8 +216,8 @@ select pg_temp.act_as('aa000000-0000-4000-8000-000000000004');
 select is(private.is_lead(), true, 'a lead is a lead');
 select is(
   pg_temp.visible_applications(),
-  array['ab000000-0000-4000-8000-000000000001']::uuid[],
-  'a lead reads sent applications but not drafts'
+  array['ab000000-0000-4000-8000-000000000001', 'ab000000-0000-4000-8000-000000000002', 'ab000000-0000-4000-8000-000000000003']::uuid[],
+  'a lead reads sent applications and drafts'
 );
 select is(pg_temp.visible_profiles(), 6, 'a lead reads every profile (to find an applicant''s sign-in email)');
 select is(

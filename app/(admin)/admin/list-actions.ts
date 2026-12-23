@@ -3,14 +3,12 @@
 import { z } from "zod";
 
 import { factText } from "@/content/facts";
-import { applicationsClosed } from "@/lib/admin/deadline";
+import { remindersOff } from "@/lib/admin/deadline";
 import { requestOrigin } from "@/lib/auth/origin";
 import { AdminAccessError, requireLead } from "@/lib/auth/team";
 import { sendEmail } from "@/lib/email/send";
-import {
-  applicationReminderEmail,
-  reminderWording,
-} from "@/lib/email/templates/application-reminder";
+import { applicationReminderEmail } from "@/lib/email/templates/application-reminder";
+import type { Answers } from "@/lib/forms/engine";
 import { formPath } from "@/lib/forms/registry";
 import { createClient } from "@/lib/supabase/server";
 
@@ -132,7 +130,7 @@ export async function removeAssignments(input: unknown): Promise<{ ok: true } | 
 }
 
 // ---------------------------------------------------------------------------
-// Reminders for unfinished applications
+// Reminders for drafts
 // ---------------------------------------------------------------------------
 
 export type ReminderResult = { ok: true } | Failure;
@@ -142,24 +140,28 @@ export async function sendReminder(applicationId: unknown): Promise<ReminderResu
   const denied = await asLead();
   if (denied) return denied;
   if (!z.uuid().safeParse(applicationId).success) return { ok: false, message: "Nothing to send." };
-  if (!reminderWording.approved) {
-    return { ok: false, message: "Reminders are off until the team approves the email's wording." };
-  }
-  if (applicationsClosed()) return { ok: false, message: "Applications have closed." };
+  const off = remindersOff();
+  if (off) return { ok: false, message: off };
 
   const supabase = await createClient();
-  const { data: unfinished, error } = await supabase.rpc("admin_unfinished_applications", {
-    p_type: "local",
-  });
+  const { data: draft, error } = await supabase
+    .from("applications")
+    .select("id, answers")
+    .eq("id", applicationId as string)
+    .eq("type", "local")
+    .eq("status", "draft")
+    .maybeSingle();
   if (error) return { ok: false, message: "We could not send the reminder. Try again." };
-  const founder = unfinished.find((u) => u.id === applicationId);
-  if (!founder) return { ok: false, message: "This application has been sent or removed." };
-  if (!founder.email) return { ok: false, message: "This founder has not given an email address." };
+  if (!draft) return { ok: false, message: "This application has been sent or removed." };
+  const you = ((draft.answers ?? {}) as Answers).you;
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "") || null;
+  const email = text(you?.email);
+  if (!email) return { ok: false, message: "This founder has not given an email address." };
 
   // Claim today's reminder first, so two leads cannot both send one.
   const { data: reminder, error: claimError } = await supabase
     .from("application_reminders")
-    .insert({ application_id: founder.id })
+    .insert({ application_id: draft.id })
     .select("id")
     .single();
   if (claimError) {
@@ -174,8 +176,8 @@ export async function sendReminder(applicationId: unknown): Promise<ReminderResu
 
   const { sent } = await sendEmail(
     applicationReminderEmail({
-      to: founder.email,
-      name: founder.name,
+      to: email,
+      name: text(you?.fullName),
       applyUrl: `${await requestOrigin()}${formPath("local")}`,
       deadline: factText("applicationDeadline"),
     }),

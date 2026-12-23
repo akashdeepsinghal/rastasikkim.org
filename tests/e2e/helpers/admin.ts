@@ -134,7 +134,7 @@ export async function recordAnswerEdit(
   if (insertError) throw insertError;
 }
 
-/** A draft from a new applicant: never visible to the team, beyond contact details to leads. */
+/** A draft from a new applicant: leads read it, reviewers never do. */
 export async function createDraftApplication(
   label: string,
   answers: Record<string, StepAnswers> = {},
