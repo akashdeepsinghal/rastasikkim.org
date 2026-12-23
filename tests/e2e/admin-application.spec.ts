@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { localForm } from "../../lib/forms/local";
@@ -58,6 +60,32 @@ test.describe("application page", () => {
       "aria-expanded",
       "true",
     );
+  });
+
+  test("copies and downloads the whole application as text", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const n = unique();
+    const building = Array.from({ length: 120 }, (_, i) => `word${i + 1}`).join(" ");
+    const app = await createSentApplication("export", {
+      business: { businessName: `Export Biz ${n}`, building },
+    });
+    await signInAs(page, ["reviewer"], `/admin/applications/${app.id}`);
+    const main = page.getByRole("main");
+
+    await main.getByRole("button", { name: "Copy details" }).click();
+    await expect(main.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain(`Export Biz ${n}`);
+    expect(copied).toContain(building);
+    expect(copied).toContain(app.id);
+
+    const started = page.waitForEvent("download");
+    await main.getByRole("button", { name: "Download" }).click();
+    const file = await started;
+    expect(file.suggestedFilename()).toBe(
+      `rasta-export-biz-${n}-${app.id.slice(0, 8)}.txt`.toLowerCase(),
+    );
+    expect(await readFile(await file.path(), "utf8")).toBe(copied);
   });
 
   test("contact details link safely, and unsafe links stay text", async ({ page }) => {

@@ -6,10 +6,12 @@ import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-she
 import { AnswerEditor, EditAllButton, EditBar, FieldRow } from "@/components/admin/answer-editor";
 import { CopyButton, LongAnswer } from "@/components/admin/answer-parts";
 import { DraftPanel } from "@/components/admin/draft-panel";
+import { ExportButtons } from "@/components/admin/export-buttons";
 import { ReviewPanel, ScoreButton } from "@/components/admin/review-panel";
 import { StatusChip } from "@/components/admin/status-chip";
 import { TwinPanel } from "@/components/admin/twin-panel";
 import { loadApplication, type ApplicationDetail, type RecordRow } from "@/lib/admin/application";
+import { applicationFileName, applicationText } from "@/lib/admin/application-text";
 import type { FieldView, SectionView } from "@/lib/admin/application-view";
 import { remindersOff } from "@/lib/admin/deadline";
 import { isLongTitle } from "@/lib/admin/display";
@@ -189,7 +191,10 @@ function Application({
               {a.draft ? " Not sent yet." : a.sentLabel ? ` Sent ${a.sentLabel}.` : ""}
             </span>
           </p>
-          <EditAllButton />
+          <div className="flex flex-wrap items-center gap-2">
+            <EditAllButton />
+            <ExportButtons text={applicationText(a)} fileName={applicationFileName(a)} />
+          </div>
         </header>
 
         {a.checks.length > 0 || a.twin ? (

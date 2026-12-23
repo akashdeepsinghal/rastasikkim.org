@@ -97,6 +97,8 @@ Every field below must appear on the application page. `answers` is a string of 
 
 **Application record:** `created_at`, `submitted_at`, "Edited after sending", `type`, `cohort_id`, `id`. Show times in India time (`Asia/Kolkata`). The database stores UTC.
 
+**Copy details and Download:** both give the same plain text: every question and answer this person can see (long answers in full, team edits with the answer as sent) and the application record. Checks, scores, the decision and history are left out.
+
 Only show "Edited after sending" when the answers themselves changed. `updated_at` may also move for other reasons, so store an `answers_updated_at` if there isn't one.
 
 Read answers from `answers`. Use `applicant_name`, `organisation_name` and `phone` only for list search and speed.
