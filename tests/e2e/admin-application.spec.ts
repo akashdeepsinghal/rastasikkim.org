@@ -88,7 +88,8 @@ test.describe("application page", () => {
     expect(await readFile(await file.path(), "utf8")).toBe(copied);
   });
 
-  test("contact details link safely, and unsafe links stay text", async ({ page }) => {
+  test("contact details link safely, and unsafe links stay text", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const n = unique();
     const app = await createSentApplication("links", {
       you: {
@@ -103,7 +104,11 @@ test.describe("application page", () => {
     await signInAs(page, ["lead"], `/admin/applications/${app.id}`);
     const main = page.getByRole("main");
 
-    await expect(main.getByRole("link", { name: /98765 43210/ })).toHaveAttribute(
+    await expect(main.getByRole("link", { name: "Call 98765 43210" })).toHaveAttribute(
+      "href",
+      "tel:+919876543210",
+    );
+    await expect(main.getByRole("link", { name: /^WhatsApp 98765 43210/ })).toHaveAttribute(
       "href",
       "https://wa.me/919876543210",
     );
@@ -114,7 +119,9 @@ test.describe("application page", () => {
     await expect(main.getByText("javascript:alert(1)")).toBeVisible();
     await expect(main.locator('a[href^="javascript:"]')).toHaveCount(0);
     await expect(main.getByRole("button", { name: "Copy email" })).toBeVisible();
-    await expect(main.getByRole("button", { name: "Copy phone number" })).toBeVisible();
+    await main.getByRole("button", { name: "Copy phone number" }).click();
+    await expect(main.getByText("Copied phone number")).toBeAttached();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("98765 43210");
   });
 
   test("the record shows India time and when answers changed after sending", async ({ page }) => {

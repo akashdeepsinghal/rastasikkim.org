@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -353,14 +354,25 @@ function Value({ field }: { field: FieldView }) {
       return field.value ? (
         <span className="flex flex-wrap items-center gap-2">
           {field.whatsapp ? (
-            <a href={`https://wa.me/${field.whatsapp}`} {...external} className={linkClass}>
+            <a href={`tel:+${field.whatsapp}`} className={linkClass}>
+              <span className="sr-only">Call </span>
               {field.value}
-              <span className="sr-only"> on WhatsApp</span>
             </a>
           ) : (
             <span className="font-medium">{field.value}</span>
           )}
           <CopyButton value={field.value} what="phone number" />
+          {field.whatsapp ? (
+            <a
+              href={`https://wa.me/${field.whatsapp}`}
+              {...external}
+              title="Open WhatsApp chat"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-button border border-line hover:bg-cream sm:size-8"
+            >
+              <Image src="/logos/whatsapp.png" alt="" width={18} height={18} />
+              <span className="sr-only">WhatsApp {field.value} (opens in a new tab)</span>
+            </a>
+          ) : null}
         </span>
       ) : (
         <NotGiven />

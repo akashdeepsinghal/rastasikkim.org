@@ -1,29 +1,40 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Copies a value; says "Copied" for a moment. 32px on wide screens, 44px on phones. */
+/** An icon button that copies a value and shows a tick for a moment. 32px on wide screens, 44px on phones. */
 export function CopyButton({ value, what }: { value: string; what: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <button
-      type="button"
-      aria-label={copied ? `Copied ${what}` : `Copy ${what}`}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
-        } catch {
-          // Clipboard blocked: nothing to do, the text is on screen to select.
-        }
-      }}
-      className="inline-flex min-h-11 items-center rounded-button border border-line px-2.5 text-small font-medium text-ink-soft hover:bg-cream sm:min-h-8"
-    >
-      <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={`Copy ${what}`}
+        title={`Copy ${what}`}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          } catch {
+            // Clipboard blocked: nothing to do, the text is on screen to select.
+          }
+        }}
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-button border border-line text-ink-soft hover:bg-cream sm:size-8"
+      >
+        {copied ? (
+          <Check aria-hidden className="size-4 text-teal" />
+        ) : (
+          <Copy aria-hidden className="size-4" />
+        )}
+      </button>
+      <span aria-live="polite" className="sr-only">
+        {copied ? `Copied ${what}` : ""}
+      </span>
+    </>
   );
 }
 

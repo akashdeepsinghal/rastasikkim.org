@@ -78,7 +78,7 @@ Every field below must appear on the application page. `answers` is a string of 
 |---|---|---|
 | `you.fullName` | Header, About the founder | As typed, trimmed |
 | `you.email` | About the founder | `mailto:` link and Copy |
-| `you.phone` | About the founder | WhatsApp link and Copy |
+| `you.phone` | About the founder | `tel:` link, Copy and a WhatsApp button (plain text and Copy if the number can't be read) |
 | `you.location` | Header, About the founder | As typed |
 | `you.linkedin` | About the founder | "View profile" |
 | `business.businessName` | Title, About the business | As typed, trimmed |
@@ -241,7 +241,7 @@ One review per reviewer per application. Turn on row level security for every ta
 | error | `#a3231f` | Form errors |
 
 - Fraunces 500 for page titles only. Inter for everything else. Long answers are 18px with 1.6 line height, at most 720px wide.
-- Buttons and inputs have 8px corners and are at least 44px tall. Small Copy buttons can be 32px, but use 44px on phones.
+- Buttons and inputs have 8px corners and are at least 44px tall. Small Copy and WhatsApp buttons are icons only, with a tooltip and a screen reader name. They can be 32px, but use 44px on phones.
 - The review panel stays in view on wide screens. On phones, a fixed "Score this application" button jumps to it. Hide the button once the form is visible.
 - Show status and checks in words, never by colour alone.
 - Use the real logo at `/logos/rasta.jpg`. The design draws a stand-in.
