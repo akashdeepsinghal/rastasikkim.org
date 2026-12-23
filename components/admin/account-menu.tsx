@@ -53,7 +53,7 @@ export function AccountMenu({ shortName, email, role, initials }: AccountMenuPro
         >
           {initials}
         </span>
-        <span className="max-w-[16ch] truncate max-sm:sr-only">{shortName}</span>
+        <span className="max-w-[32ch] truncate max-sm:sr-only">{shortName}</span>
         <svg
           aria-hidden
           width="12"
@@ -69,11 +69,11 @@ export function AccountMenu({ shortName, email, role, initials }: AccountMenuPro
       {open ? (
         <div
           id={panelId}
-          className="absolute top-[50px] right-0 z-10 w-60 rounded-[10px] border border-line bg-surface p-2 shadow-[0_8px_24px_rgba(31,26,23,0.12)]"
+          className="absolute top-[50px] right-0 z-10 w-60 min-w-full rounded-[10px] border border-line bg-surface p-2 shadow-[0_8px_24px_rgba(31,26,23,0.12)]"
         >
           <div className="px-3 py-2 text-small text-ink-soft">
             <p className="break-words">{email ?? "No email on file"}</p>
-            <p>{role}</p>
+            <p>Role: {role}</p>
           </div>
           <form action={signOutOfAdmin}>
             <button
