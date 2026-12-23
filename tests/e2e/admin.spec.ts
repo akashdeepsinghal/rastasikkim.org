@@ -59,7 +59,9 @@ test.describe("admin sign-in with an emailed code", () => {
     await expect(page).toHaveURL(/\/admin$/);
 
     await page.getByRole("button", { name: /Maya/ }).click();
-    await expect(page.getByRole("banner").getByText("Reviewer", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("banner").getByText("Role: Reviewer", { exact: true }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page.getByRole("heading", signInHeading)).toBeVisible();
   });
