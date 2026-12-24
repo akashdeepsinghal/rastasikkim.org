@@ -372,7 +372,7 @@ function Value({ field }: { field: FieldView }) {
               title="Open WhatsApp chat"
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-button border border-line hover:bg-cream sm:size-8"
             >
-              <Image src="/logos/whatsapp.png" alt="" width={18} height={18} />
+              <Image src="/logos/whatsapp.png" alt="" width={18} height={18} unoptimized />
               <span className="sr-only">WhatsApp {field.value} (opens in a new tab)</span>
             </a>
           ) : null}
