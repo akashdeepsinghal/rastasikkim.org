@@ -129,6 +129,47 @@ test.describe("applications list", () => {
     await expect(entry(page, `Dial Draft ${n}`)).toBeVisible();
   });
 
+  test("the top bar searches from every admin page", async ({ page }) => {
+    const n = unique();
+    const { id } = await createSentApplication("top", {
+      business: { businessName: `Top Biz ${n}` },
+    });
+    await openAsLead(page);
+    const top = page.getByRole("searchbox", { name: "Search all applications" });
+    const inList = page.getByRole("searchbox", { name: "Search applications" });
+
+    // On the list, the two boxes stay in step.
+    await top.fill(`Top Biz ${n}`);
+    await expect(inList).toHaveValue(`Top Biz ${n}`);
+    await expect(entry(page, `Top Biz ${n}`)).toBeVisible();
+    await inList.fill("");
+    await expect(top).toHaveValue("");
+
+    // A tab left behind does not hide results searched for from another page.
+    await page.getByRole("button", { name: /^Declined/ }).click();
+    await inList.fill(`Top Biz ${n}`);
+    await expect(page.getByRole("heading", { name: "No applications match" })).toBeVisible();
+    await page.getByRole("button", { name: /^All/ }).click();
+    await entry(page, `Top Biz ${n}`)
+      .getByRole("link", { name: new RegExp(`Top Biz ${n}`) })
+      .click();
+    await expect(page).toHaveURL(new RegExp(id));
+    for (let i = 0; i < 2; i++) {
+      await expect(inList).toBeHidden();
+      await expect(top).toHaveValue("");
+      await top.fill(`Top Biz ${n}`);
+      await top.press("Enter");
+      await expect(inList).toHaveValue(`Top Biz ${n}`);
+      await expect(top).toHaveValue(`Top Biz ${n}`);
+      expect(new URL(page.url()).search).toBe("?tab=all");
+      await expect(entry(page, `Top Biz ${n}`)).toBeVisible();
+      // Leave from another tab, then search again from the Team page.
+      await page.getByRole("button", { name: /^Declined/ }).click();
+      await page.getByRole("link", { name: "Team", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Team" })).toBeVisible();
+    }
+  });
+
   test("the list says when filters hide applications, and clears them", async ({ page }) => {
     const n = unique();
     const you = { fullName: `Founder ${n}`, email: uniqueEmail("count"), phone: uniquePhone() };

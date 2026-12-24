@@ -33,7 +33,7 @@ async function AdminHome({ searchParams }: { searchParams: PageProps<"/admin">["
   const places = Number.parseInt(factText("localFounderCount"), 10);
 
   return (
-    <AdminShell member={access.member}>
+    <AdminShell member={access.member} programme={programme}>
       <div className="flex flex-col gap-2">
         <h1 className="font-heading text-[40px] leading-[1.1] font-medium tracking-[-0.01em]">
           Applications

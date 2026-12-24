@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AccountMenu } from "@/components/admin/account-menu";
 import { SignInScreen } from "@/components/admin/sign-in-screen";
+import { TopSearch } from "@/components/admin/top-search";
 import { RastaLogo } from "@/components/site/wordmark";
 import { SkipLink } from "@/components/site/skip-link";
 import { initials, teamRoleLabel } from "@/lib/auth/roles";
@@ -11,11 +12,14 @@ import type { AdminAccess, TeamMember } from "@/lib/auth/team";
 export function AdminShell({
   member,
   current = "applications",
+  programme = "local",
   children,
 }: {
   member: TeamMember;
   /** The section this page belongs to, marked in the leads' navigation. */
   current?: "applications" | "team";
+  /** The programme the top bar searches. */
+  programme?: "local" | "residency";
   children: React.ReactNode;
 }) {
   const firstName = member.name?.trim().split(/\s+/u)[0];
@@ -50,6 +54,7 @@ export function AdminShell({
               ))}
             </nav>
           ) : null}
+          <TopSearch programme={programme} />
           <div className="ml-auto">
             <AccountMenu
               shortName={firstName || member.email || "Account"}

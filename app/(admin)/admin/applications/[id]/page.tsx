@@ -51,7 +51,10 @@ async function ApplicationContent({
       : null;
 
   return (
-    <AdminShell member={access.member}>
+    <AdminShell
+      member={access.member}
+      programme={application?.type === "residency" ? "residency" : "local"}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin"

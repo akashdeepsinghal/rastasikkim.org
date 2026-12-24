@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import {
   assignReviewers,
@@ -12,6 +12,12 @@ import {
   type DecisionChange,
 } from "@/app/(admin)/admin/list-actions";
 import { DraftProgressView, ReminderButton } from "@/components/admin/draft-panel";
+import {
+  openSearchList,
+  searchHash,
+  setSearchText,
+  useSearchText,
+} from "@/components/admin/search-text";
 import { StatusChip } from "@/components/admin/status-chip";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,21 +82,14 @@ function writeUrl(f: ListFilters, programme: string) {
   if (programme !== "local") params.set("programme", programme);
   for (const key of keys) if (f[key] !== defaultFilters[key]) params.set(key, f[key]);
   const query = params.toString();
-  const hash = f.q ? `#q=${encodeURIComponent(f.q)}` : "";
   window.history.replaceState(
     null,
     "",
-    `${window.location.pathname}${query ? `?${query}` : ""}${hash}`,
+    `${window.location.pathname}${query ? `?${query}` : ""}${searchHash(f.q)}`,
   );
 }
 
 type Notice = { message: string; undo?: () => Promise<void> };
-
-function subscribeToHash(onChange: () => void) {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-}
-const searchInHash = () => new URLSearchParams(window.location.hash.slice(1)).get("q") ?? "";
 
 const noIds: ReadonlySet<string> = new Set();
 
@@ -151,13 +150,19 @@ export function ApplicationsList({
     if (f.tab === "draft" && !isLead) f.tab = "all";
     return f;
   });
-  // The search text comes from the # (never sent to the server) until someone types.
-  const hashQ = useSyncExternalStore(subscribeToHash, searchInHash, () => "");
-  const [typedQ, setTypedQ] = useState<string | null>(null);
-  const filters: ListFilters = { ...chosen, q: typedQ ?? hashQ };
+  // Shared with the search in the top bar.
+  const filters: ListFilters = { ...chosen, q: useSearchText() };
   // The residency form does not ask for a phone number.
   const phone = usePhoneSearch(programme === "local" ? phoneQuery(filters.q) : null);
   const [selected, setSelected] = useState<string[]>([]);
+  useEffect(() => {
+    // Next keeps this list's state while another page is open. A search sent from that
+    // page covers every application, so it drops the tab and filters left here.
+    return openSearchList(() => {
+      setChosen(defaultFilters);
+      setSelected([]);
+    });
+  }, []);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [assigning, setAssigning] = useState(false);
@@ -166,7 +171,7 @@ export function ApplicationsList({
 
   const update = (patch: Partial<ListFilters>) => {
     const next = { ...filters, ...patch };
-    if (patch.q !== undefined) setTypedQ(patch.q);
+    if (patch.q !== undefined) setSearchText(patch.q);
     setChosen(next);
     writeUrl(next, programme);
     if (patch.tab) setSelected([]);
