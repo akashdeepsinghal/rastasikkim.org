@@ -83,13 +83,17 @@ describe("content/facts", () => {
     for (const key of open) expect(isTbc(factText(key)), key).toBe(true);
   });
 
-  it("states the programme dates from the 12 Dec 2026 brief", () => {
+  it("states the programme dates the team confirmed", () => {
     expect(factText("applicationsOpenDate")).toBe("1 December 2026");
     expect(factText("applicationDeadline")).toBe("28 December 2026");
     expect(factText("resultsDate")).toBe("2 January 2027");
     expect(factText("cohortStartDate")).toBe("4 January 2027");
-    expect(factText("sikkimCohortDates")).toBe("4 January to 15 March 2027");
-    expect(factText("summitDate")).toBe("15 March 2027");
+    expect(factText("sikkimCohortDates")).toBe("January to March 2027");
+    expect(factText("summitDate")).toBe("March 2027");
+  });
+
+  it("never names a day for the summit", () => {
+    for (const key of textKeys) expect(factText(key), key).not.toMatch(/\b15 March\b/);
   });
 
   it("never mentions the old 1 January start", () => {

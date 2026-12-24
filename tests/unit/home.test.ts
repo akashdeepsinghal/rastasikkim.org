@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { factItems, factText, isTbc } from "@/content/facts";
 import { desks, hero, rey, timeline, tracks } from "@/content/home";
 import { APPLY_HREF, applyCta, applyLink, footerColumns, primaryNav } from "@/content/site";
-import { parseDateSpan } from "@/lib/format";
+import { parseDateSpan, parseMonthSpan } from "@/lib/format";
 
 describe("homepage content", () => {
   it("sends every Apply button to the one application", () => {
@@ -43,12 +43,30 @@ describe("homepage content", () => {
     for (const m of timeline.milestones) {
       const when = factText(m.date);
       expect(isTbc(when), m.label).toBe(false);
-      expect(parseDateSpan(when), m.label).not.toBeNull();
+      expect(parseDateSpan(when) ?? parseMonthSpan(when), m.label).not.toBeNull();
     }
   });
 
   it("keeps Rey free of application, residency and eligibility copy", () => {
     expect(JSON.stringify(rey)).not.toMatch(/apply|residen|eligib|international|price/i);
+  });
+});
+
+describe("parseMonthSpan", () => {
+  it("covers whole months", () => {
+    expect(parseMonthSpan("March 2027")).toEqual({ start: "2027-03-01", end: "2027-03-31" });
+    expect(parseMonthSpan("January to March 2027")).toEqual({
+      start: "2027-01-01",
+      end: "2027-03-31",
+    });
+    expect(parseMonthSpan("February 2028")).toEqual({ start: "2028-02-01", end: "2028-02-29" });
+  });
+
+  it("returns null for anything else, and exact dates never accept a bare month", () => {
+    for (const text of ["15 March 2027", "Smarch 2027", "March to January 2027", "Soon"]) {
+      expect(parseMonthSpan(text), text).toBeNull();
+    }
+    expect(parseDateSpan("March 2027")).toBeNull();
   });
 });
 

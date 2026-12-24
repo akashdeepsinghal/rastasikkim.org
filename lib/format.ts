@@ -53,6 +53,23 @@ export function parseDateSpan(text: string): { start: string; end: string } | nu
   return null;
 }
 
+/**
+ * "March 2027" -> { start: "2027-03-01", end: "2027-03-31" }
+ * "January to March 2027" -> { start: "2027-01-01", end: "2027-03-31" }
+ * Anything else -> null. Kept apart from parseDateSpan so deadlines always need an exact day.
+ */
+export function parseMonthSpan(text: string): { start: string; end: string } | null {
+  const match = text.match(/^(?:([A-Za-z]+) to )?([A-Za-z]+) (\d{4})$/);
+  if (!match) return null;
+  const year = match[3]!;
+  const last = months.indexOf(match[2]!.toLowerCase());
+  if (last < 0) return null;
+  const lastDay = new Date(Date.UTC(Number(year), last + 1, 0)).getUTCDate();
+  const start = iso("1", match[1] ?? match[2]!, year);
+  const end = iso(String(lastDay), match[2]!, year);
+  return start && end && start <= end ? { start, end } : null;
+}
+
 const indiaDateTime = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",

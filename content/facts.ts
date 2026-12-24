@@ -50,6 +50,7 @@ const TEAM = "Confirmed by the RASTA team, 11 Dec 2026";
 // The written brief that refocused the site on the Sikkim founder programme.
 const BRIEF_DATE = "2026-12-12";
 const REFOCUS = "RASTA website refactor brief from the team, 12 Dec 2026";
+const MONTHS_ONLY = "Asked for by the RASTA team, 24 Dec 2026: no exact date for the summit";
 
 export const facts = {
   // RASTA
@@ -372,12 +373,12 @@ export const facts = {
     confirmed: true,
   }),
   sikkimCohortDates: text({
-    value: "4 January to 15 March 2027",
+    value: "January to March 2027",
     label: "dates of the programme for founders from Sikkim",
-    source: REFOCUS,
-    asOf: BRIEF_DATE,
+    source: MONTHS_ONLY,
+    asOf: "2026-12-24",
     confirmed: true,
-    note: "Was 1 January to 15 March 2027 until the 12 Dec 2026 brief moved the start to 4 January.",
+    note: "Was 4 January to 15 March 2027. The cohort still begins on 4 January (cohortStartDate).",
   }),
   applicationsOpenDate: text({
     value: "1 December 2026",
@@ -401,11 +402,12 @@ export const facts = {
     confirmed: true,
   }),
   summitDate: text({
-    value: "15 March 2027",
-    label: "the date of the Impact Investors Summit",
-    source: REFOCUS,
-    asOf: BRIEF_DATE,
+    value: "March 2027",
+    label: "the month of the Impact Investors Summit",
+    source: MONTHS_ONLY,
+    asOf: "2026-12-24",
     confirmed: true,
+    note: "Was 15 March 2027. The team asked for the month only.",
   }),
   programmeFee: text({
     value: "No programme fee",
@@ -423,7 +425,7 @@ export const facts = {
   }),
   investorSummit: text({
     value: "the Impact Investors Summit",
-    label: "the event that closes the programme on 15 March",
+    label: "the event that closes the programme in March",
     source: TEAM,
     asOf: CHECKED,
     confirmed: true,

@@ -2,23 +2,24 @@ import { TimelineList, type TimelineItem } from "@/components/home/timeline-list
 import { Reveal } from "@/components/motion/reveal";
 import { Eyebrow, Section, SectionHeading } from "@/components/site/section";
 import { factText, isTbc } from "@/content/facts";
-import { timeline } from "@/content/home";
+import { timeline, type Milestone } from "@/content/home";
 import { sectionIds } from "@/content/site";
 import { copyText } from "@/lib/copy";
-import { parseDateSpan } from "@/lib/format";
+import { parseDateSpan, parseMonthSpan } from "@/lib/format";
 
 /** Section 7: the canonical programme dates, all from content/facts.ts. */
 export function Timeline() {
-  const items: TimelineItem[] = timeline.milestones.map((m) => {
+  const items: TimelineItem[] = timeline.milestones.map((m: Milestone) => {
     const when = factText(m.date);
-    const span = isTbc(when) ? null : parseDateSpan(when);
+    const span = isTbc(when) ? null : (parseDateSpan(when) ?? parseMonthSpan(when));
+    const from = m.from ? parseDateSpan(factText(m.from))?.start : undefined;
     const until = m.until ? factText(m.until) : null;
     const end = until && !isTbc(until) ? parseDateSpan(until)?.end : span?.end;
     return {
       label: m.label,
       when,
       detail: m.detail ? copyText(m.detail) : undefined,
-      start: span?.start ?? null,
+      start: span ? (from ?? (m.dayToBeNamed ? span.end : span.start)) : null,
       end: span ? (end ?? null) : null,
     };
   });

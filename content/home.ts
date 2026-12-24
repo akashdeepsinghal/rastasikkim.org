@@ -231,6 +231,10 @@ export type Milestone = {
   detail?: Copy;
   /** For a milestone that opens a period: the fact that dates its end, so it shows as "Now" until then. */
   until?: TextFactKey;
+  /** For a milestone dated only by month: the fact that dates its first day. */
+  from?: TextFactKey;
+  /** One day in a month, not named yet: shows as "Next", never "Now" for the whole month. */
+  dayToBeNamed?: boolean;
 };
 
 export const timeline = {
@@ -243,10 +247,11 @@ export const timeline = {
     { date: "cohortStartDate", label: "Cohort begins" },
     {
       date: "sikkimCohortDates",
+      from: "cohortStartDate",
       label: "Acceleration programme",
       detail: c`Mentors, workshops, desk sessions and peer sessions, about ${fact("localCommitment")}.`,
     },
-    { date: "summitDate", label: "Impact Investors Summit" },
+    { date: "summitDate", label: "Impact Investors Summit", dayToBeNamed: true },
   ] satisfies Milestone[],
 };
 

@@ -217,6 +217,6 @@ export const homeFaq: readonly FaqItem[] = [
   {
     id: "summit",
     question: "What happens at the Impact Investors Summit?",
-    answer: c`The summit closes the programme on ${fact("summitDate")}. It is a chance for founders to meet impact investors and talk about their businesses. RASTA cannot promise investment, but it will help you prepare.`,
+    answer: c`The summit closes the programme in ${fact("summitDate")}. It is a chance for founders to meet impact investors and talk about their businesses. RASTA cannot promise investment, but it will help you prepare.`,
   },
 ];

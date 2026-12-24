@@ -227,7 +227,7 @@ describe("result emails", () => {
 
   it("says what each outcome means", () => {
     expect(applicationResultEmail({ ...base, outcome: "accepted" }).text).toContain(
-      "We are glad to offer you a place in the RASTA programme for founders in Sikkim, which runs 4 January to 15 March 2027.",
+      "We are glad to offer you a place in the RASTA programme for founders in Sikkim, which runs January to March 2027.",
     );
     expect(applicationResultEmail({ ...base, outcome: "waitlisted" }).text).toContain(
       "you are on the waitlist",
