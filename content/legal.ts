@@ -12,7 +12,7 @@ export const privacy = {
   heading: "Privacy notice",
   intro:
     "This notice explains what personal data RASTA collects when you use this site or apply, why, and the rights you have over it.",
-  lastUpdated: "2026-12-23",
+  lastUpdated: "2026-12-24",
   sections: [
     {
       heading: "Who is responsible for your data",
@@ -48,14 +48,14 @@ export const privacy = {
       paragraphs: [
         "Only the RASTA team members who review applications can see your answers. Anything you mark as private, such as accessibility or living needs, is visible only to administrators.",
         "RASTA administrators can also see a draft you have started, so they can help you finish it.",
-        "Your data is held for the Gangtok District Administrative Centre and Sarvahitey, and no one else uses it for their own purposes. The service providers that host this site, store the data and send email handle it only on their behalf, on their instructions and to run this site.",
+        "Your data is held for the Gangtok District Administration and Sarvahitey, and no one else uses it for their own purposes. The service providers that host this site, store the data and send email handle it only on their behalf, on their instructions and to run this site.",
         "Nothing about you is public. If profiles become public in future, each field will need your explicit permission.",
       ],
     },
     {
       heading: "How long we keep it",
       paragraphs: [
-        "Your application, any draft you started and your messages stay with the Gangtok District Administrative Centre and Sarvahitey after selection, whether or not you are selected. This lets the team keep supporting you and your business in the years ahead, including through future programmes.",
+        "Your application, any draft you started and your messages stay with the Gangtok District Administration and Sarvahitey after selection, whether or not you are selected. This lets the team keep supporting you and your business in the years ahead, including through future programmes.",
         "We keep your data only while RASTA is supporting founders. You can ask us to erase it sooner at any time, and we will, unless a law requires us to keep it.",
       ],
     },

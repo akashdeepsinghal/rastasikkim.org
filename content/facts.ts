@@ -68,11 +68,11 @@ export const facts = {
     confirmed: true,
   }),
   initiativeOf: text({
-    value: "Gangtok District Administrative Centre and Sarvahitey",
+    value: "Gangtok District Administration and Sarvahitey",
     label: "whose joint initiative RASTA is",
     source:
-      "Confirmed by the RASTA team, 12 Dec 2026 (a joint initiative), with the Government of Sikkim logo to show beside it; the team renamed District Collectorate, Gangtok, Sikkim to Gangtok District Administrative Centre the same day, and asked on 14 Dec 2026 for it to be named before Sarvahitey",
-    asOf: "2026-12-14",
+      "Confirmed by the RASTA team, 12 Dec 2026 (a joint initiative), with the Government of Sikkim logo to show beside it; the team renamed District Collectorate, Gangtok, Sikkim to Gangtok District Administrative Centre the same day, and asked on 14 Dec 2026 for it to be named before Sarvahitey; renamed Gangtok District Administration at the team's request, 24 Dec 2026",
+    asOf: "2026-12-24",
     confirmed: true,
   }),
   stateVision: text({

@@ -80,7 +80,7 @@ test("home hero shows the Government of Sikkim emblem and whose joint initiative
   await expect(logo).toBeVisible();
   expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(hero).toContainText(
-    "A joint initiative ofGangtok District Administrative Centre and Sarvahitey",
+    "A joint initiative ofGangtok District Administration and Sarvahitey",
   );
 });
 
