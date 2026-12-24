@@ -71,8 +71,13 @@ function sameValue(a: unknown, b: unknown): boolean {
   return norm(a) === norm(b);
 }
 
-function focusSoon(selector: string) {
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
+/** Focuses an element about to appear: React may take more than one frame to add it. */
+function focusSoon(selector: string, frames = 30) {
+  requestAnimationFrame(() => {
+    const element = document.querySelector<HTMLElement>(selector);
+    if (element) element.focus();
+    else if (frames > 1) focusSoon(selector, frames - 1);
+  });
 }
 
 export function AnswerEditor({
