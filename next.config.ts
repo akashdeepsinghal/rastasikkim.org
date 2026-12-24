@@ -1,13 +1,17 @@
 import type { NextConfig } from "next";
 
+import photoWidths from "./lib/images/photo-widths.json";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
   images: {
-    // AVIF first (smaller), WebP for browsers without it. Photos use quality 60.
-    formats: ["image/avif", "image/webp"],
-    qualities: [60, 75],
+    // Photos are resized ahead of time (`pnpm photos`), not by the host's optimiser.
+    loader: "custom",
+    loaderFile: "./lib/images/photo-loader.ts",
+    imageSizes: photoWidths.small,
+    deviceSizes: photoWidths.large,
   },
   turbopack: {
     rules: {

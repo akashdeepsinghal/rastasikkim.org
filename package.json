@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "photos": "node scripts/resize-photos.mjs",
     "check:tbc": "node scripts/check-tbc.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",

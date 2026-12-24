@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 type PhotoProps = {
   /** What the photo shows. Used as alt text once a real photo is added. */
   subject: string;
-  /** A consented photo in /public/photos. Until then a labelled placeholder renders. */
+  /** A consented photo in /public/photos (then run `pnpm photos`). Until then a labelled placeholder renders. */
   src?: string;
   /** Who took or supplied the photo, shown under it (plan section J: credit photographers). */
   credit?: string;
@@ -20,8 +20,6 @@ type PhotoProps = {
   frameClassName?: string;
   sizes?: string;
   priority?: boolean;
-  /** 60 keeps photos light for the mobile LCP budget; allowed values are in next.config.ts. */
-  quality?: 60 | 75;
 };
 
 const aspectClass: Record<NonNullable<PhotoProps["aspect"]>, string> = {
@@ -46,7 +44,6 @@ export function Photo({
   frameClassName,
   sizes = "(min-width: 1024px) 50vw, 100vw",
   priority,
-  quality = 60,
 }: PhotoProps) {
   const frame = cn(
     "relative overflow-hidden rounded-lg bg-cream",
@@ -63,7 +60,6 @@ export function Photo({
           fill
           sizes={sizes}
           priority={priority}
-          quality={quality}
           className="object-cover"
           style={position ? { objectPosition: position } : undefined}
         />

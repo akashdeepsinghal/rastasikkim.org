@@ -1,6 +1,6 @@
 // Real photographs (CLAUDE.md: real photography only, with alt text). Files live in
 // public/photos, resized to at most 2000px with all metadata (including location)
-// removed. A plain string elsewhere in content is a placeholder subject that renders
+// removed; run `pnpm photos` after adding or replacing one. A plain string elsewhere in content is a placeholder subject that renders
 // as [TBC: photo of ...] until a photo is added here. Village photos come from
 // nomadsikkim.org (11 Dec 2026), with Nomad Sikkim's own alt text.
 
