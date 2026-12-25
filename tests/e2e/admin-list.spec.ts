@@ -8,6 +8,7 @@ import {
   emailsTo,
   latestEmailTo,
   remindersOpen,
+  setDecision,
   signInToAdmin,
   teamInbox,
   uniquePhone,
@@ -315,6 +316,38 @@ test.describe("applications list", () => {
     await expect(main.getByRole("complementary", { name: "Review" })).toHaveCount(0);
   });
 
+  test("the journey counts each stage, and a tile opens the applications it counts", async ({
+    page,
+  }) => {
+    const n = unique();
+    await createDraftApplication("journey", { you: { fullName: `Journey Drafter ${n}` } });
+    const { id } = await createSentApplication("journey", {
+      business: { businessName: `Journey Biz ${n}` },
+    });
+    await setDecision(id, "interview");
+    await openAsLead(page);
+
+    const journey = page.getByRole("region", { name: "Application journey" });
+    await expect(journey.getByRole("button")).toHaveText([
+      /^\d+ Applications? \d+ still in review$/,
+      /^\d+ Drafts? Started, not sent yet$/,
+      /^\d+ Interview In this round now$/,
+      /^\d+ Accepted \d+ of \d+ places open$/,
+    ]);
+
+    // The tile counts the whole stage, so it drops a search that would hide some of it.
+    await search(page, "no such application");
+    await journey.getByRole("button", { name: /Interview/ }).click();
+    await expect(page.getByRole("searchbox", { name: "Search applications" })).toHaveValue("");
+    await expect(page.getByRole("button", { name: /^Interview/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(entry(page, `Journey Biz ${n}`)).toBeVisible();
+    await journey.getByRole("button", { name: /Draft/ }).click();
+    await expect(entry(page, `Journey Drafter ${n}`)).toBeVisible();
+  });
+
   test("reviewers get no drafts, checkboxes or bulk actions", async ({ page }) => {
     const n = unique();
     const draft = await createDraftApplication("hidden-draft", {
@@ -325,7 +358,7 @@ test.describe("applications list", () => {
     await signInToAdmin(page, reviewer.email);
     await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
 
-    await expect(page.getByRole("button", { name: /^Draft/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Draft/ })).toHaveCount(0);
     await expect(page.getByRole("checkbox")).toHaveCount(0);
     const response = await page.goto("/admin?tab=draft");
     const rsc = await (

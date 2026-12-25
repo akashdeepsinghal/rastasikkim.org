@@ -12,6 +12,7 @@ import {
   type DecisionChange,
 } from "@/app/(admin)/admin/list-actions";
 import { DraftProgressView, ReminderButton } from "@/components/admin/draft-panel";
+import { Journey } from "@/components/admin/journey";
 import {
   openSearchList,
   searchHash,
@@ -184,6 +185,13 @@ export function ApplicationsList({
     tabsRef.current?.focus();
   };
 
+  /** Journey tiles count everyone in a stage, so opening one drops the search and filters. */
+  const openStage = (tab: ListFilters["tab"]) => {
+    update({ ...defaultFilters, tab, sort: filters.sort });
+    // Brings the list into view on small screens.
+    tabsRef.current?.focus();
+  };
+
   const onDrafts = filters.tab === "draft";
   // Drafts stay out of `rows`, so counts, places and results only ever see sent applications.
   const source = onDrafts ? (drafts ?? []) : rows;
@@ -260,6 +268,16 @@ export function ApplicationsList({
 
   return (
     <div className="flex flex-col gap-7">
+      {programme === "local" || rows.length > 0 || drafts?.length ? (
+        <Journey
+          applications={counts.all}
+          inReview={rows.filter((r) => r.decision === "in_review").length}
+          drafts={drafts?.length ?? null}
+          {...taken}
+          places={programme === "local" ? places : null}
+          onOpen={openStage}
+        />
+      ) : null}
       {programme === "local" ? <PlacesBar places={places} {...taken} /> : null}
 
       {programme === "residency" && rows.length === 0 && !drafts?.length ? (
