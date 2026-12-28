@@ -174,3 +174,6 @@ supabase/.branches/
 
 # Admin design exports (PNG). The design itself lives on the canvas linked in docs/admin-handoff.md.
 docs/admin-design/
+
+# Founder business cases: personal and confidential, never in git.
+/business-cases/
