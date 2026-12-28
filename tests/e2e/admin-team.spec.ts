@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { createPerson, signInToAdmin } from "./helpers/admin";
+import { createPerson, emailsTo, latestEmailTo, signInToAdmin, teamInbox } from "./helpers/admin";
 import { supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
 
 /*
@@ -35,7 +35,16 @@ test.describe("managing the team", () => {
     await main.getByRole("textbox", { name: "Email" }).fill(email);
     await main.getByRole("textbox", { name: "Name (optional)" }).fill(name);
     await main.getByRole("button", { name: "Add to the team" }).click();
-    await expect(main.getByRole("status")).toContainText(`Added ${email} as a reviewer.`);
+    await expect(main.getByRole("status")).toHaveText(
+      `Added ${email} as a reviewer. We emailed them how to sign in.`,
+    );
+    const welcome = await latestEmailTo(page.request, email);
+    expect(welcome).toMatchObject({
+      subject: "You are on the RASTA review team",
+      replyTo: [teamInbox],
+    });
+    expect(welcome?.text).toContain(`Hello ${name},`);
+    expect(welcome?.text).toContain("/admin");
 
     const row = main.getByRole("listitem").filter({ hasText: email });
     await expect(row).toContainText(name);
@@ -47,6 +56,7 @@ test.describe("managing the team", () => {
     await main.getByRole("textbox", { name: "Email" }).fill(email);
     await main.getByRole("button", { name: "Add to the team" }).click();
     await expect(main.getByRole("alert")).toContainText("already on the team");
+    expect(await emailsTo(page.request, email)).toBe(1);
     // Escape closes the form and returns focus to its button.
     await main.getByRole("textbox", { name: "Email" }).press("Escape");
     await expect(main.getByRole("button", { name: "Add someone" })).toBeFocused();

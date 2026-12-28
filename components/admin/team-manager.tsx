@@ -209,8 +209,8 @@ function AddMember() {
           ))}
         </fieldset>
         <p className="text-ink-soft">
-          They sign in at /admin with a 6-digit code sent to this email. Nobody is emailed when you
-          add them, so let them know.
+          We email them that they are on the team and how to sign in: at /admin, with a 6-digit code
+          sent to this email.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={pending} className="max-sm:w-full">

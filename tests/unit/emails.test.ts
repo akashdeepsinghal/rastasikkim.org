@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { escapeHtml, oneLine } from "@/lib/email/html";
 import { newApplicationAlertEmail } from "@/lib/email/templates/new-application-alert";
+import { teamWelcomeEmail } from "@/lib/email/templates/team-welcome";
 import type { Answers } from "@/lib/forms/engine";
 import { localForm } from "@/lib/forms/local";
 import { formContext } from "@/lib/forms/registry";
@@ -61,6 +62,32 @@ describe("new application alert", () => {
     expect(anonymous.subject).toBe("New RASTA application: no name given");
     expect(anonymous.replyTo).toBeUndefined();
     expect(anonymous.text).toContain("did not give an email address");
+  });
+});
+
+describe("welcome email to a new teammate", () => {
+  const input = {
+    to: "new@example.com",
+    name: "Pema <b>",
+    role: "reviewer",
+    addedBy: "Maya Rai",
+    adminUrl: "https://www.rastasikkim.org/admin",
+  } as const;
+
+  it("says who added them, as what, and how to sign in", () => {
+    const { to, text, html } = teamWelcomeEmail(input);
+    expect(to).toBe("new@example.com");
+    expect(text).toContain("Maya Rai added you to the RASTA review team as a reviewer.");
+    expect(text).toContain("enter this email address: new@example.com");
+    expect(text).toContain("https://www.rastasikkim.org/admin");
+    expect(html).toContain('href="https://www.rastasikkim.org/admin"');
+    expect(html).toContain("Pema &lt;b&gt;");
+  });
+
+  it("reads well for a lead, and without names", () => {
+    const { text } = teamWelcomeEmail({ ...input, role: "lead", name: null, addedBy: null });
+    expect(text).toMatch(/^Hello,\n/);
+    expect(text).toContain("You have been added to the RASTA review team as a lead.");
   });
 });
 

@@ -2,7 +2,10 @@
 
 import { z } from "zod";
 
+import { requestOrigin } from "@/lib/auth/origin";
 import { AdminAccessError, requireLead } from "@/lib/auth/team";
+import { sendEmail } from "@/lib/email/send";
+import { teamWelcomeEmail } from "@/lib/email/templates/team-welcome";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,7 +32,7 @@ const changeSchema = z.object({
   role: roleSchema.nullable(),
 });
 
-async function asLead(): Promise<{ email: string | null } | TeamResult> {
+async function asLead(): Promise<{ email: string | null; name: string | null } | TeamResult> {
   try {
     return await requireLead();
   } catch (error) {
@@ -58,7 +61,11 @@ async function profileByEmail(email: string) {
   return data;
 }
 
-/** Adds someone to the team, creating their account if they have never signed in. */
+/**
+ * Adds someone to the team, creating their account if they have never signed in, and
+ * emails them how to sign in. If that email fails they are still on the team, and the
+ * lead is told to let them know.
+ */
 export async function addTeamMember(input: unknown): Promise<TeamResult> {
   const lead = await asLead();
   if ("ok" in lead) return lead;
@@ -107,9 +114,23 @@ export async function addTeamMember(input: unknown): Promise<TeamResult> {
     p_roles: [role],
   });
   if (error) return refusal(error);
+
+  const { sent } = await sendEmail(
+    teamWelcomeEmail({
+      to: email,
+      name: name || null,
+      role,
+      addedBy: lead.name,
+      adminUrl: `${await requestOrigin()}/admin`,
+    }),
+  );
   return {
     ok: true,
-    message: `Added ${email} as ${roleLabel[role]}. They sign in at /admin with a code sent to that email.`,
+    message: `Added ${email} as ${roleLabel[role]}. ${
+      sent
+        ? "We emailed them how to sign in."
+        : "The email to them did not send, so let them know: they sign in at /admin with a code sent to that email."
+    }`,
   };
 }
 
