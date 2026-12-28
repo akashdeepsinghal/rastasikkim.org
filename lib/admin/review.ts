@@ -1,6 +1,7 @@
 /*
- * Scoring (docs/admin-handoff.md, "Scoring"). Two reviewers per application; each
- * gives three scores from 1 to 4, a recommendation and a note, all required.
+ * Scoring (docs/admin-handoff.md, "Scoring"). Anyone on the team can review an
+ * application, and one review is enough. Each review gives three scores from 1 to 4,
+ * a recommendation and a note, all required.
  * Pure: shared by the review panel and the server, and unit-tested.
  */
 
@@ -39,6 +40,9 @@ export const CRITERIA = [
     ],
   },
 ] as const;
+
+/** Longest team note, in characters (the database checks it too). */
+export const NOTE_MAX = 5000;
 
 export type CriterionKey = (typeof CRITERIA)[number]["key"];
 

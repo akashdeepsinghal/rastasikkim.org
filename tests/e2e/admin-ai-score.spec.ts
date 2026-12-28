@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 import {
   accessToken,
-  assignReviewer,
   createAiScore,
   createPerson,
   createReview,
@@ -136,27 +135,25 @@ test.describe("AI Score", () => {
     await expect(panel(page)).toContainText("may be out of date");
   });
 
-  test("a lead sees it before their own review, but not a teammate's review", async ({ page }) => {
+  test("a lead sees it, and a teammate's review, without reviewing first", async ({ page }) => {
     const n = unique();
     const app = await sentWith(n, "Mine", "growing");
     await createAiScore(app.id, 3, { why: `Reason ${n}` });
     const teammate = await createPerson("teammate-ai", ["reviewer"]);
     await createReview(app.id, teammate.id, [1, 1, 1], `Teammate note ${n}`);
     const lead = await createPerson("lead-ai-reviewing", ["lead"]);
-    await assignReviewer(app.id, lead.id);
 
-    await page.goto("/admin?tab=mine");
+    await page.goto("/admin");
     await signInToAdmin(page, lead.email);
     await search(page, n);
     await expect(entry(page, `Mine ${n}`)).toContainText("80.0");
-    await expect(entry(page, `Mine ${n}`)).toContainText("Needs yours");
+    await expect(entry(page, `Mine ${n}`)).toContainText("1 review");
 
     await page.goto(`/admin/applications/${app.id}`);
     await expect(panel(page)).toContainText(`Reason ${n}`);
-    await expect(page.getByRole("region", { name: "Your review" })).toContainText(
-      "Other reviews and the team score stay hidden",
+    await expect(page.getByRole("region", { name: "Team reviews" })).toContainText(
+      `Teammate note ${n}`,
     );
-    expect(await page.content()).not.toContain(`Teammate note ${n}`);
   });
 
   test("a reviewer never gets it, on the pages or from the database", async ({ page }) => {

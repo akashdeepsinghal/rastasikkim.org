@@ -70,7 +70,7 @@ export type DecisionResult = { ok: true; previous: DecisionChange[] } | Failure;
 
 /**
  * Sets decisions and returns what they were, so the list can offer Undo.
- * Applications marked as duplicates are left alone (they leave the queue).
+ * Applications marked as duplicates are left alone (they need no decision).
  */
 export async function setDecisions(input: unknown): Promise<DecisionResult> {
   const denied = await asLead();
@@ -110,48 +110,6 @@ export async function setDecisions(input: unknown): Promise<DecisionResult> {
       status: (current.get(c.id) ?? "in_review") as DecisionChange["status"],
     })),
   };
-}
-
-// ---------------------------------------------------------------------------
-// Assigning reviewers, and its undo
-// ---------------------------------------------------------------------------
-
-const assignSchema = z.object({
-  applicationIds: z.array(z.uuid()).min(1).max(500),
-  reviewerIds: z.array(z.uuid()).min(1).max(10),
-});
-
-export type AssignResult = { ok: true; added: string[] } | Failure;
-
-/** Assigns each person to each application. Existing assignments, and anyone who stepped aside, are skipped. */
-export async function assignReviewers(input: unknown): Promise<AssignResult> {
-  const denied = await asLead();
-  if (denied) return denied;
-  const parsed = assignSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Choose at least one person." };
-
-  const supabase = await createClient();
-  const rows = parsed.data.applicationIds.flatMap((application_id) =>
-    parsed.data.reviewerIds.map((reviewer_id) => ({ application_id, reviewer_id })),
-  );
-  const { data, error } = await supabase
-    .from("review_assignments")
-    .upsert(rows, { onConflict: "application_id,reviewer_id", ignoreDuplicates: true })
-    .select("id");
-  if (error) return { ok: false, message: "We could not assign reviewers. Try again." };
-  return { ok: true, added: data.map((r) => r.id) };
-}
-
-/** Undo for assignReviewers: removes the assignments it just made. */
-export async function removeAssignments(input: unknown): Promise<{ ok: true } | Failure> {
-  const denied = await asLead();
-  if (denied) return denied;
-  const parsed = z.array(z.uuid()).min(1).max(5000).safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Nothing to undo." };
-  const supabase = await createClient();
-  const { error } = await supabase.from("review_assignments").delete().in("id", parsed.data);
-  if (error) return { ok: false, message: "We could not undo that. Try again." };
-  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -226,7 +184,7 @@ export type KeepResult = { ok: true; previous: DecisionChange["status"] } | Fail
 
 /**
  * Keeps one application and marks the founder's other one as its duplicate: it
- * leaves the queue, needs no decision, keeps its data, and can be undone.
+ * needs no review or decision, keeps its data, and can be undone.
  */
 export async function keepApplication(input: unknown): Promise<KeepResult> {
   const denied = await asLead();

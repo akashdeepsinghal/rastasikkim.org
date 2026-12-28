@@ -1,16 +1,17 @@
--- Scoring and independent reviews (migration 20261218134142_admin_reviews.sql).
--- Run with `pnpm db:test`.
+-- Scoring and reviews (migrations 20261218134142_admin_reviews.sql and
+-- 20261228160000_open_reviews_and_notes.sql). Run with `pnpm db:test`.
 --
--- A reviewer cannot get a teammate's score, note or the application score before
+-- Anyone on the team reviews any sent application, without being assigned. Leads
+-- read every review; a reviewer cannot get a teammate's score, note or the application score before
 -- submitting their own, by reading the table, the list function or its sort order.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(31);
 
--- A: applicant. R1, R2: assigned reviewers. R3: reviewer, assigned later.
--- L: lead, not reviewing. L2: lead, assigned.
+-- A: applicant. R1, R2, R3: reviewers. L: lead. L2: lead with an assignment from
+-- before reviews were open, which changes nothing.
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data)
 values
   ('00000000-0000-0000-0000-000000000000', 'da000000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'a@review-test.local', '{}'),
@@ -28,12 +29,11 @@ where id in ('da000000-0000-4000-8000-000000000005', 'da000000-0000-4000-8000-00
 insert into public.applications (id, applicant_id, type, status, answers, consented_at, submitted_at)
 values ('db000000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000001', 'local', 'submitted',
         '{"business": {"businessName": "Scored Co"}}', now(), now());
+insert into public.applications (id, applicant_id, type, status, answers)
+values ('db000000-0000-4000-8000-000000000002', 'da000000-0000-4000-8000-000000000001', 'local', 'draft', '{}');
 
 insert into public.review_assignments (application_id, reviewer_id)
-values
-  ('db000000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000002'),
-  ('db000000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000003'),
-  ('db000000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000006');
+values ('db000000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000006');
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -57,17 +57,22 @@ $$;
 
 -- Writing reviews ------------------------------------------------------------------------
 
-select pg_temp.act_as('da000000-0000-4000-8000-000000000004');
+select pg_temp.act_as('da000000-0000-4000-8000-000000000001');
 select throws_ok(
   $$ insert into public.application_reviews (application_id, founder) values ('db000000-0000-4000-8000-000000000001', 3) $$,
-  '42501', null, 'a reviewer who is not assigned cannot review it'
+  '42501', null, 'the applicant cannot review it'
+);
+select pg_temp.act_as('da000000-0000-4000-8000-000000000005');
+select throws_ok(
+  $$ insert into public.application_reviews (application_id, founder) values ('db000000-0000-4000-8000-000000000002', 3) $$,
+  '42501', null, 'nobody reviews a draft, not even a lead'
 );
 
 select pg_temp.act_as('da000000-0000-4000-8000-000000000003');
 select lives_ok(
   $$ insert into public.application_reviews (application_id, founder, business, fit, recommendation, notes, submitted_at)
      values ('db000000-0000-4000-8000-000000000001', 4, 4, 4, 'accept', 'Strong team, clear buyers.', '2000-01-01') $$,
-  'R2 submits a review'
+  'R2 submits a review, with no assignment'
 );
 select is(
   (select submitted_at from public.application_reviews where reviewer_id = 'da000000-0000-4000-8000-000000000003'),
@@ -95,14 +100,14 @@ select is(
 );
 
 select pg_temp.act_as('da000000-0000-4000-8000-000000000006');
-select is(pg_temp.visible_reviews(), 0, 'an assigned lead who has not reviewed reads none');
-select is(pg_temp.list_score(), null, 'and sees no score');
+select is(pg_temp.visible_reviews(), 2, 'an old assignment hides nothing from a lead');
+select is(pg_temp.list_score(), 4.0, 'nor the score');
 
 select pg_temp.act_as('da000000-0000-4000-8000-000000000004');
-select is(pg_temp.visible_reviews(), 0, 'an unassigned reviewer reads none');
+select is(pg_temp.visible_reviews(), 0, 'a reviewer who has not started one reads none');
 
 select pg_temp.act_as('da000000-0000-4000-8000-000000000005');
-select is(pg_temp.visible_reviews(), 2, 'a lead not reviewing it reads every review');
+select is(pg_temp.visible_reviews(), 2, 'a lead reads every review without writing one');
 select is(pg_temp.list_score(), 4.0, 'and the score (submitted reviews only)');
 
 select pg_temp.act_as('da000000-0000-4000-8000-000000000001');
@@ -143,21 +148,21 @@ select is(
 -- Stepping aside -------------------------------------------------------------------------------
 
 select pg_temp.act_as('da000000-0000-4000-8000-000000000002');
-update public.review_assignments set stepped_aside_at = now(), stepped_aside_reason = 'Too late'
-where reviewer_id = 'da000000-0000-4000-8000-000000000002';
-select pg_temp.act_as_owner();
-select is(
-  (select stepped_aside_at from public.review_assignments where reviewer_id = 'da000000-0000-4000-8000-000000000002'),
-  null, 'a reviewer who has submitted cannot step aside'
+select throws_ok(
+  $$ insert into public.review_assignments (application_id, reviewer_id, stepped_aside_at, stepped_aside_reason)
+     values ('db000000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000002', now(), 'Too late') $$,
+  '42501', null, 'a reviewer who has submitted cannot step aside'
 );
-insert into public.review_assignments (application_id, reviewer_id)
-values ('db000000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000004');
 
 select pg_temp.act_as('da000000-0000-4000-8000-000000000004');
 select lives_ok(
-  $$ update public.review_assignments set stepped_aside_at = now(), stepped_aside_reason = 'Knows the founder'
-     where reviewer_id = 'da000000-0000-4000-8000-000000000004' $$,
-  'an assigned reviewer steps aside, with a reason'
+  $$ insert into public.review_assignments (application_id, reviewer_id, stepped_aside_at, stepped_aside_reason)
+     values ('db000000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000004', '2000-01-01', 'Knows the founder') $$,
+  'a reviewer steps aside, with a reason'
+);
+select is(
+  (select stepped_aside_at from public.review_assignments where reviewer_id = 'da000000-0000-4000-8000-000000000004'),
+  now(), 'at the server''s time'
 );
 select throws_ok(
   $$ insert into public.application_reviews (application_id, founder) values ('db000000-0000-4000-8000-000000000001', 3) $$,
@@ -168,25 +173,34 @@ where reviewer_id = 'da000000-0000-4000-8000-000000000004';
 select pg_temp.act_as('da000000-0000-4000-8000-000000000003');
 update public.review_assignments set stepped_aside_at = now()
 where reviewer_id = 'da000000-0000-4000-8000-000000000006';
+select throws_ok(
+  $$ insert into public.review_assignments (application_id, reviewer_id, stepped_aside_at)
+     values ('db000000-0000-4000-8000-000000000001', 'da000000-0000-4000-8000-000000000005', now()) $$,
+  '42501', null, 'nobody steps aside for someone else'
+);
 select pg_temp.act_as_owner();
 select is(
   (select count(*)::int from public.review_assignments
    where application_id = 'db000000-0000-4000-8000-000000000001' and stepped_aside_at is not null),
-  1, 'stepping aside cannot be taken back, and nobody steps aside for someone else'
+  1, 'stepping aside cannot be taken back, nor done to someone with an old assignment'
 );
 select is(
   (select stepped_aside_reason from public.review_assignments where reviewer_id = 'da000000-0000-4000-8000-000000000004'),
   'Knows the founder', 'the reason is kept'
 );
 
--- Drafts, and the lock after release -------------------------------------------------------------
-
+-- A lead who steps aside stops reading the reviews.
 select pg_temp.act_as('da000000-0000-4000-8000-000000000006');
 insert into public.application_reviews (application_id, founder) values ('db000000-0000-4000-8000-000000000001', 1);
 select lives_ok(
   $$ delete from public.application_reviews where reviewer_id = 'da000000-0000-4000-8000-000000000006' $$,
   'a reviewer can delete their own draft'
 );
+update public.review_assignments set stepped_aside_at = now(), stepped_aside_reason = 'A cousin'
+where reviewer_id = 'da000000-0000-4000-8000-000000000006';
+select is(pg_temp.visible_reviews(), 0, 'a lead who steps aside reads no reviews');
+
+-- The lock after release -------------------------------------------------------------
 
 select pg_temp.act_as_owner();
 insert into public.application_decisions (application_id, status, released_at)

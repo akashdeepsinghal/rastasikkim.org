@@ -1,7 +1,7 @@
 -- The applications list (migration 20261218094002_admin_list.sql). Run with `pnpm db:test`.
 --
--- Scores stay hidden until a team member has submitted their own review (or is a
--- lead not reviewing that application), in the list function itself, so no page,
+-- Leads see every score. A reviewer's stay hidden until they have submitted their
+-- own review, in the list function itself, so no page,
 -- API response or sort order can reveal them. Leads read drafts;
 -- reviewers never do. Assignments, decisions, reminders and the
 -- audit log follow the handoff's access table.
@@ -82,7 +82,7 @@ select is(
   true, 'the list knows what is assigned to me'
 );
 select is(pg_temp.score('cb000000-0000-4000-8000-000000000001'), null,
-  'an assigned reviewer cannot see the score before submitting their own review');
+  'a reviewer cannot see the score before submitting their own review');
 select is(
   (select reviews_done from public.admin_application_list('local') where id = 'cb000000-0000-4000-8000-000000000001'),
   1, 'but sees how many reviews are in'
@@ -92,16 +92,16 @@ select pg_temp.act_as('ca000000-0000-4000-8000-000000000006');
 select is(pg_temp.score('cb000000-0000-4000-8000-000000000001'), 4.0, 'a reviewer who has submitted sees the score');
 
 select pg_temp.act_as('ca000000-0000-4000-8000-000000000005');
-select is(pg_temp.score('cb000000-0000-4000-8000-000000000001'), 4.0, 'a lead who is not reviewing it sees the score');
+select is(pg_temp.score('cb000000-0000-4000-8000-000000000001'), 4.0, 'a lead sees the score without a review of their own');
 
 select pg_temp.act_as('ca000000-0000-4000-8000-000000000004');
-select is(pg_temp.score('cb000000-0000-4000-8000-000000000001'), null, 'an unassigned reviewer does not see the score');
+select is(pg_temp.score('cb000000-0000-4000-8000-000000000001'), null, 'another reviewer does not see the score');
 
 select pg_temp.act_as('ca000000-0000-4000-8000-000000000003');
 select lives_ok(
   $$ insert into public.application_reviews (application_id, founder, business, fit, recommendation, notes, submitted_at)
      values ('cb000000-0000-4000-8000-000000000001', 2, 2, 3, 'decline', 'Not yet.', now()) $$,
-  'the assigned reviewer submits their own review'
+  'the reviewer submits their own review'
 );
 select is(pg_temp.score('cb000000-0000-4000-8000-000000000001'), 3.2,
   'then sees the score: each review averaged, then the reviews averaged, to one decimal');

@@ -275,14 +275,6 @@ export async function rpcAs(
   });
 }
 
-/** Assigns a reviewer, as a lead would. */
-export async function assignReviewer(applicationId: string, reviewerId: string): Promise<void> {
-  const { error } = await service()
-    .from("review_assignments")
-    .insert({ application_id: applicationId, reviewer_id: reviewerId });
-  if (error) throw error;
-}
-
 /** What the applicant's own status says (applications.status). */
 export async function applicantStatus(applicationId: string): Promise<string> {
   const { data, error } = await service()
@@ -301,12 +293,7 @@ export async function createReview(
   scores: [number, number, number],
   notes = "Test review.",
 ): Promise<void> {
-  const db = service();
-  const assigned = await db
-    .from("review_assignments")
-    .insert({ application_id: applicationId, reviewer_id: reviewerId });
-  if (assigned.error) throw assigned.error;
-  const { error } = await db.from("application_reviews").insert({
+  const { error } = await service().from("application_reviews").insert({
     application_id: applicationId,
     reviewer_id: reviewerId,
     founder: scores[0],

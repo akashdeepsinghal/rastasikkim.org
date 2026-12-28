@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
-  assignReviewer,
   codeField,
   createPerson,
   createReview,
@@ -54,27 +53,24 @@ test.describe("with a keyboard only", () => {
     page,
   }) => {
     const n = unique();
-    const first = await createSentApplication("kb-1", {
+    await createSentApplication("kb-1", {
       business: { businessName: `Keys One ${n}` },
     });
-    const second = await createSentApplication("kb-2", {
-      business: { businessName: `Keys Two ${n}` },
-    });
+    // Something is always left to review, whatever else the database holds.
+    await createSentApplication("kb-2", { business: { businessName: `Keys Two ${n}` } });
     const reviewer = await createPerson("reviewer-keys", ["reviewer"]);
-    await assignReviewer(first.id, reviewer.id);
-    await assignReviewer(second.id, reviewer.id);
 
     await page.goto("/admin");
     await signInByKeyboard(page, reviewer.email);
 
-    // No match, then back to the queue.
+    // No match, then the one to review.
     const search = page.getByRole("searchbox").or(page.getByRole("textbox", { name: /Search/ }));
     await tabTo(page, search.first());
     await page.keyboard.type(`nothing like this ${n}`);
     await expect(page.getByRole("main").getByText("No applications match")).toBeVisible();
 
     await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.press("Delete");
+    await page.keyboard.type(`Keys One ${n}`);
     await tabTo(page, page.getByRole("link", { name: new RegExp(`Keys One ${n}`) }));
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { level: 1, name: `Keys One ${n}` })).toBeVisible();
@@ -101,7 +97,8 @@ test.describe("with a keyboard only", () => {
 
     await tabTo(page, page.getByRole("link", { name: "Next application" }).first());
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("heading", { level: 1, name: `Keys Two ${n}` })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: `Keys One ${n}` })).toBeHidden();
+    await expect(page.getByRole("region", { name: "Your review" })).toBeVisible();
   });
 
   test("a lead decides and undoes", async ({ page }) => {

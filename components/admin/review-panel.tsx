@@ -27,55 +27,43 @@ const choice = (on: boolean) =>
   );
 
 export function ReviewPanel({ data }: { data: ReviewPanelData }) {
-  const [editing, setEditing] = useState(false);
-  const reviewing =
-    data.assignment === "active" && (!data.mine.submitted || editing) && !data.decision.released;
+  const [open, setOpen] = useState(false);
+  // Reviewers start on the form. Leads start on the team's reviews and the decision,
+  // since one review is enough, and open the form when they want to add theirs.
+  const reviewing = data.canReview && (open || (!data.isLead && !data.mine.submitted));
 
   return (
     <div className="flex flex-col gap-5">
       {reviewing ? (
-        <ReviewForm data={data} onDone={() => setEditing(false)} changing={data.mine.submitted} />
+        <ReviewForm
+          data={data}
+          onDone={() => setOpen(false)}
+          changing={data.mine.submitted}
+          opened={open}
+        />
       ) : null}
 
-      {!reviewing && data.assignment === "stepped-aside" ? (
+      {data.steppedAside ? (
         <div className={card}>
           <h2 className="font-sans text-[18px] font-semibold">You stepped aside</h2>
-          <p className="text-ink-soft">A lead will ask someone else to review this application.</p>
-        </div>
-      ) : null}
-
-      {!reviewing && data.assignment === "none" && !data.canSeeScores ? (
-        <div className={card}>
-          <h2 className="font-sans text-[18px] font-semibold">Not assigned to you</h2>
-          <p className="text-ink-soft">
-            A lead can assign it to you. Scores stay hidden until then.
-          </p>
+          <p className="text-ink-soft">Someone else on the team will review this application.</p>
         </div>
       ) : null}
 
       {data.canSeeScores && !reviewing ? (
-        <TeamReviews
-          data={data}
-          onChange={
-            data.mine.submitted && data.assignment === "active" && !data.decision.released
-              ? () => setEditing(true)
-              : null
-          }
-        />
+        <TeamReviews data={data} onReview={data.canReview ? () => setOpen(true) : null} />
       ) : null}
 
       {data.isLead && data.canSeeScores && !reviewing ? <Decision data={data} /> : null}
 
-      {!reviewing || data.mine.submitted ? (
-        data.queue.nextId ? (
-          <Button asChild className="w-full">
-            <Link href={`/admin/applications/${data.queue.nextId}`}>Next application</Link>
-          </Button>
-        ) : (
-          <Button asChild variant="outline" className="w-full">
-            <Link href="/admin">Back to all applications</Link>
-          </Button>
-        )
+      {data.nextId ? (
+        <Button asChild variant={reviewing ? "outline" : "primary"} className="w-full">
+          <Link href={`/admin/applications/${data.nextId}`}>Next application</Link>
+        </Button>
+      ) : !reviewing ? (
+        <Button asChild variant="outline" className="w-full">
+          <Link href="/admin">Back to all applications</Link>
+        </Button>
       ) : null}
     </div>
   );
@@ -87,10 +75,13 @@ function ReviewForm({
   data,
   onDone,
   changing,
+  opened,
 }: {
   data: ReviewPanelData;
   onDone: () => void;
   changing: boolean;
+  /** Opened with a button, so it can be closed again. */
+  opened: boolean;
 }) {
   const router = useRouter();
   const ids = { notes: useId(), reason: useId(), error: useId() };
@@ -107,7 +98,14 @@ function ReviewForm({
   const [reason, setReason] = useState("");
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const section = useRef<HTMLElement>(null);
   const missing = missingAnswers(review);
+  const teammates = data.reviewsDone - (data.mine.submitted ? 1 : 0);
+
+  // The button that opened the form has gone, so move the keyboard's place to the form.
+  useEffect(() => {
+    if (opened) section.current?.focus();
+  }, [opened]);
 
   // Drafts save as you go (not when changing a submitted review: that saves on Submit).
   const change = (patch: Partial<ReviewDraft>) => {
@@ -142,6 +140,22 @@ function ReviewForm({
       router.refresh();
     });
 
+  /** Closes the form. A draft still waiting to save is saved first. */
+  const close = () =>
+    startTransition(async () => {
+      if (!changing && timer.current) {
+        clearTimeout(timer.current);
+        const result = await saveReviewDraft({ applicationId: data.applicationId, ...review });
+        if (!result.ok) {
+          setSaved("error");
+          setFailure(result.message);
+          return;
+        }
+      }
+      onDone();
+      router.refresh();
+    });
+
   const leave = () =>
     startTransition(async () => {
       setFailure(null);
@@ -151,7 +165,13 @@ function ReviewForm({
     });
 
   return (
-    <section id="review" aria-labelledby="your-review" className={card}>
+    <section
+      ref={section}
+      id="review"
+      tabIndex={-1}
+      aria-labelledby="your-review"
+      className={cn(card, "outline-none")}
+    >
       <div className="flex flex-col gap-1">
         <h2 id="your-review" className="font-sans text-[18px] font-semibold">
           {changing ? "Change your review" : "Your review"}
@@ -159,7 +179,11 @@ function ReviewForm({
         <p className="text-small text-ink-soft">
           {changing
             ? "Your changes replace your review when you save them."
-            : "Other reviews and the team score stay hidden until you submit yours."}
+            : data.isLead
+              ? "One review is enough for a decision. More are welcome."
+              : teammates > 0
+                ? `${teammates === 1 ? "A teammate has" : `${teammates} teammates have`} reviewed this, so yours is optional. Other reviews and the team score stay hidden until you submit yours.`
+                : "One review is enough. Other reviews and the team score stay hidden until you submit yours."}
         </p>
       </div>
 
@@ -246,13 +270,14 @@ function ReviewForm({
           {!changing && saved === "saving" ? " Saving…" : null}
           {!changing && saved === "saved" ? " Draft saved." : null}
         </p>
-        {changing ? (
+        {opened ? (
           <button
             type="button"
-            onClick={onDone}
+            disabled={pending}
+            onClick={close}
             className="min-h-11 self-start font-medium text-teal"
           >
-            Cancel
+            {changing ? "Cancel" : "Close"}
           </button>
         ) : null}
       </div>
@@ -273,7 +298,7 @@ function ReviewForm({
                 className="rounded-button border border-ink-soft bg-paper px-3 py-2.5 text-[16px] focus-visible:border-teal"
               />
               <p className="text-small text-ink-soft">
-                Leads see your reason. You won&rsquo;t be assigned this application again.
+                Leads see your reason. You won&rsquo;t be able to review this application.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -311,7 +336,7 @@ function ReviewForm({
 
 // ---------------------------------------------------------------------------
 
-function TeamReviews({ data, onChange }: { data: ReviewPanelData; onChange: (() => void) | null }) {
+function TeamReviews({ data, onReview }: { data: ReviewPanelData; onReview: (() => void) | null }) {
   return (
     <section aria-labelledby="team-reviews" className={card}>
       <div className="flex items-baseline justify-between gap-3">
@@ -328,7 +353,7 @@ function TeamReviews({ data, onChange }: { data: ReviewPanelData; onChange: (() 
         ) : null}
       </div>
       {data.reviews.length === 0 ? (
-        <p className="text-ink-soft">No reviews submitted yet.</p>
+        <p className="text-ink-soft">No reviews yet. One is enough.</p>
       ) : null}
       {data.reviews.map((r) => (
         <div
@@ -351,19 +376,17 @@ function TeamReviews({ data, onChange }: { data: ReviewPanelData; onChange: (() 
           {r.notes ? <p className="break-words whitespace-pre-line">{r.notes}</p> : null}
         </div>
       ))}
-      {data.waitingFor.length > 0 ? (
-        <p className="text-ink-soft">
-          Waiting for {data.waitingFor.join(" and ")}&rsquo;s review
-          {data.waitingFor.length > 1 ? "s" : ""}.
-        </p>
-      ) : null}
-      {onChange ? (
+      {onReview ? (
         <button
           type="button"
-          onClick={onChange}
+          onClick={onReview}
           className="min-h-11 self-start font-medium text-teal underline-offset-4 hover:underline"
         >
-          Change my review
+          {data.mine.submitted
+            ? "Change my review"
+            : data.mine.started
+              ? "Continue my review"
+              : "Add my review"}
         </button>
       ) : null}
     </section>

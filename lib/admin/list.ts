@@ -52,9 +52,8 @@ export type ListSource = {
   answers: unknown;
   decision: DecisionStatus;
   duplicate_of: string | null;
-  reviewer_ids: string[] | null;
-  assigned_to_me: boolean;
-  reviewed_by_me: boolean;
+  /** I stepped aside from it because I know the founder. */
+  stepped_aside: boolean;
   reviews_done: number;
   score: number | string | null;
   /** Leads only (loadAiSources). */
@@ -82,17 +81,12 @@ export type ListRow = {
   /** "Applied twice, and 2 more" */
   checkSummary: string | null;
   decision: DecisionStatus;
+  /** Submitted reviews. One is enough. */
   reviewsDone: number;
-  reviewsOf: number;
-  /** Active reviewers assigned (people who stepped aside do not count). */
-  reviewers: number;
   /** Null when there are no reviews yet, or when this person may not see it yet. */
   score: number | null;
   /** Leads only. Null when it has no AI Score, or is a duplicate. */
   ai: ListAi | null;
-  assignedToMe: boolean;
-  /** Assigned to me, In review, and I have not submitted my review. */
-  needsMine: boolean;
   sentAt: string;
   /** "13 Dec", India time */
   sentLabel: string;
@@ -177,7 +171,6 @@ export function buildListRows(type: ApplicationType, sources: readonly ListSourc
     const areas = areaOptions.map((o) => o.value).filter((v) => chosen.includes(v));
     const checks = local ? checksFor({ id: s.id, answers }, { others }) : [];
     const sentAt = s.submitted_at ?? s.created_at;
-    const reviewers = s.reviewer_ids ?? [];
     const score = s.score === null ? null : Number(s.score);
 
     return {
@@ -215,12 +208,8 @@ export function buildListRows(type: ApplicationType, sources: readonly ListSourc
       checkSummary: checkSummary(checks),
       decision: s.decision,
       reviewsDone: s.reviews_done,
-      reviewsOf: Math.max(reviewers.length, 2),
-      reviewers: reviewers.length,
       score: score !== null && Number.isFinite(score) ? score : null,
       ai: listAi(s, answers),
-      assignedToMe: s.assigned_to_me,
-      needsMine: s.assigned_to_me && s.decision === "in_review" && !s.reviewed_by_me,
       sentAt,
       sentLabel: sentDay.format(new Date(sentAt)),
       draft: null,
@@ -307,9 +296,7 @@ export function buildDraftRows(
       answers: d.answers,
       decision: "in_review",
       duplicate_of: null,
-      reviewer_ids: [],
-      assigned_to_me: false,
-      reviewed_by_me: false,
+      stepped_aside: false,
       reviews_done: 0,
       score: null,
     })),
@@ -329,7 +316,6 @@ export function buildDraftRows(
 // ---------------------------------------------------------------------------
 
 export const TABS = [
-  { key: "mine", label: "My queue" },
   { key: "all", label: "All" },
   { key: "interview", label: "Interview" },
   { key: "accepted", label: "Accepted" },
@@ -368,8 +354,6 @@ export const defaultFilters: ListFilters = {
 
 export function inTab(row: ListRow, tab: Tab): boolean {
   switch (tab) {
-    case "mine":
-      return row.needsMine;
     case "all":
       return row.draft === null;
     case "draft":
@@ -377,6 +361,20 @@ export function inTab(row: ListRow, tab: Tab): boolean {
     default:
       return row.decision === tab;
   }
+}
+
+/**
+ * The next application to review after this one: In review, with no review yet, and
+ * not one you stepped aside from. In the order they were sent, then from the start.
+ */
+export function nextToReview(rows: readonly ListSource[], currentId: string): string | null {
+  const sent = (r: ListSource) => Date.parse(r.submitted_at ?? r.created_at);
+  const ordered = [...rows].sort((a, b) => sent(a) - sent(b));
+  const at = ordered.findIndex((r) => r.id === currentId);
+  const next = [...ordered.slice(at + 1), ...ordered.slice(0, Math.max(at, 0))].find(
+    (r) => r.decision === "in_review" && r.reviews_done === 0 && !r.stepped_aside,
+  );
+  return next?.id ?? null;
 }
 
 /** Applications whose phone number matches the search text, found by the server. */

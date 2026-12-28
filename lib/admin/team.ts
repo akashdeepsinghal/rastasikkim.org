@@ -11,8 +11,6 @@ export type TeamRow = {
   role: TeamRole;
   /** India time, or null when they have never signed in. */
   lastSignIn: string | null;
-  /** Assigned reviews not yet submitted (results not released). */
-  openReviews: number;
 };
 
 /** Leads only (the database refuses anyone else): everyone on the review team. */
@@ -26,6 +24,5 @@ export async function loadTeam(): Promise<TeamRow[]> {
     email: m.email,
     role: teamRoles(m.roles).includes("lead") ? "lead" : "reviewer",
     lastSignIn: m.last_sign_in_at ? formatIndiaDateTime(m.last_sign_in_at) : null,
-    openReviews: m.open_reviews,
   }));
 }

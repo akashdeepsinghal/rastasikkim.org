@@ -147,7 +147,7 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 - If the founder answered "No" to hours or sessions, say "Can't give 4 hours" or "Can't attend sessions".
 - Keep the place list in a config file that the team can correct. When unsure, use "Place not clear". Never guess.
 
-**Applied twice:** a lead can compare both and choose "Keep this one". The other is marked as a duplicate, leaves the queue and doesn't need a decision. Keep its data and allow undo. The founder gets one result email, not two.
+**Applied twice:** a lead can compare both and choose "Keep this one". The other is marked as a duplicate and doesn't need a review or decision. Keep its data and allow undo. The founder gets one result email, not two.
 
 ## Routes and access
 
@@ -165,15 +165,14 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 
 | Action | Reviewer | Lead |
 |---|---|---|
-| Read submitted applications, score, write a note | Yes | Yes |
-| Assign reviewers, decide, mark duplicates, bulk actions | No | Yes |
+| Read submitted applications, score, add notes | Yes | Yes |
+| Decide, mark duplicates, bulk actions | No | Yes |
 | See unfinished applications and send reminders | No | Yes |
 | Release results | No | Yes |
 
 ## Applications list
 
-- **Tabs:** My queue, All, Interview, Accepted, Waitlist, Declined, Unfinished.
-- **My queue:** assigned to me, In review, and I haven't submitted a review.
+- **Tabs:** All, Interview, Accepted, Waitlist, Declined, Unfinished.
 - **Search:** business, founder, place and phone number (all or part of it, however it is spaced, with or without +91). Phone numbers are matched on the server; only the matching IDs reach the browser. The top bar has the same search on every admin page: on the list the two boxes stay in step, and elsewhere Enter opens the list with the results.
 - **Filters:** stage, place, commitment, checks. **Sort:** oldest, newest, highest score.
 - **When a search or filter is on:** show "Showing 13 of 28" (28 is the tab's count) and "Clear filters", which keeps the tab and sort.
@@ -186,7 +185,9 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 
 ## Scoring
 
-Two reviewers per application. Each gives three scores from 1 to 4, a recommendation (Accept, Interview, Decline) and a note. All five are required. Save drafts automatically.
+**Open reviews (changed 28 Dec 2026):** the team dropped "My queue", assigning reviewers and the two-reviewer rule. Anyone on the team can review any sent application, and one review is enough. Anyone can also add any number of team notes. The design still shows the queue.
+
+Each review gives three scores from 1 to 4, a recommendation (Accept, Interview, Decline) and a note. All five are required. Save drafts automatically.
 
 | Score | Founder | Business | Fit |
 |---|---|---|---|
@@ -197,7 +198,7 @@ Two reviewers per application. Each gives three scores from 1 to 4, a recommenda
 
 Application score: average the three scores in each review, then average the reviews, to one decimal.
 
-**Independent scoring:** an assigned reviewer can't see other scores, notes or the application score until they submit their own. Enforce this in the database or API, including list sorting.
+**Independent scoring:** a reviewer can't see other reviews or the application score until they submit their own. Leads see them all. Team notes are never hidden from the team. Enforce this in the database or API, including list sorting.
 
 ## Decisions and results
 
@@ -212,9 +213,10 @@ Application score: average the three scores in each review, then average the rev
 
 ```text
 team_members   user_id, email, name, role (reviewer | lead), active
-assignments    application_id, reviewer_id, assigned_at
+assignments    application_id, reviewer_id, stepped_aside_at (only who stepped aside)
 reviews        application_id, reviewer_id, founder, business, fit,
                recommendation, note, submitted_at
+notes          application_id, author_id, body, created_at
 decisions      application_id, status, duplicate_of, decided_by, decided_at
 reminders      application_id, sent_by, sent_at
 result_batches id, programme, released_by, released_at

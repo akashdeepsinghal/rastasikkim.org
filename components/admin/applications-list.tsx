@@ -3,15 +3,9 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
-import {
-  assignReviewers,
-  removeAssignments,
-  searchByPhone,
-  setDecisions,
-  type DecisionChange,
-} from "@/app/(admin)/admin/list-actions";
+import { searchByPhone, setDecisions, type DecisionChange } from "@/app/(admin)/admin/list-actions";
 import { AiCell, aiLine, routeOptions } from "@/components/admin/ai-score";
 import { DraftProgressView, ReminderButton } from "@/components/admin/draft-panel";
 import { Journey } from "@/components/admin/journey";
@@ -23,15 +17,6 @@ import {
 } from "@/components/admin/search-text";
 import { StatusChip } from "@/components/admin/status-chip";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import type { TeamOption } from "@/lib/admin/applications";
 import { phoneQuery } from "@/lib/admin/checks";
 import {
   areaCounts,
@@ -52,7 +37,6 @@ type Props = {
   rows: ListRow[];
   /** Leads only: applications not sent yet. */
   drafts: ListRow[] | null;
-  team: TeamOption[];
   isLead: boolean;
   /** Leads only: AI Scores could not be read. */
   aiFailed: boolean;
@@ -79,6 +63,8 @@ function readFilters(search: URLSearchParams): ListFilters {
     const value = search.get(key);
     if (value) (f as Record<string, string>)[key] = value;
   }
+  // An old link, such as one to My queue (removed 28 Dec 2026).
+  if (!TABS.some((t) => t.key === f.tab)) f.tab = defaultFilters.tab;
   return f;
 }
 
@@ -140,7 +126,6 @@ export function ApplicationsList({
   programme,
   rows,
   drafts,
-  team,
   isLead,
   aiFailed,
   places,
@@ -154,7 +139,6 @@ export function ApplicationsList({
   const hasAi = rows.some((r) => r.ai !== null);
   const [chosen, setChosen] = useState<ListFilters>(() => {
     const f = readFilters(searchParams);
-    if (!searchParams.get("tab") && counts.mine > 0) f.tab = "mine";
     if (f.tab === "draft" && !isLead) f.tab = "all";
     if (!hasAi) {
       // A link from a lead: without AI Scores these would hide everything, with no way to see why.
@@ -178,7 +162,6 @@ export function ApplicationsList({
   }, []);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [assigning, setAssigning] = useState(false);
   const [pending, startTransition] = useTransition();
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -249,33 +232,6 @@ export function ApplicationsList({
           if (!undone.ok) setFailure(undone.message);
           router.refresh();
         },
-      };
-    });
-
-  const assign = (reviewerIds: string[]) =>
-    run(async () => {
-      const ids = selectedRows.map((r) => r.id);
-      const result = await assignReviewers({ applicationIds: ids, reviewerIds });
-      setAssigning(false);
-      if (!result.ok) return result.message;
-      const names = team.filter((t) => reviewerIds.includes(t.id)).map((t) => t.name);
-      const who =
-        names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
-      const added = result.added;
-      return {
-        message:
-          added.length === 0
-            ? `${who} ${names.length > 1 ? "were" : "was"} already assigned.`
-            : `Assigned ${who} to ${ids.length === 1 ? "1 application" : `${ids.length} applications`}.`,
-        undo:
-          added.length === 0
-            ? undefined
-            : async () => {
-                const undone = await removeAssignments(added);
-                setNotice(undone.ok ? { message: "Undone." } : null);
-                if (!undone.ok) setFailure(undone.message);
-                router.refresh();
-              },
       };
     });
 
@@ -389,9 +345,6 @@ export function ApplicationsList({
               <BulkButton disabled={pending} onClick={() => decide("waitlisted", "Waitlist")}>
                 Waitlist
               </BulkButton>
-              <BulkButton disabled={pending} onClick={() => setAssigning(true)}>
-                Assign reviewers
-              </BulkButton>
               <button
                 type="button"
                 onClick={() => setSelected([])}
@@ -458,7 +411,6 @@ export function ApplicationsList({
             <Rows
               rows={shown}
               selectable={canSelect}
-              isLead={isLead}
               selected={selected}
               setSelected={setSelected}
               drafts={onDrafts}
@@ -470,22 +422,14 @@ export function ApplicationsList({
           ) : phone.searching || phone.error ? null : (
             <Empty
               title={
-                filtered
-                  ? "No applications match"
-                  : filters.tab === "mine"
-                    ? "You're all caught up"
-                    : onDrafts
-                      ? "No drafts"
-                      : "Nothing here yet"
+                filtered ? "No applications match" : onDrafts ? "No drafts" : "Nothing here yet"
               }
               text={
                 filtered
                   ? "Try a different search, or clear the filters."
-                  : filters.tab === "mine"
-                    ? "You have reviewed everything assigned to you."
-                    : onDrafts
-                      ? "Everyone who started an application has sent it."
-                      : "Applications will appear here once someone moves them to this stage."
+                  : onDrafts
+                    ? "Everyone who started an application has sent it."
+                    : "Applications will appear here once someone moves them to this stage."
               }
               action={
                 filtered || filters.tab !== "all"
@@ -499,17 +443,6 @@ export function ApplicationsList({
           )}
         </div>
       )}
-
-      {isLead ? (
-        <AssignDialog
-          open={assigning}
-          onOpenChange={setAssigning}
-          team={team}
-          count={selectedRows.length}
-          pending={pending}
-          onAssign={assign}
-        />
-      ) : null}
     </div>
   );
 }
@@ -673,26 +606,19 @@ function Status({ row }: { row: ListRow }) {
   return <StatusChip status={row.draft ? "draft" : row.decision} />;
 }
 
-function Reviews({ row, isLead }: { row: ListRow; isLead: boolean }) {
+/** "No reviews yet", "1 review". One is enough, so there is no target to count towards. */
+function reviewCount(done: number): string {
+  return done === 0 ? "No reviews yet" : done === 1 ? "1 review" : `${done} reviews`;
+}
+
+function Reviews({ row }: { row: ListRow }) {
   return (
-    <>
-      <span className="flex items-baseline gap-2 tabular-nums">
-        {row.score !== null ? (
-          <strong className="text-[16px] font-semibold">{row.score.toFixed(1)}</strong>
-        ) : null}
-        <span className="text-ink-soft">
-          {row.reviewsDone} of {row.reviewsOf}
-        </span>
-      </span>
-      {row.needsMine ? (
-        <span className="mt-0.5 block font-medium text-wine">Needs yours</span>
+    <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+      {row.score !== null ? (
+        <strong className="text-[16px] font-semibold">{row.score.toFixed(1)}</strong>
       ) : null}
-      {isLead && row.decision === "in_review" && row.reviewers < 2 ? (
-        <span className="mt-0.5 block text-small text-ink-soft">
-          {row.reviewers === 0 ? "No reviewers yet" : "Needs 1 more reviewer"}
-        </span>
-      ) : null}
-    </>
+      <span className="text-ink-soft">{reviewCount(row.reviewsDone)}</span>
+    </span>
   );
 }
 
@@ -733,7 +659,6 @@ function AiHeading({
 function Rows({
   rows,
   selectable,
-  isLead,
   selected,
   setSelected,
   drafts,
@@ -744,7 +669,6 @@ function Rows({
 }: {
   rows: ListRow[];
   selectable: boolean;
-  isLead: boolean;
   selected: string[];
   setSelected: (ids: string[]) => void;
   /** Drafts show progress and a reminder where sent applications show reviews. */
@@ -863,7 +787,7 @@ function Rows({
                         <ReminderButton id={row.id} draft={row.draft} off={remindersOff} />
                       </div>
                     ) : (
-                      <Reviews row={row} isLead={isLead} />
+                      <Reviews row={row} />
                     )}
                   </td>
                   <td className={cn(td, bg)}>
@@ -917,17 +841,9 @@ function Rows({
                   ) : (
                     <span>
                       {row.score !== null ? `${row.score.toFixed(1)}, ` : ""}
-                      {row.reviewsDone} of {row.reviewsOf} reviews
+                      {reviewCount(row.reviewsDone)}
                     </span>
                   )}
-                  {row.needsMine ? (
-                    <span className="font-medium text-wine">Needs yours</span>
-                  ) : null}
-                  {isLead && !row.draft && row.decision === "in_review" && row.reviewers < 2 ? (
-                    <span>
-                      {row.reviewers === 0 ? "No reviewers yet" : "Needs 1 more reviewer"}
-                    </span>
-                  ) : null}
                 </span>
                 {row.checkSummary ? <CheckLine text={row.checkSummary} /> : null}
               </Link>
@@ -964,78 +880,5 @@ function Empty({
         </Button>
       ) : null}
     </div>
-  );
-}
-
-function AssignDialog({
-  open,
-  onOpenChange,
-  team,
-  count,
-  pending,
-  onAssign,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  team: TeamOption[];
-  count: number;
-  pending: boolean;
-  onAssign: (ids: string[]) => void;
-}) {
-  const [chosen, setChosen] = useState<string[]>([]);
-  const id = useId();
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) setChosen([]);
-        onOpenChange(next);
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Assign reviewers</DialogTitle>
-          <DialogDescription>
-            Choose who reviews {count === 1 ? "this application" : `these ${count} applications`}.
-            Each application needs two reviewers. People who stepped aside are skipped.
-          </DialogDescription>
-        </DialogHeader>
-        <fieldset className="-mx-1 flex max-h-[50vh] flex-col gap-1 overflow-y-auto px-1">
-          <legend className="sr-only">Team members</legend>
-          {team.map((person) => (
-            <label
-              key={person.id}
-              htmlFor={`${id}-${person.id}`}
-              className="flex min-h-11 items-center gap-3"
-            >
-              <input
-                id={`${id}-${person.id}`}
-                type="checkbox"
-                checked={chosen.includes(person.id)}
-                onChange={() =>
-                  setChosen(
-                    chosen.includes(person.id)
-                      ? chosen.filter((x) => x !== person.id)
-                      : [...chosen, person.id],
-                  )
-                }
-                className="size-5 accent-teal"
-              />
-              <span>
-                {person.name}
-                <span className="text-ink-soft"> · {person.isLead ? "Lead" : "Reviewer"}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        <DialogFooter>
-          <Button disabled={chosen.length === 0 || pending} onClick={() => onAssign(chosen)}>
-            {chosen.length === 0
-              ? "Assign"
-              : `Assign ${chosen.length === 1 ? "1 person" : `${chosen.length} people`}`}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

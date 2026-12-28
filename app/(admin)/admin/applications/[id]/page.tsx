@@ -11,13 +11,15 @@ import { DraftPanel } from "@/components/admin/draft-panel";
 import { ExportButtons } from "@/components/admin/export-buttons";
 import { ReviewPanel, ScoreButton } from "@/components/admin/review-panel";
 import { StatusChip } from "@/components/admin/status-chip";
+import { TeamNotes } from "@/components/admin/team-notes";
 import { TwinPanel } from "@/components/admin/twin-panel";
 import { loadApplication, type ApplicationDetail, type RecordRow } from "@/lib/admin/application";
 import { applicationFileName, applicationText } from "@/lib/admin/application-text";
 import type { FieldView, SectionView } from "@/lib/admin/application-view";
 import { remindersOff } from "@/lib/admin/deadline";
 import { isLongTitle } from "@/lib/admin/display";
-import { loadReviewPanel, type HistoryItem, type ReviewPanelData } from "@/lib/admin/review-panel";
+import { loadNotes, type NoteView } from "@/lib/admin/notes";
+import { loadReviewPanel, type HistoryItem } from "@/lib/admin/review-panel";
 import { getAdminAccess } from "@/lib/auth/team";
 import { cn } from "@/lib/utils";
 
@@ -45,11 +47,15 @@ async function ApplicationContent({
   const application = z.uuid().safeParse(id).success
     ? await loadApplication(access.member, id)
     : null;
-  // Nothing to review until it is sent.
-  const panel =
-    application && !application.draft
-      ? await loadReviewPanel(access.member, application.type, application.id, application.business)
-      : null;
+  const [panel, notes] = application
+    ? await Promise.all([
+        // Nothing to review until it is sent.
+        application.draft
+          ? null
+          : loadReviewPanel(access.member, application.type, application.id, application.business),
+        loadNotes(access.member, application.id),
+      ])
+    : [null, []];
 
   return (
     <AdminShell
@@ -74,7 +80,6 @@ async function ApplicationContent({
           </svg>
           All applications
         </Link>
-        {panel?.queue.position ? <QueueNav queue={panel.queue} /> : null}
       </div>
       {application ? (
         <>
@@ -82,6 +87,7 @@ async function ApplicationContent({
             <Application
               application={application}
               isLead={access.member.isLead}
+              notes={notes}
               history={panel?.history ?? null}
             />
             <aside
@@ -94,9 +100,7 @@ async function ApplicationContent({
               ) : null}
             </aside>
           </div>
-          {panel?.assignment === "active" && !panel.mine.submitted && !panel.decision.released ? (
-            <ScoreButton />
-          ) : null}
+          {panel?.canReview && !panel.isLead && !panel.mine.submitted ? <ScoreButton /> : null}
         </>
       ) : (
         <div className="flex flex-col gap-3">
@@ -112,63 +116,15 @@ async function ApplicationContent({
   );
 }
 
-function QueueNav({ queue }: { queue: ReviewPanelData["queue"] }) {
-  const arrow =
-    "flex size-11 items-center justify-center rounded-button border border-line hover:bg-cream";
-  return (
-    <nav aria-label="Your queue" className="flex items-center gap-2">
-      <span className="text-ink-soft tabular-nums">
-        {queue.position} of {queue.total} in your queue
-      </span>
-      {queue.previousId ? (
-        <Link
-          href={`/admin/applications/${queue.previousId}`}
-          aria-label="Previous application"
-          className={arrow}
-        >
-          <svg
-            aria-hidden
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          >
-            <path d="m10 3-5 5 5 5" />
-          </svg>
-        </Link>
-      ) : null}
-      {queue.nextId ? (
-        <Link
-          href={`/admin/applications/${queue.nextId}`}
-          aria-label="Next application"
-          className={arrow}
-        >
-          <svg
-            aria-hidden
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          >
-            <path d="m6 3 5 5-5 5" />
-          </svg>
-        </Link>
-      ) : null}
-    </nav>
-  );
-}
-
 function Application({
   application: a,
   isLead,
+  notes,
   history,
 }: {
   application: ApplicationDetail;
   isLead: boolean;
+  notes: NoteView[];
   history: HistoryItem[] | null;
 }) {
   const title = a.business ?? "Business name not given";
@@ -240,6 +196,8 @@ function Application({
             {a.twin ? <TwinPanel currentId={a.id} twin={a.twin} isLead={isLead} /> : null}
           </section>
         ) : null}
+
+        <TeamNotes applicationId={a.id} notes={notes} draft={a.draft !== null} />
 
         {a.sections.map((section) => (
           <Section key={section.id} section={section} />

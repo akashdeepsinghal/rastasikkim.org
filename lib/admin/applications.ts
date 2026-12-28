@@ -8,8 +8,6 @@ import { formatIndiaDateTime } from "@/lib/format";
 import type { Answers, ApplicationType } from "@/lib/forms/engine";
 import { createClient } from "@/lib/supabase/server";
 
-export type TeamOption = { id: string; name: string; isLead: boolean };
-
 /** Leads only: whether results can go out, and how the last release went. */
 export type ReleaseStatus = {
   /** Decisions not yet released, by outcome (In review and Interview block release). */
@@ -32,7 +30,6 @@ export type ApplicationList = {
   release: ReleaseStatus | null;
   /** Leads only; null for reviewers, who never receive drafts. */
   drafts: ListRow[] | null;
-  team: TeamOption[];
   /** Leads only: the AI Scores could not be read, so none are shown. */
   aiFailed: boolean;
 };
@@ -57,9 +54,8 @@ export async function loadApplicationList(
       : Promise.resolve({ data: null, error: null }),
     supabase
       .from("profiles")
-      .select("id, full_name, email, roles")
-      .overlaps("roles", ["lead", "reviewer"])
-      .order("full_name", { nullsFirst: false }),
+      .select("id, full_name, email")
+      .overlaps("roles", ["lead", "reviewer"]),
     member.isLead
       ? supabase
           .from("application_decisions")
@@ -120,11 +116,6 @@ export async function loadApplicationList(
     aiFailed: ai === "failed",
     release,
     drafts: member.isLead ? buildDraftRows(type, drafts.data ?? []) : null,
-    team: (team.data ?? []).map((p) => ({
-      id: p.id,
-      name: p.full_name?.trim() || p.email || "Team member",
-      isLead: p.roles.includes("lead"),
-    })),
   };
 }
 

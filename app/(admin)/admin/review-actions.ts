@@ -7,8 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 
 /*
  * Reviewing: drafts save as you go, then you submit. Row-level security decides
- * who may write (assigned reviewers only) and who may read a review (its author,
- * then the team once they have submitted their own).
+ * who may write (anyone on the team who has not stepped aside) and who may read a
+ * review (its author, leads, then reviewers once they have submitted their own).
  */
 
 type Failure = { ok: false; message: string };
@@ -74,7 +74,7 @@ export async function saveReviewDraft(input: unknown): Promise<ReviewResult> {
       ok: false,
       message:
         error.code === "42501"
-          ? "You are not reviewing this application."
+          ? "You can't review this application: you stepped aside, or results have been released."
           : "Not saved. Check your connection.",
     };
   }
@@ -106,7 +106,7 @@ export async function submitReview(input: unknown): Promise<ReviewResult> {
       ok: false,
       message:
         error.code === "42501"
-          ? "You are not reviewing this application, or results have been released."
+          ? "You can't review this application: you stepped aside, or results have been released."
           : "Your review was not submitted. Try again.",
     };
   }
@@ -119,8 +119,8 @@ const stepAsideSchema = z.object({
 });
 
 /**
- * "I know this founder": leaves your assignment before you score it. A lead then
- * assigns someone else; you cannot be assigned to it again.
+ * "I know this founder": you will not review this application, and leads see why.
+ * Only before submitting a review, and it cannot be taken back.
  */
 export async function stepAside(input: unknown): Promise<{ ok: true } | Failure> {
   const me = await asTeam();
@@ -130,17 +130,30 @@ export async function stepAside(input: unknown): Promise<{ ok: true } | Failure>
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Say briefly why." };
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const aside = {
+    stepped_aside_at: new Date().toISOString(),
+    stepped_aside_reason: parsed.data.reason,
+  };
+  // Someone assigned before reviews were open to everyone already has a row.
+  const { data: updated, error: updateError } = await supabase
     .from("review_assignments")
-    .update({
-      stepped_aside_at: new Date().toISOString(),
-      stepped_aside_reason: parsed.data.reason,
-    })
+    .update(aside)
     .eq("application_id", parsed.data.applicationId)
     .eq("reviewer_id", me.id)
     .is("stepped_aside_at", null)
     .select("id");
-  if (error || data.length === 0) {
+  const failed =
+    updateError ??
+    (updated.length > 0
+      ? null
+      : (
+          await supabase.from("review_assignments").insert({
+            application_id: parsed.data.applicationId,
+            reviewer_id: me.id,
+            ...aside,
+          })
+        ).error);
+  if (failed) {
     return { ok: false, message: "You can step aside only before you submit a review." };
   }
   // A draft review would otherwise sit there; it no longer counts.

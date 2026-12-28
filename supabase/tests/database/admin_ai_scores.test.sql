@@ -95,9 +95,9 @@ select is(
   (select count(*) from pg_temp.scores), 2::bigint,
   'a lead reads them with a review still to do, or after stepping aside'
 );
-select is_empty(
+select isnt_empty(
   $$ select 1 from public.application_reviews where application_id = 'fb000000-0000-4000-8000-000000000001' $$,
-  'but still not a teammate''s review'
+  'and a teammate''s review'
 );
 
 select pg_temp.act_as_owner();

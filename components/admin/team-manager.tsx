@@ -183,15 +183,11 @@ function AddMember() {
           <legend className="mb-1 font-medium">Role</legend>
           {(
             [
-              [
-                "reviewer",
-                "Reviewer",
-                "Reads sent applications and scores the ones assigned to them.",
-              ],
+              ["reviewer", "Reviewer", "Reads sent applications, reviews them and adds notes."],
               [
                 "lead",
                 "Lead",
-                "Everything a reviewer does, plus assigning, deciding, editing answers, releasing results and managing the team.",
+                "Everything a reviewer does, plus deciding, editing answers, releasing results and managing the team.",
               ],
             ] as const
           ).map(([value, label, hint]) => (
@@ -253,9 +249,6 @@ function MemberRow({ row, isSelf }: { row: TeamRow; isSelf: boolean }) {
           {row.name && row.email ? <p className="break-words text-ink-soft">{row.email}</p> : null}
           <p className="text-small text-ink-soft">
             {row.lastSignIn ? `Last signed in ${row.lastSignIn}` : "Never signed in"}
-            {row.openReviews > 0
-              ? ` · ${plural(row.openReviews, "open review", "open reviews")}`
-              : ""}
           </p>
         </div>
         {isSelf ? (
@@ -299,10 +292,7 @@ function MemberRow({ row, isSelf }: { row: TeamRow; isSelf: boolean }) {
             Remove {who} from the team?
           </h3>
           <p id={ids.confirmText} className="text-ink-soft">
-            They lose access to /admin at once. Reviews they submitted stay.
-            {row.openReviews > 0
-              ? ` ${plural(row.openReviews, "application they have not reviewed goes", "applications they have not reviewed go")} back to needing a reviewer.`
-              : ""}
+            They lose access to /admin at once. Their reviews and notes stay.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button

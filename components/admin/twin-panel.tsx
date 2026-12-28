@@ -14,7 +14,7 @@ import type { TwinView } from "@/lib/admin/application";
 
 /**
  * Applied twice: compare the founder's other application, and (leads) keep this
- * one, which marks the other as a duplicate. It leaves the queue, needs no
+ * one, which marks the other as a duplicate. It needs no review or
  * decision and keeps its data; Undo puts it back.
  */
 export function TwinPanel({
@@ -55,7 +55,7 @@ export function TwinPanel({
       {twin.marked === "kept-here" ? (
         <p role="status">
           You kept this one. <strong className="font-semibold">{other}</strong> is marked as its
-          duplicate, so it has left the queue.
+          duplicate, so it needs no decision.
         </p>
       ) : twin.marked === "kept-there" ? (
         <p role="status">
@@ -66,7 +66,7 @@ export function TwinPanel({
           >
             {other}
           </Link>
-          , so it has left the queue.
+          , so it needs no decision.
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2.5">

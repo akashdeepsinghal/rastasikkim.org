@@ -227,46 +227,30 @@ test.describe("applications list", () => {
     await expect(entry(page, `Bulk B ${n}`)).toContainText("In review");
   });
 
-  test("an assigned reviewer finds it in My queue, without the score until they review", async ({
+  test("there is no queue: a reviewer opens on All, and sees one review without its score", async ({
     page,
-    browser,
   }) => {
     const n = unique();
-    const business = `Queue Biz ${n}`;
-    const app = await createSentApplication("queue", { business: { businessName: business } });
-    const reviewer = await createPerson("reviewer-queue", ["reviewer"], `Rev ${n}`);
+    const business = `Open Biz ${n}`;
+    const app = await createSentApplication("open", { business: { businessName: business } });
+    const untouched = `Fresh Biz ${n}`;
+    await createSentApplication("fresh", { business: { businessName: untouched } });
+    const reviewer = await createPerson("reviewer-open", ["reviewer"]);
     const teammate = await createPerson("lead-scored", ["lead"]);
-
-    await openAsLead(page);
-    await search(page, business);
-    await page.getByRole("checkbox", { name: `Select ${business}` }).check();
-    await page.getByRole("button", { name: "Assign reviewers" }).click();
-    const dialog = page.getByRole("dialog", { name: "Assign reviewers" });
-    await dialog.getByRole("checkbox", { name: new RegExp(`Rev ${n}`) }).check();
-    await dialog.getByRole("button", { name: "Assign 1 person" }).click();
-    await expect(
-      page.getByRole("status").filter({ hasText: `Assigned Rev ${n} to 1 application.` }),
-    ).toBeVisible();
-
-    // A teammate has already scored it 4, 4, 4.
     await createReview(app.id, teammate.id, [4, 4, 4]);
-    await page.reload();
-    await expect(entry(page, business)).toContainText("4.0");
 
-    const context = await browser.newContext();
-    const reviewerPage = await context.newPage();
-    await reviewerPage.goto("/admin");
-    await signInToAdmin(reviewerPage, reviewer.email);
-    await expect(reviewerPage.getByRole("button", { name: /^My queue/ })).toHaveAttribute(
+    // An old bookmark to My queue opens All.
+    await page.goto("/admin?tab=mine");
+    await signInToAdmin(page, reviewer.email);
+    await expect(page.getByRole("button", { name: /^All/ })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await search(reviewerPage, business);
-    const mine = entry(reviewerPage, business);
-    await expect(mine).toContainText("Needs yours");
-    await expect(mine).toContainText("1 of 2");
-    await expect(mine).not.toContainText("4.0");
-    await context.close();
+    await expect(page.getByRole("button", { name: /^My queue/ })).toHaveCount(0);
+    await search(page, n);
+    await expect(entry(page, business)).toContainText("1 review");
+    await expect(entry(page, business)).not.toContainText("4.0");
+    await expect(entry(page, untouched)).toContainText("No reviews yet");
   });
 
   test("leads see drafts in the same list, open one read-only, and send a reminder", async ({

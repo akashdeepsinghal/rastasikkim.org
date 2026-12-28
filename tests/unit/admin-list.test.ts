@@ -16,6 +16,7 @@ import {
   defaultFilters,
   draftProgress,
   HELP_AREA_BUTTONS,
+  nextToReview,
   tabCounts,
   visibleRows,
   type ListFilters,
@@ -40,9 +41,7 @@ function source(r: FixtureRow, extra: Partial<ListSource> = {}): ListSource {
     answers: answersOf(r),
     decision: "in_review",
     duplicate_of: null,
-    reviewer_ids: [],
-    assigned_to_me: false,
-    reviewed_by_me: false,
+    stepped_aside: false,
     reviews_done: 0,
     score: null,
     ...extra,
@@ -201,7 +200,6 @@ describe("the list, with the sample data", () => {
     const counts = tabCounts(rows, drafts.length);
     expect(counts.all).toBe(22);
     expect(counts.draft).toBe(2);
-    expect(counts.mine).toBe(0);
   });
 
   it("the help-area buttons count 18, 15, 14, 14, 13", () => {
@@ -303,31 +301,46 @@ describe("the list, with the sample data", () => {
   });
 });
 
-describe("queue, decisions and scores", () => {
-  const assigned = buildListRows("local", [
-    source(sent[0]!, { assigned_to_me: true }),
-    source(sent[1]!, { assigned_to_me: true, reviewed_by_me: true, reviews_done: 2, score: "3.2" }),
-    source(sent[2]!, { assigned_to_me: true, decision: "interview" }),
+describe("decisions, reviews and scores", () => {
+  const decided = buildListRows("local", [
+    source(sent[0]!),
+    source(sent[1]!, { reviews_done: 1, score: "3.2" }),
+    source(sent[2]!, { decision: "interview" }),
     source(sent[3]!, { decision: "accepted", reviews_done: 2, score: 3.7 }),
   ]);
 
-  it("My queue: assigned to me, In review, and not reviewed by me yet", () => {
-    expect(visibleRows(assigned, { ...defaultFilters, tab: "mine" }).map((r) => r.id)).toEqual([
-      sent[0]!.id,
-    ]);
+  it("the next application to review is in review, unreviewed, and not one you stepped aside from", () => {
+    const at = (id: string, day: number, extra: Partial<ListSource> = {}): ListSource => ({
+      ...source(sent[0]!),
+      id,
+      submitted_at: `2026-12-${10 + day}T10:00:00Z`,
+      ...extra,
+    });
+    const list = [
+      at("e", 5),
+      at("a", 1),
+      at("b", 2, { reviews_done: 1 }),
+      at("c", 3, { stepped_aside: true }),
+      at("d", 4, { decision: "accepted" }),
+    ];
+    // One review is enough, so b is skipped; then c, d; and after the last, from the start.
+    expect(nextToReview(list, "a")).toBe("e");
+    expect(nextToReview(list, "e")).toBe("a");
+    expect(nextToReview(list, "c")).toBe("e");
+    expect(nextToReview([at("a", 1), at("b", 2, { reviews_done: 1 })], "a")).toBeNull();
   });
 
   it("decision tabs", () => {
-    expect(visibleRows(assigned, { ...defaultFilters, tab: "interview" }).map((r) => r.id)).toEqual(
-      [sent[2]!.id],
-    );
-    expect(visibleRows(assigned, { ...defaultFilters, tab: "accepted" }).map((r) => r.id)).toEqual([
+    expect(visibleRows(decided, { ...defaultFilters, tab: "interview" }).map((r) => r.id)).toEqual([
+      sent[2]!.id,
+    ]);
+    expect(visibleRows(decided, { ...defaultFilters, tab: "accepted" }).map((r) => r.id)).toEqual([
       sent[3]!.id,
     ]);
   });
 
   it("highest score first, and no score (none yet, or hidden) last", () => {
-    const order = visibleRows(assigned, { ...defaultFilters, sort: "score" }).map((r) => r.score);
+    const order = visibleRows(decided, { ...defaultFilters, sort: "score" }).map((r) => r.score);
     expect(order).toEqual([3.7, 3.2, null, null]);
   });
 });
