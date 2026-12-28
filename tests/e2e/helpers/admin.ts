@@ -163,6 +163,8 @@ export { signInCodeFor };
 export const teamInbox = "rastasikkim@gmail.com";
 /** Applications close at the end of 28 December 2026, India time. */
 export const remindersOpen = () => Date.now() <= Date.parse("2026-12-28T23:59:59.999+05:30");
+/** WhatsApp messages to founders with drafts stop at 10 PM that day. */
+export const whatsappReminderOpen = () => Date.now() < Date.parse("2026-12-28T22:00:00+05:30");
 /** Release opens at the start of 2 January 2027, India time (or earlier in tests). */
 export const resultsOpen = () =>
   process.env.ALLOW_EARLY_RESULTS === "true" ||

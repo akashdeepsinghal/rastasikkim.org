@@ -12,6 +12,7 @@ import {
   signInToAdmin,
   teamInbox,
   uniquePhone,
+  whatsappReminderOpen,
 } from "./helpers/admin";
 import { supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
 
@@ -294,11 +295,11 @@ test.describe("applications list", () => {
     await expect(main.getByRole("heading", { level: 1, name: `Draft Biz ${n}` })).toBeVisible();
     await expect(main.getByRole("heading", { name: "Not sent yet" })).toBeVisible();
     await expect(main.getByRole("link", { name: email })).toBeVisible();
-    // WhatsApp opens with a reminder typed in, until applications close.
+    // WhatsApp opens with a reminder typed in, until 10 PM on the deadline day.
     await expect(main.getByRole("link", { name: /^WhatsApp/ })).toHaveAttribute(
       "href",
-      remindersOpen()
-        ? /^https:\/\/wa\.me\/91\d{10}\?text=Hello%2C%20I%20am%20.*Project%20RASTA/
+      whatsappReminderOpen()
+        ? /^https:\/\/wa\.me\/91\d{10}\?text=Hello%2C%20I%E2%80%99m%20.*rastasikkim\.org%2Fapply/
         : /^https:\/\/wa\.me\/91\d{10}$/,
     );
     // Still the founder's to change, and nothing to review yet.
