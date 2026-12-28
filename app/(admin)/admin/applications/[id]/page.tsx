@@ -20,6 +20,7 @@ import { remindersOff } from "@/lib/admin/deadline";
 import { isLongTitle } from "@/lib/admin/display";
 import { loadNotes, type NoteView } from "@/lib/admin/notes";
 import { loadReviewPanel, type HistoryItem } from "@/lib/admin/review-panel";
+import { draftWhatsappText, whatsappLink } from "@/lib/admin/whatsapp";
 import { getAdminAccess } from "@/lib/auth/team";
 import { cn } from "@/lib/utils";
 
@@ -89,6 +90,7 @@ async function ApplicationContent({
               isLead={access.member.isLead}
               notes={notes}
               history={panel?.history ?? null}
+              whatsappText={application.draft ? draftWhatsappText(access.member.name) : null}
             />
             <aside
               aria-label={panel ? "Review" : "Draft"}
@@ -121,11 +123,14 @@ function Application({
   isLead,
   notes,
   history,
+  whatsappText,
 }: {
   application: ApplicationDetail;
   isLead: boolean;
   notes: NoteView[];
   history: HistoryItem[] | null;
+  /** Typed into the WhatsApp chat with the founder, if any. */
+  whatsappText: string | null;
 }) {
   const title = a.business ?? "Business name not given";
   return (
@@ -200,7 +205,7 @@ function Application({
         <TeamNotes applicationId={a.id} notes={notes} draft={a.draft !== null} />
 
         {a.sections.map((section) => (
-          <Section key={section.id} section={section} />
+          <Section key={section.id} section={section} whatsappText={whatsappText} />
         ))}
 
         <section aria-labelledby="record" className="flex flex-col gap-4 border-t border-line pt-8">
@@ -243,7 +248,7 @@ function Application({
   );
 }
 
-function Section({ section }: { section: SectionView }) {
+function Section({ section, whatsappText }: { section: SectionView; whatsappText: string | null }) {
   const short = section.fields.filter((f) => f.kind !== "long");
   const long = section.fields.filter((f) => f.kind === "long");
   return (
@@ -266,7 +271,7 @@ function Section({ section }: { section: SectionView }) {
               edit={field.edit}
               edited={field.edited}
             >
-              <Value field={field} />
+              <Value field={field} whatsappText={whatsappText} />
             </FieldRow>
           ))}
         </dl>
@@ -301,7 +306,7 @@ function NotGiven() {
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 const linkClass = "font-medium text-teal underline underline-offset-4 break-all";
 
-function Value({ field }: { field: FieldView }) {
+function Value({ field, whatsappText }: { field: FieldView; whatsappText: string | null }) {
   switch (field.kind) {
     case "email":
       return field.value ? (
@@ -328,7 +333,7 @@ function Value({ field }: { field: FieldView }) {
           <CopyButton value={field.value} what="phone number" />
           {field.whatsapp ? (
             <a
-              href={`https://wa.me/${field.whatsapp}`}
+              href={whatsappLink(field.whatsapp, whatsappText)}
               {...external}
               title="Open WhatsApp chat"
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-button border border-line hover:bg-cream sm:size-8"

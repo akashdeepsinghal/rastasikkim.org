@@ -294,6 +294,13 @@ test.describe("applications list", () => {
     await expect(main.getByRole("heading", { level: 1, name: `Draft Biz ${n}` })).toBeVisible();
     await expect(main.getByRole("heading", { name: "Not sent yet" })).toBeVisible();
     await expect(main.getByRole("link", { name: email })).toBeVisible();
+    // WhatsApp opens with a reminder typed in, until applications close.
+    await expect(main.getByRole("link", { name: /^WhatsApp/ })).toHaveAttribute(
+      "href",
+      remindersOpen()
+        ? /^https:\/\/wa\.me\/91\d{10}\?text=Hello%2C%20I%20am%20.*Project%20RASTA/
+        : /^https:\/\/wa\.me\/91\d{10}$/,
+    );
     // Still the founder's to change, and nothing to review yet.
     await expect(main.getByRole("button", { name: /^Edit/ })).toHaveCount(0);
     await expect(main.getByRole("heading", { name: "Worth checking" })).toHaveCount(0);
