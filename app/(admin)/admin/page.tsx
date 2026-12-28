@@ -49,6 +49,7 @@ async function AdminHome({ searchParams }: { searchParams: PageProps<"/admin">["
         drafts={list.drafts}
         team={list.team}
         isLead={access.member.isLead}
+        aiFailed={list.aiFailed}
         places={Number.isFinite(places) && !isTbc(factText("localFounderCount")) ? places : 60}
         stageOptions={
           stageField && "options" in stageField

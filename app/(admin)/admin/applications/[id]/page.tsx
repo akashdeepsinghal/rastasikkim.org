@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-shell";
+import { AiScorePanel } from "@/components/admin/ai-score";
 import { AnswerEditor, EditAllButton, EditBar, FieldRow } from "@/components/admin/answer-editor";
 import { CopyButton, LongAnswer } from "@/components/admin/answer-parts";
 import { DraftPanel } from "@/components/admin/draft-panel";
@@ -200,6 +201,8 @@ function Application({
             <ExportButtons text={applicationText(a)} fileName={applicationFileName(a)} />
           </div>
         </header>
+
+        {a.ai ? <AiScorePanel ai={a.ai} /> : null}
 
         {a.checks.length > 0 || a.twin ? (
           <section

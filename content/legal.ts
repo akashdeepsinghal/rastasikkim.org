@@ -12,7 +12,7 @@ export const privacy = {
   heading: "Privacy notice",
   intro:
     "This notice explains what personal data RASTA collects when you use this site or apply, why, and the rights you have over it.",
-  lastUpdated: "2026-12-24",
+  lastUpdated: "2026-12-28",
   sections: [
     {
       heading: "Who is responsible for your data",
@@ -41,6 +41,7 @@ export const privacy = {
       ],
       paragraphs: [
         "We process your data with your consent, which you give when you submit a form. We do not sell your data or use it for advertising.",
+        "We may use AI tools to help us decide which applicants to contact first. People on the RASTA team make every decision.",
       ],
     },
     {

@@ -59,7 +59,7 @@ Reserved for later (do not create pages yet, but do not use these paths for anyt
 
 ## Data model (design all of it now, create Phase 1 tables only)
 
-Phase 1 tables: `profiles` (1:1 with auth.users, roles), `applications` (type: local | residency | host; status; answers as typed columns or a validated jsonb per step; submitted_at), `application_cofounders` (invites), `application_reviews` (reviewer, score, notes), `contact_messages`, `cohorts`.
+Phase 1 tables: `profiles` (1:1 with auth.users, roles), `applications` (type: local | residency | host; status; answers as typed columns or a validated jsonb per step; submitted_at), `application_cofounders` (invites), `application_reviews` (reviewer, score, notes), `application_ai_scores` (AI ratings and reasons, leads only), `contact_messages`, `cohorts`.
 
 Later (keep names reserved, see plan section I): startups, memberships (person x startup x role x dates, so a founder can belong to many startups over time), participations (startup x cohort), enterprises (local businesses), activities, activity_attendees, session_records, action_items, frameworks (versioned, data not code), assessments, milestones, desks, desk_engagements, jobs, job_applications, resources, notifications.
 
@@ -71,6 +71,7 @@ Rule: the resident-startup tracker and the local-enterprise tracker are separate
 - Leads may correct a sent application's answers in /admin (pencil per field, or "Edit answers"), only through `admin_edit_answers`. Each change keeps the answer as sent in `application_answer_edits`, and the page marks the field "Edited by the team" with what the founder sent. Consent and co-founders are never edited.
 - Admin checks happen on the server (route handlers, server actions, middleware), never only in the client.
 - Review team roles are `lead` and `reviewer` in `profiles.roles`. Leads add, change and remove them in /admin/team (`admin_set_team_roles`, never their own roles, every change audited); `pnpm team` does the same from a terminal. A person may hold several roles and permissions add up. Pages use `getAdminAccess`; every admin action calls `requireTeamMember` or `requireLead` (`lib/auth/team.ts`). Leads read drafts (the Draft tab, and the same application page) but never change, review or decide on them; reviewers never see drafts.
+- The AI Score (`application_ai_scores`, formula in `lib/admin/ai-score.ts`) only suggests whom to call first; people decide. Leads only: reviewers never see it, drafts never have one, and a lead reviewing an application sees it after submitting their own review. Never score location, gender, community, age, family, LinkedIn, or quality of English.
 - Never expose the Supabase service role key to the browser.
 - Private by default. Any future public profile field needs an explicit owner switch.
 - Consent checkbox on every form; privacy notice written with India's Digital Personal Data Protection Act, 2023 in mind.

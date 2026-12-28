@@ -16,6 +16,7 @@ import {
   type CheckKey,
   type PlaceStatus,
 } from "@/lib/admin/checks";
+import { aiScore, type AiConfidence, type AiRatings, type AiRoute } from "@/lib/admin/ai-score";
 import type { Answers, ApplicationType, Option } from "@/lib/forms/engine";
 import { getForm } from "@/lib/forms/registry";
 import { indiaDay } from "@/lib/format";
@@ -37,6 +38,16 @@ export type RowStatus = DecisionStatus | "draft";
 
 export const statusLabels: Record<RowStatus, string> = { ...decisionLabels, draft: "Draft" };
 
+/** Why a lead cannot see an AI Score yet: their own review comes first. */
+export type AiHidden = "review" | "stepped-aside";
+
+/** Leads only: the AI's ratings of an application, or why they are held back. */
+export type AiSource = { ratings: AiRatings; confidence: AiConfidence } | { hidden: AiHidden };
+
+/** What the list shows of an AI Score. */
+export type ListAi =
+  { score: number; route: AiRoute; confidence: AiConfidence } | { hidden: AiHidden };
+
 /** One row of `admin_application_list` (the database function). */
 export type ListSource = {
   id: string;
@@ -50,6 +61,8 @@ export type ListSource = {
   reviewed_by_me: boolean;
   reviews_done: number;
   score: number | string | null;
+  /** Leads only (loadAiSources). */
+  ai?: AiSource;
 };
 
 export type ListRow = {
@@ -79,6 +92,8 @@ export type ListRow = {
   reviewers: number;
   /** Null when there are no reviews yet, or when this person may not see it yet. */
   score: number | null;
+  /** Leads only. Null when it has no AI Score, or is a duplicate. */
+  ai: ListAi | null;
   assignedToMe: boolean;
   /** Assigned to me, In review, and I have not submitted my review. */
   needsMine: boolean;
@@ -129,6 +144,13 @@ export const HELP_AREA_BUTTONS: readonly string[] = [
 
 export function helpAreaLabel(value: string): string {
   return optionsFor("local", "areas").find((o) => o.value === value)?.label ?? value;
+}
+
+function listAi(s: ListSource, answers: Answers): ListAi | null {
+  if (!s.ai || s.decision === "duplicate") return null;
+  if ("hidden" in s.ai) return s.ai;
+  const { score, route } = aiScore(answers, s.ai.ratings);
+  return { score, route, confidence: s.ai.confidence };
 }
 
 /** Rows for the list, with checks. Pass every sent application of one type. */
@@ -201,6 +223,7 @@ export function buildListRows(type: ApplicationType, sources: readonly ListSourc
       reviewsOf: Math.max(reviewers.length, 2),
       reviewers: reviewers.length,
       score: score !== null && Number.isFinite(score) ? score : null,
+      ai: listAi(s, answers),
       assignedToMe: s.assigned_to_me,
       needsMine: s.assigned_to_me && s.decision === "in_review" && !s.reviewed_by_me,
       sentAt,
@@ -330,7 +353,9 @@ export type ListFilters = {
   commitment: "" | "yes" | "unsure";
   check: "" | "some" | "none";
   area: string;
-  sort: "old" | "new" | "score";
+  /** Leads only: what the AI Score suggests doing next. */
+  route: "" | AiRoute;
+  sort: "old" | "new" | "score" | "ai";
 };
 
 export const defaultFilters: ListFilters = {
@@ -341,6 +366,7 @@ export const defaultFilters: ListFilters = {
   commitment: "",
   check: "",
   area: "",
+  route: "",
   sort: "old",
 };
 
@@ -356,6 +382,9 @@ export function inTab(row: ListRow, tab: Tab): boolean {
       return row.decision === tab;
   }
 }
+
+const aiRoute = (row: ListRow) => (row.ai && "route" in row.ai ? row.ai.route : null);
+const aiPoints = (row: ListRow) => (row.ai && "score" in row.ai ? row.ai.score : null);
 
 /** Applications whose phone number matches the search text, found by the server. */
 export type PhoneHits = ReadonlySet<string>;
@@ -377,6 +406,8 @@ function matches(row: ListRow, f: ListFilters, phoneHits: PhoneHits): boolean {
   if (f.commitment && row.commitment !== f.commitment) return false;
   if (f.check === "some" && row.checks.length === 0) return false;
   if (f.check === "none" && row.checks.length > 0) return false;
+  // Drafts have no AI Score, so this filter does not apply to them.
+  if (f.route && !row.draft && aiRoute(row) !== f.route) return false;
   return true;
 }
 
@@ -399,12 +430,13 @@ export function visibleRows(
   const time = (r: ListRow) => Date.parse(r.sentAt);
   return shown.sort((a, b) => {
     if (f.sort === "new") return time(b) - time(a);
-    if (f.sort === "score") {
+    if (f.sort === "score" || f.sort === "ai") {
+      const [x, y] = f.sort === "ai" ? [aiPoints(a), aiPoints(b)] : [a.score, b.score];
       // No score (none yet, or hidden from you) sorts last, so order never hints at it.
-      if (a.score === null && b.score === null) return time(a) - time(b);
-      if (a.score === null) return 1;
-      if (b.score === null) return -1;
-      return b.score - a.score || time(a) - time(b);
+      if (x === null && y === null) return time(a) - time(b);
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return y - x || time(a) - time(b);
     }
     return time(a) - time(b);
   });

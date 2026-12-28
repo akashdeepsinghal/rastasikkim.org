@@ -319,6 +319,30 @@ export async function createReview(
   if (error) throw error;
 }
 
+/** An AI Score, as `pnpm ai-scores` would load it. Every rating is `rating`, 0 to 4. */
+export async function createAiScore(
+  applicationId: string,
+  rating: number,
+  reasons: { why: string; ask?: string; verify?: string; answersVersion?: string },
+): Promise<void> {
+  const { error } = await service()
+    .from("application_ai_scores")
+    .insert({
+      application_id: applicationId,
+      proof: rating,
+      founder: rating,
+      offer: rating,
+      fit: rating,
+      growth: rating,
+      confidence: "medium",
+      why: reasons.why,
+      ask: reasons.ask ?? null,
+      verify: reasons.verify ?? null,
+      answers_version: reasons.answersVersion ?? new Date().toISOString(),
+    });
+  if (error) throw error;
+}
+
 /** Sets a decision directly, as a lead would. */
 export async function setDecision(
   applicationId: string,

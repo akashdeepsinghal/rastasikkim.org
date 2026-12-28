@@ -3,6 +3,60 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      application_ai_scores: {
+        Row: {
+          answers_version: string;
+          application_id: string;
+          ask: string | null;
+          confidence: string;
+          fit: number;
+          founder: number;
+          growth: number;
+          offer: number;
+          proof: number;
+          rated_at: string;
+          verify: string | null;
+          why: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers_version: string;
+          application_id: string;
+          ask?: string | null;
+          confidence: string;
+          fit: number;
+          founder: number;
+          growth: number;
+          offer: number;
+          proof: number;
+          rated_at?: string;
+          verify?: string | null;
+          why: string;
+        };
+        Update: {
+          answers_version?: string;
+          application_id?: string;
+          ask?: string | null;
+          confidence?: string;
+          fit?: number;
+          founder?: number;
+          growth?: number;
+          offer?: number;
+          proof?: number;
+          rated_at?: string;
+          verify?: string | null;
+          why?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "application_ai_scores_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: true;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       application_answer_edits: {
         Row: {
           after: Json | null;

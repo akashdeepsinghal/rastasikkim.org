@@ -1,5 +1,6 @@
 import "server-only";
 
+import { loadAiDetail, type AiDetail } from "@/lib/admin/ai-scores";
 import {
   applicationSections,
   type AnswerEditRow,
@@ -43,6 +44,8 @@ export type ApplicationDetail = {
   answersUpdatedAt: string;
   record: RecordRow[];
   twin: TwinView | null;
+  /** Leads only, for sent local applications that are not duplicates. */
+  ai: AiDetail | null;
 };
 
 function str(answers: Answers, step: string, field: string): string | null {
@@ -177,6 +180,15 @@ export async function loadApplication(
     };
   }
 
+  const ai =
+    local && !draft && decision !== "duplicate"
+      ? await loadAiDetail(member, {
+          id: app.id,
+          answers,
+          answersUpdatedAt: app.answers_updated_at,
+        })
+      : null;
+
   const editedAfter =
     app.submitted_at !== null && Date.parse(app.answers_updated_at) > Date.parse(app.submitted_at);
   // Since 18 Dec 2026 only leads change sent answers; their last change sets answers_updated_at.
@@ -235,5 +247,6 @@ export async function loadApplication(
       { label: "Application ID", value: app.id.slice(0, 8), copy: app.id },
     ],
     twin,
+    ai,
   };
 }

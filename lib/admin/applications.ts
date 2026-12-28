@@ -1,6 +1,7 @@
 import "server-only";
 
 import { phoneMatches } from "@/lib/admin/checks";
+import { loadAiSources } from "@/lib/admin/ai-scores";
 import { buildDraftRows, buildListRows, type ListRow, type ListSource } from "@/lib/admin/list";
 import type { TeamMember } from "@/lib/auth/team";
 import { formatIndiaDateTime } from "@/lib/format";
@@ -32,6 +33,8 @@ export type ApplicationList = {
   /** Leads only; null for reviewers, who never receive drafts. */
   drafts: ListRow[] | null;
   team: TeamOption[];
+  /** Leads only: the AI Scores could not be read, so none are shown. */
+  aiFailed: boolean;
 };
 
 /**
@@ -43,7 +46,7 @@ export async function loadApplicationList(
   type: ApplicationType,
 ): Promise<ApplicationList> {
   const supabase = await createClient();
-  const [list, drafts, team, unreleased, latest] = await Promise.all([
+  const [list, drafts, team, unreleased, latest, ai] = await Promise.all([
     supabase.rpc("admin_application_list", { p_type: type }),
     member.isLead
       ? supabase
@@ -73,6 +76,7 @@ export async function loadApplicationList(
           .limit(1)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    type === "local" ? loadAiSources(member) : null,
   ]);
   if (list.error) throw list.error;
   if (drafts.error) throw drafts.error;
@@ -107,7 +111,13 @@ export async function loadApplicationList(
     : null;
 
   return {
-    rows: buildListRows(type, (list.data ?? []) as ListSource[]),
+    rows: buildListRows(
+      type,
+      ((list.data ?? []) as ListSource[]).map((s) =>
+        ai && ai !== "failed" ? { ...s, ai: ai.get(s.id) } : s,
+      ),
+    ),
+    aiFailed: ai === "failed",
     release,
     drafts: member.isLead ? buildDraftRows(type, drafts.data ?? []) : null,
     team: (team.data ?? []).map((p) => ({

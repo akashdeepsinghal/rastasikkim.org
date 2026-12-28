@@ -46,6 +46,8 @@ The local seed creates `lead@rasta.test` (a lead), `reviewer@rasta.test` (a revi
 
 - Checks (what a reviewer should look at) live in one module, `lib/admin/checks.ts`. The towns and districts behind "Outside Gangtok" and "Place not clear" are in `content/places.ts`, for the team to correct.
 - Scores are hidden in the database (`admin_application_list`): a team member sees an application's score only after submitting their own review of it, or as a lead not reviewing it.
+- The AI Score (0 to 100) suggests whom to call first, for leads only. The database holds five ratings from 0 to 4 with the reasons; `lib/admin/ai-score.ts` adds the points for stage and time commitment and picks the next step, so a corrected answer moves the score. A lead who is reviewing an application sees its AI Score after submitting their own review.
+- Nothing in the app calls an AI. Ratings are made outside it and loaded with `pnpm ai-scores <file.json>`, which says what would change and writes only with `--yes` (the file's shape is described in `scripts/ai-scores.mjs`). Applications sent later have no score until someone loads one. Keep the file outside this repository: it describes real applicants. For the hosted project, pass its URL and secret key in the environment, as for `pnpm team`.
 - Drafts have their own tab, for leads only (row-level security), with the same rows and application page as sent applications. They are read-only and stay out of every count but their own.
 - Reminder emails are off until the team approves their wording: set `reminderWording.approved` in `lib/email/templates/application-reminder.ts`.
 

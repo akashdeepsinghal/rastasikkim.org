@@ -11,6 +11,7 @@ import {
   setDecisions,
   type DecisionChange,
 } from "@/app/(admin)/admin/list-actions";
+import { AiCell, aiLine, routeOptions } from "@/components/admin/ai-score";
 import { DraftProgressView, ReminderButton } from "@/components/admin/draft-panel";
 import { Journey } from "@/components/admin/journey";
 import {
@@ -52,6 +53,8 @@ type Props = {
   drafts: ListRow[] | null;
   team: TeamOption[];
   isLead: boolean;
+  /** Leads only: AI Scores could not be read. */
+  aiFailed: boolean;
   /** Places in the cohort (content/facts.ts). */
   places: number;
   stageOptions: { value: string; label: string }[];
@@ -67,7 +70,7 @@ const field =
 // never reaches the server or its logs.
 // ---------------------------------------------------------------------------
 
-const keys = ["tab", "stage", "place", "commitment", "check", "area", "sort"] as const;
+const keys = ["tab", "stage", "place", "commitment", "check", "area", "route", "sort"] as const;
 
 function readFilters(search: URLSearchParams): ListFilters {
   const f: ListFilters = { ...defaultFilters };
@@ -138,6 +141,7 @@ export function ApplicationsList({
   drafts,
   team,
   isLead,
+  aiFailed,
   places,
   stageOptions,
   remindersOff,
@@ -145,10 +149,17 @@ export function ApplicationsList({
   const router = useRouter();
   const searchParams = useSearchParams();
   const counts = tabCounts(rows, drafts?.length ?? 0);
+  // Reviewers never receive AI Scores; until some are loaded, leads see no empty column.
+  const hasAi = rows.some((r) => r.ai !== null && "score" in r.ai);
   const [chosen, setChosen] = useState<ListFilters>(() => {
     const f = readFilters(searchParams);
     if (!searchParams.get("tab") && counts.mine > 0) f.tab = "mine";
     if (f.tab === "draft" && !isLead) f.tab = "all";
+    if (!hasAi) {
+      // A link from a lead: without AI Scores these would hide everything, with no way to see why.
+      f.route = "";
+      if (f.sort === "ai") f.sort = defaultFilters.sort;
+    }
     return f;
   });
   // Shared with the search in the top bar.
@@ -204,6 +215,7 @@ export function ApplicationsList({
     filters.place ||
     filters.commitment ||
     filters.check ||
+    (filters.route && !onDrafts) ||
     filters.area,
   );
   const tabs = TABS.filter((t) => t.key !== "draft" || isLead);
@@ -317,6 +329,7 @@ export function ApplicationsList({
             filters={filters}
             update={update}
             stageOptions={stageOptions}
+            ai={hasAi && !onDrafts}
             searchHint={
               programme === "local"
                 ? "Search business, founder, place or phone"
@@ -426,6 +439,12 @@ export function ApplicationsList({
             </p>
           ) : null}
 
+          {aiFailed ? (
+            <p role="alert" className="font-medium text-error">
+              We could not load the AI Scores. Reload the page to try again.
+            </p>
+          ) : null}
+
           {onDrafts ? (
             <p className="max-w-[64ch] text-[16px] text-ink-soft">
               These founders started but haven&rsquo;t sent their application. You can read their
@@ -442,6 +461,7 @@ export function ApplicationsList({
               selected={selected}
               setSelected={setSelected}
               drafts={onDrafts}
+              ai={hasAi && !onDrafts}
               remindersOff={remindersOff}
             />
           ) : phone.searching || phone.error ? null : (
@@ -545,11 +565,14 @@ function Filters({
   filters,
   update,
   stageOptions,
+  ai,
   searchHint,
 }: {
   filters: ListFilters;
   update: (patch: Partial<ListFilters>) => void;
   stageOptions: { value: string; label: string }[];
+  /** AI Scores are on show: offer their filter and sort. */
+  ai: boolean;
   searchHint: string;
 }) {
   const select = (label: string, key: keyof ListFilters, options: [string, string][]) => (
@@ -557,7 +580,7 @@ function Filters({
       aria-label={label}
       value={filters[key]}
       onChange={(e) => update({ [key]: e.target.value } as Partial<ListFilters>)}
-      className={cn(field, "select-chevron max-[760px]:min-w-0 max-[760px]:flex-[1_1_140px]")}
+      className={cn(field, "select-chevron pr-9 max-[760px]:min-w-0 max-[760px]:flex-[1_1_140px]")}
     >
       {options.map(([value, text]) => (
         <option key={value} value={value}>
@@ -596,10 +619,12 @@ function Filters({
         ["some", "Needs a check"],
         ["none", "Nothing to check"],
       ])}
+      {ai ? select("AI Score route", "route", [["", "Any AI route"], ...routeOptions]) : null}
       {select("Sort", "sort", [
         ["old", "Oldest first"],
         ["new", "Newest first"],
-        ["score", "Highest score"],
+        ["score", ai ? "Highest review score" : "Highest score"],
+        ...(ai ? ([["ai", "Highest AI Score"]] as [string, string][]) : []),
       ])}
     </div>
   );
@@ -670,6 +695,7 @@ function Rows({
   selected,
   setSelected,
   drafts,
+  ai,
   remindersOff,
 }: {
   rows: ListRow[];
@@ -679,6 +705,8 @@ function Rows({
   setSelected: (ids: string[]) => void;
   /** Drafts show progress and a reminder where sent applications show reviews. */
   drafts: boolean;
+  /** Leads: show AI Scores. */
+  ai: boolean;
   remindersOff: string | null;
 }) {
   const allOn = rows.every((r) => selected.includes(r.id));
@@ -710,15 +738,20 @@ function Rows({
               <th scope="col" className={cn(th, "w-[23%]", !selectable && "pl-4")}>
                 Business
               </th>
-              <th scope="col" className={cn(th, drafts ? "w-[17%]" : "w-[25%]")}>
+              <th scope="col" className={cn(th, drafts ? "w-[17%]" : ai ? "w-[19%]" : "w-[25%]")}>
                 What they are building
               </th>
-              <th scope="col" className={cn(th, drafts ? "w-[14%]" : "w-[17%]")}>
+              <th scope="col" className={cn(th, drafts ? "w-[14%]" : ai ? "w-[14%]" : "w-[17%]")}>
                 Business today
               </th>
               <th scope="col" className={cn(th, "w-[12%]")}>
                 Needs help with
               </th>
+              {ai ? (
+                <th scope="col" className={cn(th, "w-[11%]")}>
+                  AI Score
+                </th>
+              ) : null}
               <th scope="col" className={cn(th, drafts ? "w-[20%]" : "w-[9%]")}>
                 {drafts ? "Progress" : "Reviews"}
               </th>
@@ -774,6 +807,11 @@ function Rows({
                     ) : null}
                   </td>
                   <td className={cn(td, bg)}>{row.helpLabel}</td>
+                  {ai ? (
+                    <td className={cn(td, bg)}>
+                      <AiCell ai={row.ai} />
+                    </td>
+                  ) : null}
                   <td className={cn(td, bg)}>
                     {row.draft ? (
                       <div className="flex flex-col items-start gap-2">
@@ -829,6 +867,7 @@ function Rows({
                   {row.stageLabel ? <span>{row.stageLabel}</span> : null}
                   {row.sizeAndAge ? <span>{row.sizeAndAge}</span> : null}
                   <span>Help with: {row.helpLabel}</span>
+                  {ai && row.ai ? <span className="text-ink">{aiLine(row.ai)}</span> : null}
                   {row.draft ? (
                     <span>Saved {row.draft.savedLabel}</span>
                   ) : (
