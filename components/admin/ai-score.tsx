@@ -1,17 +1,11 @@
 import { AI_ROUTES, routeOf, type AiConfidence } from "@/lib/admin/ai-score";
 import type { AiDetail } from "@/lib/admin/ai-scores";
-import type { AiHidden, ListAi } from "@/lib/admin/list";
+import type { ListAi } from "@/lib/admin/list";
 
 const confidenceLabels: Record<AiConfidence, string> = {
   high: "High confidence",
   medium: "Medium confidence",
   low: "Low confidence",
-};
-
-/** Short, for the list. */
-export const hiddenLabels: Record<AiHidden, string> = {
-  review: "After your review",
-  "stepped-aside": "Hidden: you stepped aside",
 };
 
 /** Options for the list's "Next step" filter. */
@@ -20,7 +14,6 @@ export const routeOptions = AI_ROUTES.map((r) => [r.key, r.label] as [string, st
 /** The AI Score in a table cell. */
 export function AiCell({ ai }: { ai: ListAi | null }) {
   if (!ai) return <span className="text-ink-soft">None</span>;
-  if ("hidden" in ai) return <span className="text-ink-soft">{hiddenLabels[ai.hidden]}</span>;
   return (
     <>
       <strong className="block text-[16px] font-semibold tabular-nums">
@@ -36,7 +29,6 @@ export function AiCell({ ai }: { ai: ListAi | null }) {
 
 /** The same, as one line for phone cards. */
 export function aiLine(ai: ListAi): string {
-  if ("hidden" in ai) return `AI Score: ${hiddenLabels[ai.hidden].toLowerCase()}`;
   const low = ai.confidence === "low" ? ", low confidence" : "";
   return `AI Score ${ai.score.toFixed(1)}, ${routeOf(ai.route).label.toLowerCase()}${low}`;
 }
@@ -65,11 +57,7 @@ export function AiScorePanel({ ai }: { ai: AiDetail }) {
         <p className="text-ink-soft">
           {ai.state === "failed"
             ? "We could not load the AI Score. Reload the page to try again."
-            : ai.state === "none"
-              ? "This application has no AI Score yet."
-              : ai.reason === "review"
-                ? "Hidden until you submit your own review, so it can’t sway you."
-                : "Hidden because you stepped aside from this application."}
+            : "This application has no AI Score yet."}
         </p>
       )}
     </section>

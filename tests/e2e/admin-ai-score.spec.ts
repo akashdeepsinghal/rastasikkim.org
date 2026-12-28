@@ -14,7 +14,7 @@ import {
 import { supabaseReady, supabaseSkipReason } from "./helpers/auth";
 
 /*
- * The AI Score: leads only, and never before a lead's own review. The database
+ * The AI Score: leads only, on every sent application. The database
  * decides (supabase/tests/database/admin_ai_scores.test.sql); this checks the pages.
  */
 
@@ -105,36 +105,27 @@ test.describe("AI Score", () => {
     await expect(panel(page)).toContainText("may be out of date");
   });
 
-  test("a lead reviewing an application sees it only after their own review", async ({ page }) => {
+  test("a lead sees it before their own review, but not a teammate's review", async ({ page }) => {
     const n = unique();
     const app = await sentWith(n, "Mine", "growing");
-    const other = await sentWith(n, "Other", "growing");
-    await createAiScore(app.id, 3, { why: `Secret reason ${n}` });
-    await createAiScore(other.id, 3, { why: "Shown." });
+    await createAiScore(app.id, 3, { why: `Reason ${n}` });
+    const teammate = await createPerson("teammate-ai", ["reviewer"]);
+    await createReview(app.id, teammate.id, [1, 1, 1], `Teammate note ${n}`);
     const lead = await createPerson("lead-ai-reviewing", ["lead"]);
     await assignReviewer(app.id, lead.id);
-    await page.goto(`/admin/applications/${app.id}`);
+
+    await page.goto("/admin?tab=mine");
     await signInToAdmin(page, lead.email);
-    await expect(panel(page)).toContainText("Hidden until you submit your own review");
-    expect(await page.content()).not.toContain(`Secret reason ${n}`);
-
-    await page.goto("/admin?tab=all");
     await search(page, n);
-    await expect(entry(page, `Mine ${n}`)).toContainText(/after your review/i);
-    await expect(entry(page, `Mine ${n}`)).not.toContainText("80.0");
-    await expect(entry(page, `Other ${n}`)).toContainText("80.0");
+    await expect(entry(page, `Mine ${n}`)).toContainText("80.0");
+    await expect(entry(page, `Mine ${n}`)).toContainText("Needs yours");
 
     await page.goto(`/admin/applications/${app.id}`);
-    for (const criterion of ["Founder", "Business", "Fit"]) {
-      await page
-        .getByRole("group", { name: criterion, exact: true })
-        .getByRole("button", { name: /^3:/ })
-        .click();
-    }
-    await page.getByRole("button", { name: "Interview", exact: true }).click();
-    await page.getByRole("textbox", { name: "Why?" }).fill("Worth a call.");
-    await page.getByRole("button", { name: "Submit review" }).click();
-    await expect(panel(page)).toContainText(`Secret reason ${n}`);
+    await expect(panel(page)).toContainText(`Reason ${n}`);
+    await expect(page.getByRole("region", { name: "Your review" })).toContainText(
+      "Other reviews and the team score stay hidden",
+    );
+    expect(await page.content()).not.toContain(`Teammate note ${n}`);
   });
 
   test("a reviewer never gets it, on the pages or from the database", async ({ page }) => {

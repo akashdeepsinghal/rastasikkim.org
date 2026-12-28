@@ -112,28 +112,28 @@ describe("the AI Score in the list", () => {
   const rows = buildListRows("local", [
     source("1"),
     source("2", scored(1)),
-    source("3", { hidden: "review" }),
+    source("3"),
     source("4", scored(3)),
     source("5", scored(4), { decision: "duplicate" }),
   ]);
   const ids = (patch: Partial<typeof defaultFilters>) =>
     visibleRows(rows, { ...defaultFilters, ...patch }).map((r) => r.id);
 
-  it("shows the score and next step, or that it is held back", () => {
+  it("shows the score and next step", () => {
     expect(rows.map((r) => r.ai)).toEqual([
       null,
       { score: 31, route: "message", confidence: "high" },
-      { hidden: "review" },
+      null,
       { score: 71, route: "call", confidence: "high" },
       null, // a duplicate: the kept application has the score
     ]);
   });
 
-  it("sorts the highest first, with hidden and missing scores last in sent order", () => {
+  it("sorts the highest first, with missing scores last in sent order", () => {
     expect(ids({ sort: "ai" })).toEqual(["4", "2", "1", "3", "5"]);
   });
 
-  it("filters by next step without hinting at a hidden score", () => {
+  it("filters by next step", () => {
     expect(ids({ route: "call" })).toEqual(["4"]);
     expect(ids({ route: "message" })).toEqual(["2"]);
     expect(ids({ route: "idea" })).toEqual([]);

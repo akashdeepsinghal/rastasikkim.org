@@ -1,11 +1,11 @@
--- AI Scores (migration 20261228100000_admin_ai_scores.sql). Run with `pnpm db:test`.
+-- AI Scores (migrations 20261228100000 and 20261228140000). Run with `pnpm db:test`.
 --
--- Leads only, never drafts, and never before a lead's own review.
+-- Leads only, never drafts. A lead's own review does not matter.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(17);
 
 -- A: applicant. R: reviewer. L: lead. M: a lead who is also reviewing.
 insert into auth.users (instance_id, id, aud, role, email)
@@ -88,25 +88,16 @@ select is_empty($$ select 1 from pg_temp.scores $$, 'the applicant reads none');
 select set_config('role', 'anon', true), set_config('request.jwt.claims', '{"role": "anon"}', true);
 select throws_ok($$ select 1 from public.application_ai_scores $$, '42501', null, 'signed out, the table is closed');
 
--- Independent scoring ---------------------------------------------------------------------
+-- Before a lead's own review --------------------------------------------------------------
 
 select pg_temp.act_as('fa000000-0000-4000-8000-000000000004');
-select is_empty($$ select 1 from pg_temp.scores $$, 'a lead with a review to do, or who stepped aside, reads none yet');
-
-select pg_temp.act_as_owner();
-insert into public.application_reviews (application_id, reviewer_id, founder, business, fit, recommendation, notes)
-values ('fb000000-0000-4000-8000-000000000001', 'fa000000-0000-4000-8000-000000000004', 2, 2, 2, 'accept', 'Draft');
-select pg_temp.act_as('fa000000-0000-4000-8000-000000000004');
-select is_empty($$ select 1 from pg_temp.scores $$, 'a draft review does not open it');
-
-select pg_temp.act_as_owner();
-update public.application_reviews set submitted_at = now()
-where reviewer_id = 'fa000000-0000-4000-8000-000000000004';
-select pg_temp.act_as('fa000000-0000-4000-8000-000000000004');
-select results_eq(
-  $$ select application_id from pg_temp.scores $$,
-  $$ values ('fb000000-0000-4000-8000-000000000001'::uuid) $$,
-  'their own submitted review opens that one only'
+select is(
+  (select count(*) from pg_temp.scores), 2::bigint,
+  'a lead reads them with a review still to do, or after stepping aside'
+);
+select is_empty(
+  $$ select 1 from public.application_reviews where application_id = 'fb000000-0000-4000-8000-000000000001' $$,
+  'but still not a teammate''s review'
 );
 
 select pg_temp.act_as_owner();
@@ -117,7 +108,7 @@ select is_empty($$ select 1 from pg_temp.scores $$, 'taking the lead role away e
 select pg_temp.act_as_owner();
 select is_empty(
   $$ select 1 from public.audit_log where action like 'ai%' or after::text like '%Sells weekly%' $$,
-  'the history never repeats it, so a reviewing lead cannot read it there'
+  'the history never repeats it'
 );
 
 select * from finish();

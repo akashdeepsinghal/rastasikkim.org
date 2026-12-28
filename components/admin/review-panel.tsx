@@ -159,7 +159,7 @@ function ReviewForm({
         <p className="text-small text-ink-soft">
           {changing
             ? "Your changes replace your review when you save them."
-            : "Other reviews and the score stay hidden until you submit yours."}
+            : "Other reviews and the team score stay hidden until you submit yours."}
         </p>
       </div>
 

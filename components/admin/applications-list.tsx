@@ -150,7 +150,7 @@ export function ApplicationsList({
   const searchParams = useSearchParams();
   const counts = tabCounts(rows, drafts?.length ?? 0);
   // Reviewers never receive AI Scores; until some are loaded, leads see no empty column.
-  const hasAi = rows.some((r) => r.ai !== null && "score" in r.ai);
+  const hasAi = rows.some((r) => r.ai !== null);
   const [chosen, setChosen] = useState<ListFilters>(() => {
     const f = readFilters(searchParams);
     if (!searchParams.get("tab") && counts.mine > 0) f.tab = "mine";
