@@ -133,6 +133,10 @@ describe("the AI Score in the list", () => {
     expect(ids({ sort: "ai" })).toEqual(["4", "2", "1", "3", "5"]);
   });
 
+  it("sorts the lowest first, still with missing scores last", () => {
+    expect(ids({ sort: "ai-low" })).toEqual(["2", "4", "1", "3", "5"]);
+  });
+
   it("filters by next step", () => {
     expect(ids({ route: "call" })).toEqual(["4"]);
     expect(ids({ route: "message" })).toEqual(["2"]);

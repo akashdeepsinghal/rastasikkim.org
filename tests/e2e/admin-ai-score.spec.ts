@@ -92,6 +92,37 @@ test.describe("AI Score", () => {
     expect(violations).toEqual([]);
   });
 
+  test("the column heading sorts highest first, then lowest first", async ({ page }, info) => {
+    test.skip(info.project.name === "mobile", "Phones show cards, and sort with the dropdown.");
+    const n = unique();
+    const weak = await sentWith(n, "Weak", "early");
+    const strong = await sentWith(n, "Strong", "growing");
+    await sentWith(n, "Unscored", "growing");
+    await createAiScore(weak.id, 1, { why: "Little detail." });
+    await createAiScore(strong.id, 3, { why: "Named buyers." });
+    const lead = await createPerson("lead-ai-heading", ["lead"]);
+    await page.goto("/admin?tab=all");
+    await signInToAdmin(page, lead.email);
+    await search(page, n);
+
+    const heading = page.getByRole("columnheader", { name: "AI Score" });
+    const button = heading.getByRole("button", { name: "AI Score" });
+    const links = page.getByRole("link", { name: new RegExp(n) });
+    await expect(heading).not.toHaveAttribute("aria-sort");
+    await button.click();
+    await expect(heading).toHaveAttribute("aria-sort", "descending");
+    await expect(links).toContainText([`Strong ${n}`, `Weak ${n}`, `Unscored ${n}`]);
+    // By keyboard too, and the dropdown agrees.
+    await button.press("Enter");
+    await expect(heading).toHaveAttribute("aria-sort", "ascending");
+    await expect(links).toContainText([`Weak ${n}`, `Strong ${n}`, `Unscored ${n}`]);
+    await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("ai-low");
+    await page.reload();
+    await expect(links).toContainText([`Weak ${n}`, `Strong ${n}`, `Unscored ${n}`]);
+    const { violations } = await new AxeBuilder({ page }).include("main").analyze();
+    expect(violations).toEqual([]);
+  });
+
   test("says when the answers changed after the AI read them", async ({ page }) => {
     const n = unique();
     const app = await sentWith(n, "Edited", "selling");

@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -158,7 +159,7 @@ export function ApplicationsList({
     if (!hasAi) {
       // A link from a lead: without AI Scores these would hide everything, with no way to see why.
       f.route = "";
-      if (f.sort === "ai") f.sort = defaultFilters.sort;
+      if (f.sort === "ai" || f.sort === "ai-low") f.sort = defaultFilters.sort;
     }
     return f;
   });
@@ -462,6 +463,8 @@ export function ApplicationsList({
               setSelected={setSelected}
               drafts={onDrafts}
               ai={hasAi && !onDrafts}
+              sort={filters.sort}
+              onSort={(sort) => update({ sort })}
               remindersOff={remindersOff}
             />
           ) : phone.searching || phone.error ? null : (
@@ -624,7 +627,12 @@ function Filters({
         ["old", "Oldest first"],
         ["new", "Newest first"],
         ["score", ai ? "Highest review score" : "Highest score"],
-        ...(ai ? ([["ai", "Highest AI Score"]] as [string, string][]) : []),
+        ...(ai
+          ? ([
+              ["ai", "Highest AI Score"],
+              ["ai-low", "Lowest AI Score"],
+            ] as [string, string][])
+          : []),
       ])}
     </div>
   );
@@ -688,6 +696,40 @@ function Reviews({ row, isLead }: { row: ListRow; isLead: boolean }) {
   );
 }
 
+/** The AI Score column heading: click for highest first, again for lowest first. */
+function AiHeading({
+  className,
+  sort,
+  onSort,
+}: {
+  className: string;
+  sort: ListFilters["sort"];
+  onSort: (sort: ListFilters["sort"]) => void;
+}) {
+  const on = sort === "ai" || sort === "ai-low";
+  const Arrow = sort === "ai" ? ArrowDown : sort === "ai-low" ? ArrowUp : ArrowUpDown;
+  return (
+    <th
+      scope="col"
+      aria-sort={sort === "ai" ? "descending" : sort === "ai-low" ? "ascending" : undefined}
+      className={className}
+    >
+      <button
+        type="button"
+        title={sort === "ai" ? "Sort lowest first" : "Sort highest first"}
+        onClick={() => onSort(sort === "ai" ? "ai-low" : "ai")}
+        className={cn(
+          "flex min-h-11 w-full items-center gap-1.5 px-3 text-left hover:text-ink",
+          on && "text-ink",
+        )}
+      >
+        AI Score
+        <Arrow aria-hidden size={14} className="shrink-0" />
+      </button>
+    </th>
+  );
+}
+
 function Rows({
   rows,
   selectable,
@@ -696,6 +738,8 @@ function Rows({
   setSelected,
   drafts,
   ai,
+  sort,
+  onSort,
   remindersOff,
 }: {
   rows: ListRow[];
@@ -707,6 +751,8 @@ function Rows({
   drafts: boolean;
   /** Leads: show AI Scores. */
   ai: boolean;
+  sort: ListFilters["sort"];
+  onSort: (sort: ListFilters["sort"]) => void;
   remindersOff: string | null;
 }) {
   const allOn = rows.every((r) => selected.includes(r.id));
@@ -748,9 +794,7 @@ function Rows({
                 Needs help with
               </th>
               {ai ? (
-                <th scope="col" className={cn(th, "w-[11%]")}>
-                  AI Score
-                </th>
+                <AiHeading className={cn(th, "w-[11%] p-0")} sort={sort} onSort={onSort} />
               ) : null}
               <th scope="col" className={cn(th, drafts ? "w-[20%]" : "w-[9%]")}>
                 {drafts ? "Progress" : "Reviews"}

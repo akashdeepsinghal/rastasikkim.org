@@ -350,7 +350,8 @@ export type ListFilters = {
   area: string;
   /** Leads only: what the AI Score suggests doing next. */
   route: "" | AiRoute;
-  sort: "old" | "new" | "score" | "ai";
+  /** "ai" is the highest AI Score first, "ai-low" the lowest. */
+  sort: "old" | "new" | "score" | "ai" | "ai-low";
 };
 
 export const defaultFilters: ListFilters = {
@@ -422,14 +423,14 @@ export function visibleRows(
   const time = (r: ListRow) => Date.parse(r.sentAt);
   return shown.sort((a, b) => {
     if (f.sort === "new") return time(b) - time(a);
-    if (f.sort === "score" || f.sort === "ai") {
+    if (f.sort === "score" || f.sort === "ai" || f.sort === "ai-low") {
       const [x, y] =
-        f.sort === "ai" ? [a.ai?.score ?? null, b.ai?.score ?? null] : [a.score, b.score];
+        f.sort === "score" ? [a.score, b.score] : [a.ai?.score ?? null, b.ai?.score ?? null];
       // No score (none yet, or hidden from you) sorts last, so order never hints at it.
       if (x === null && y === null) return time(a) - time(b);
       if (x === null) return 1;
       if (y === null) return -1;
-      return y - x || time(a) - time(b);
+      return (f.sort === "ai-low" ? x - y : y - x) || time(a) - time(b);
     }
     return time(a) - time(b);
   });
