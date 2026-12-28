@@ -1,0 +1,205 @@
+@page {
+  size: A4;
+  margin: 13mm 15mm 15mm;
+  @bottom-left {
+    font:
+      7.5pt Inter,
+      sans-serif;
+    color: #5b524c;
+  }
+  @bottom-right {
+    content: counter(page) " of " counter(pages);
+    font:
+      7.5pt Inter,
+      sans-serif;
+    color: #5b524c;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+body {
+  margin: 0;
+  font:
+    8.9pt/1.42 Inter,
+    Arial,
+    sans-serif;
+  color: #1f1a17;
+}
+p {
+  margin: 0 0 5pt;
+}
+header {
+  border-bottom: 1.5pt solid #5a1e1c;
+  padding-bottom: 9pt;
+}
+header img {
+  height: 21pt;
+  float: right;
+}
+.eyebrow {
+  color: #2f6f73;
+  font-weight: 600;
+  margin: 0 0 3pt;
+}
+h1,
+h2 {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+h1 {
+  font-size: 25pt;
+  line-height: 1.1;
+  margin: 0 0 4pt;
+}
+.tag {
+  font-size: 10.5pt;
+  color: #5b524c;
+  max-width: 135mm;
+  margin-bottom: 9pt;
+}
+dl {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.7fr 1fr;
+  gap: 10pt;
+  margin: 0;
+}
+dt {
+  font-size: 7.8pt;
+  color: #5b524c;
+}
+dd {
+  margin: 0;
+  font-weight: 600;
+}
+section {
+  margin-top: 11pt;
+}
+h2 {
+  font-size: 13pt;
+  line-height: 1.2;
+  margin: 0 0 5pt;
+  color: #5a1e1c;
+  break-after: avoid;
+}
+.lead {
+  font-size: 9.5pt;
+}
+.call {
+  background: #5a1e1c;
+  color: #fffdf9;
+  border-radius: 5pt;
+  padding: 9pt 12pt 10pt;
+  margin-top: 7pt;
+  break-inside: avoid;
+}
+.call h3 {
+  font:
+    600 9pt Inter,
+    sans-serif;
+  margin: 0 0 3pt;
+}
+.call p {
+  font-size: 10pt;
+  margin: 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+thead {
+  display: table-header-group;
+}
+tr {
+  break-inside: avoid;
+}
+th {
+  text-align: left;
+  font-size: 7.8pt;
+  font-weight: 600;
+  color: #5b524c;
+  padding: 2pt 8pt 3pt 0;
+  border-bottom: 0.8pt solid #1f1a17;
+}
+td {
+  vertical-align: top;
+  padding: 3pt 8pt 3pt 0;
+  border-bottom: 0.6pt solid #e3dbcd;
+}
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+td strong {
+  font-weight: 600;
+}
+.snapshot td:first-child {
+  width: 21%;
+}
+.snapshot td:last-child {
+  width: 17%;
+  color: #5b524c;
+  font-size: 8.2pt;
+}
+.offers td:first-child {
+  width: 19%;
+}
+.offers td:nth-child(2) {
+  width: 22%;
+}
+.offers td:nth-child(3) {
+  width: 32%;
+}
+.goals td:first-child {
+  width: 34%;
+}
+.goals td:nth-child(2) {
+  width: 30%;
+}
+.actions td:nth-child(2) {
+  width: 12%;
+}
+.actions td:nth-child(3) {
+  width: 17%;
+}
+.actions td:nth-child(4) {
+  width: 11%;
+}
+.desks td:first-child,
+.risks td:first-child {
+  width: 33%;
+}
+ul,
+ol {
+  margin: 0;
+  padding-left: 13pt;
+}
+li {
+  margin-bottom: 2.5pt;
+  break-inside: avoid;
+}
+li::marker {
+  color: #2f6f73;
+}
+.figure {
+  background: #f1ece2;
+  border-radius: 5pt;
+  padding: 7pt 10pt;
+  margin: 6pt 0;
+  break-inside: avoid;
+}
+.note,
+.status {
+  color: #5b524c;
+  font-size: 8.5pt;
+}
+.status {
+  margin-top: 14pt;
+  border-top: 0.6pt solid #e3dbcd;
+  padding-top: 6pt;
+}
