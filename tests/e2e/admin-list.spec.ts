@@ -295,7 +295,7 @@ test.describe("applications list", () => {
         page.getByRole("status").filter({ hasText: `Assigned 2 applications to ${person}.` }),
       ).toBeVisible();
     };
-    await expect(entry(page, `Assign A ${n}`)).toContainText("Not assigned");
+    await expect(entry(page, `Assign A ${n}`).getByText(/^(Assigned to )?-$/)).toBeVisible();
     await assignBoth(`Bea ${n}`);
     await expect(entry(page, `Assign A ${n}`)).toContainText(`Bea ${n}`);
     await assignBoth(`Cem ${n}`);

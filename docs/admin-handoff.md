@@ -187,7 +187,7 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 
 **Open reviews (changed 28 Dec 2026):** the team dropped "My queue", assigning reviewers and the two-reviewer rule. Anyone on the team can review any sent application, and one review is enough. Anyone can also add any number of team notes. The design still shows the queue.
 
-**One assigned person (added 29 Dec 2026):** a lead can assign each application to one team member. The list has an "Assigned to" column (a line on phone cards), saying "Not assigned" until someone is, and can be filtered by it. It does not limit who may review, and there is still no queue.
+**One assigned person (added 29 Dec 2026):** a lead can assign each application to one team member. The list has an "Assigned to" column (a line on phone cards), showing "-" until someone is, and can be filtered by it. It does not limit who may review, and there is still no queue.
 
 Each review gives three scores from 1 to 4, a recommendation (Accept, Interview, Decline) and a note. All five are required. Save drafts automatically.
 

@@ -746,7 +746,14 @@ function Reviews({ row }: { row: ListRow }) {
 
 /** Who is looking after it. `inline` says so in full, where no column heading does. */
 function AssignedTo({ row, inline = false }: { row: ListRow; inline?: boolean }) {
-  if (!row.assignee) return <span className="text-ink-soft">Not assigned</span>;
+  if (!row.assignee) {
+    return (
+      <span className="text-ink-soft">
+        <span aria-hidden>{inline ? "Assigned to -" : "-"}</span>
+        <span className="sr-only">Not assigned</span>
+      </span>
+    );
+  }
   const { me, name } = row.assignee;
   return (
     <span className={cn("break-words text-ink", me && "font-medium text-wine")}>
