@@ -1,6 +1,8 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
+  chooseFilter,
   createDraftApplication,
   createPerson,
   createReview,
@@ -15,6 +17,7 @@ import {
   whatsappReminderOpen,
 } from "./helpers/admin";
 import { supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
+import { settleAnimations } from "./helpers/motion";
 
 /*
  * The applications list (docs/admin-handoff.md, "Applications list"). Every test
@@ -192,17 +195,56 @@ test.describe("applications list", () => {
     await search(page, n);
     await expect(showing).toHaveText(/^Showing 2 of \d+$/);
     await page.getByRole("combobox", { name: "Sort" }).selectOption("new");
-    await page.getByRole("combobox", { name: "Based in" }).selectOption("home");
+    await chooseFilter(page, "Based in", "Gangtok district");
     await expect(showing).toHaveText(/^Showing 1 of \d+$/);
     await expect(entry(page, `Count B ${n}`)).toBeHidden();
 
     // Clearing keeps the tab and sort order.
     await clear.click();
     await expect(clear).toBeHidden();
-    await expect(page.getByRole("combobox", { name: "Based in" })).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Based in: Any place" })).toBeVisible();
     await expect(page.getByRole("searchbox", { name: "Search applications" })).toHaveValue("");
     await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("new");
     await expect(entry(page, `Count B ${n}`)).toBeVisible();
+  });
+
+  test("a filter takes several choices, and keeps them in the link", async ({ page }) => {
+    const n = unique();
+    for (const stage of ["idea", "selling", "growing"]) {
+      await createSentApplication(`multi-${stage}`, {
+        business: { businessName: `Multi ${stage} ${n}`, stage },
+      });
+    }
+    await openAsLead(page);
+    await search(page, n);
+    const showing = page.getByRole("status").filter({ hasText: "Showing" });
+    await expect(showing).toHaveText(/^Showing 3 of \d+$/);
+
+    await chooseFilter(page, "Business today", "Selling regularly", "Growing");
+    const both = page.getByRole("button", { name: "Business today: Selling regularly, Growing" });
+    await expect(both.getByText("+1", { exact: true })).toBeVisible();
+    await expect(showing).toHaveText(/^Showing 2 of \d+$/);
+    await expect(entry(page, `Multi selling ${n}`)).toBeVisible();
+    await expect(entry(page, `Multi growing ${n}`)).toBeVisible();
+    await expect(entry(page, `Multi idea ${n}`)).toBeHidden();
+    expect(new URL(page.url()).searchParams.getAll("stage")).toEqual(["selling", "growing"]);
+
+    await page.reload();
+    await expect(both).toBeVisible();
+    await expect(showing).toHaveText(/^Showing 2 of \d+$/);
+
+    // Open, it passes the accessibility checks, and one press clears it.
+    await both.click();
+    const popup = page.getByRole("dialog", { name: "Business today" });
+    await expect(popup.getByRole("checkbox", { checked: true })).toHaveCount(2);
+    await settleAnimations(page);
+    const { violations } = await new AxeBuilder({ page })
+      .include('[role="dialog"]')
+      .include("main")
+      .analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+    await popup.getByRole("button", { name: "Any stage" }).click();
+    await expect(showing).toHaveText(/^Showing 3 of \d+$/);
   });
 
   test("a lead moves applications to interview, then undoes it", async ({ page }) => {
@@ -277,7 +319,7 @@ test.describe("applications list", () => {
     const beaPage = await context.newPage();
     await beaPage.goto("/admin");
     await signInToAdmin(beaPage, bea.email);
-    await beaPage.getByRole("combobox", { name: "Assigned to" }).selectOption("me");
+    await chooseFilter(beaPage, "Assigned to", "Assigned to me");
     await expect(beaPage.getByRole("status").filter({ hasText: "Showing" })).toHaveText(
       /^Showing 1 of \d+$/,
     );

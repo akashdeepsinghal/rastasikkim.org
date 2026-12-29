@@ -14,6 +14,7 @@ import {
 import { AiCell, aiLine, routeOptions } from "@/components/admin/ai-score";
 import { DraftProgressView, ReminderButton } from "@/components/admin/draft-panel";
 import { Journey } from "@/components/admin/journey";
+import { MultiFilter } from "@/components/admin/multi-filter";
 import {
   openSearchList,
   searchHash,
@@ -86,8 +87,10 @@ const keys = [
 function readFilters(search: URLSearchParams): ListFilters {
   const f: ListFilters = { ...defaultFilters };
   for (const key of keys) {
-    const value = search.get(key);
-    if (value) (f as Record<string, string>)[key] = value;
+    // A filter with several choices repeats its key: ?stage=selling&stage=growing
+    const values = search.getAll(key).filter(Boolean);
+    if (values.length === 0) continue;
+    (f as Record<string, unknown>)[key] = Array.isArray(defaultFilters[key]) ? values : values[0];
   }
   // An old link, such as one to My queue (removed 28 Dec 2026).
   if (!TABS.some((t) => t.key === f.tab)) f.tab = defaultFilters.tab;
@@ -97,7 +100,11 @@ function readFilters(search: URLSearchParams): ListFilters {
 function writeUrl(f: ListFilters, programme: string) {
   const params = new URLSearchParams();
   if (programme !== "local") params.set("programme", programme);
-  for (const key of keys) if (f[key] !== defaultFilters[key]) params.set(key, f[key]);
+  for (const key of keys) {
+    const value = f[key];
+    if (typeof value !== "string") for (const v of value) params.append(key, v);
+    else if (value !== defaultFilters[key]) params.set(key, value);
+  }
   const query = params.toString();
   window.history.replaceState(
     null,
@@ -168,11 +175,11 @@ export function ApplicationsList({
     const f = readFilters(searchParams);
     if (f.tab === "draft" && !isLead) f.tab = "all";
     // An old link to someone who has left the team.
-    if (f.assignee && !["me", "none", ...team.map((t) => t.id)].includes(f.assignee))
-      f.assignee = "";
+    const people = ["me", "none", ...team.map((t) => t.id)];
+    f.assignee = f.assignee.filter((who) => people.includes(who));
     if (!hasAi) {
       // A link from a lead: without AI Scores these would hide everything, with no way to see why.
-      f.route = "";
+      f.route = [];
       if (f.sort === "ai" || f.sort === "ai-low") f.sort = defaultFilters.sort;
     }
     return f;
@@ -226,13 +233,13 @@ export function ApplicationsList({
   const taken = placesTaken(rows);
   const filtered = Boolean(
     filters.q ||
-    filters.stage ||
-    filters.place ||
+    filters.stage.length ||
+    filters.place.length ||
     filters.commitment ||
     filters.check ||
-    (filters.route && !onDrafts) ||
-    (filters.assignee && !onDrafts) ||
-    filters.area,
+    (filters.route.length && !onDrafts) ||
+    (filters.assignee.length && !onDrafts) ||
+    filters.area.length,
   );
   const tabs = TABS.filter((t) => t.key !== "draft" || isLead);
   const canSelect = isLead && !onDrafts;
@@ -367,13 +374,17 @@ export function ApplicationsList({
           >
             <span className="mr-1 shrink-0 text-ink-soft">Needs help with</span>
             {HELP_AREA_BUTTONS.map((area) => {
-              const on = filters.area === area;
+              const on = filters.area.includes(area);
               return (
                 <button
                   key={area}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => update({ area: on ? "" : area })}
+                  onClick={() =>
+                    update({
+                      area: on ? filters.area.filter((a) => a !== area) : [...filters.area, area],
+                    })
+                  }
                   className={cn(
                     "flex min-h-11 shrink-0 items-center gap-2 rounded-button border px-3.5 font-medium whitespace-nowrap",
                     on ? "border-ink bg-ink text-paper" : "border-[#cfc4b2] hover:bg-cream",
@@ -594,12 +605,32 @@ function Filters({
   team: TeamOption[] | null;
   searchHint: string;
 }) {
-  const select = (label: string, key: keyof ListFilters, options: [string, string][]) => (
+  const box = "max-[760px]:min-w-0 max-[760px]:flex-[1_1_140px]";
+  const multi = (
+    label: string,
+    key: "stage" | "place" | "route" | "assignee",
+    any: string,
+    options: [string, string][],
+  ) => (
+    <MultiFilter
+      label={label}
+      any={any}
+      options={options}
+      chosen={filters[key]}
+      onChange={(values) => update({ [key]: values } as Partial<ListFilters>)}
+      className={cn(field, box, "w-[200px]")}
+    />
+  );
+  const select = (
+    label: string,
+    key: "commitment" | "check" | "sort",
+    options: [string, string][],
+  ) => (
     <select
       aria-label={label}
       value={filters[key]}
       onChange={(e) => update({ [key]: e.target.value } as Partial<ListFilters>)}
-      className={cn(field, "select-chevron pr-9 max-[760px]:min-w-0 max-[760px]:flex-[1_1_140px]")}
+      className={cn(field, box, "select-chevron pr-9")}
     >
       {options.map(([value, text]) => (
         <option key={value} value={value}>
@@ -618,12 +649,13 @@ function Filters({
         onChange={(e) => update({ q: e.target.value })}
         className={cn(field, "min-w-0 flex-[1_1_260px]")}
       />
-      {select("Business today", "stage", [
-        ["", "Any stage"],
-        ...stageOptions.map((o) => [o.value, o.label] as [string, string]),
-      ])}
-      {select("Based in", "place", [
-        ["", "Any place"],
+      {multi(
+        "Business today",
+        "stage",
+        "Any stage",
+        stageOptions.map((o) => [o.value, o.label]),
+      )}
+      {multi("Based in", "place", "Any place", [
         ["home", "Gangtok district"],
         ["outside", "Outside Gangtok"],
         ["unclear", "Place not clear"],
@@ -638,10 +670,9 @@ function Filters({
         ["some", "Needs a check"],
         ["none", "Nothing to check"],
       ])}
-      {ai ? select("AI Score route", "route", [["", "Any AI route"], ...routeOptions]) : null}
+      {ai ? multi("AI Score route", "route", "Any AI route", routeOptions) : null}
       {team
-        ? select("Assigned to", "assignee", [
-            ["", "Assigned to anyone"],
+        ? multi("Assigned to", "assignee", "Assigned to anyone", [
             ["me", "Assigned to me"],
             ["none", "Not assigned"],
             ...team.filter((t) => !t.me).map((t) => [t.id, t.name] as [string, string]),

@@ -337,18 +337,19 @@ export const TABS = [
 
 export type Tab = (typeof TABS)[number]["key"];
 
+/** Lists hold any number of choices, and a row needs to match one of them; empty is any. */
 export type ListFilters = {
   tab: Tab;
   q: string;
-  stage: string;
-  place: "" | "home" | "outside" | "unclear";
+  stage: readonly string[];
+  place: readonly ("home" | "outside" | "unclear")[];
   commitment: "" | "yes" | "unsure";
   check: "" | "some" | "none";
-  area: string;
+  area: readonly string[];
   /** Leads only: what the AI Score suggests doing next. */
-  route: "" | AiRoute;
+  route: readonly AiRoute[];
   /** "me", "none" (nobody is assigned) or a team member's id. */
-  assignee: string;
+  assignee: readonly string[];
   /** "ai" is the highest AI Score first, "ai-low" the lowest. */
   sort: "old" | "new" | "score" | "ai" | "ai-low";
 };
@@ -356,13 +357,13 @@ export type ListFilters = {
 export const defaultFilters: ListFilters = {
   tab: "all",
   q: "",
-  stage: "",
-  place: "",
+  stage: [],
+  place: [],
   commitment: "",
   check: "",
-  area: "",
-  route: "",
-  assignee: "",
+  area: [],
+  route: [],
+  assignee: [],
   sort: "old",
 };
 
@@ -406,20 +407,20 @@ function matches(row: ListRow, f: ListFilters, phoneHits: PhoneHits): boolean {
     ![row.business, row.founder, row.place].join(" ").toLowerCase().includes(q)
   )
     return false;
-  if (f.stage && row.stage !== f.stage) return false;
-  if (f.place) {
+  if (f.stage.length > 0 && !(row.stage && f.stage.includes(row.stage))) return false;
+  if (f.place.length > 0) {
     const status = row.placeStatus === "blank" ? "unclear" : row.placeStatus;
-    if (status !== f.place) return false;
+    if (!f.place.includes(status)) return false;
   }
   if (f.commitment && row.commitment !== f.commitment) return false;
   if (f.check === "some" && row.checks.length === 0) return false;
   if (f.check === "none" && row.checks.length > 0) return false;
   // Drafts have no AI Score, so this filter does not apply to them.
-  if (f.route && !row.draft && row.ai?.route !== f.route) return false;
+  if (f.route.length > 0 && !row.draft && !(row.ai && f.route.includes(row.ai.route))) return false;
   // Nor are they assigned to anyone.
-  if (f.assignee && !row.draft) {
-    if (f.assignee === "me" ? !row.assignee?.me : (row.assignee?.id ?? "none") !== f.assignee)
-      return false;
+  if (f.assignee.length > 0 && !row.draft) {
+    const id = row.assignee?.id ?? "none";
+    if (!f.assignee.some((who) => (who === "me" ? row.assignee?.me : who === id))) return false;
   }
   return true;
 }
@@ -439,7 +440,9 @@ export function visibleRows(
   f: ListFilters,
   phoneHits?: PhoneHits,
 ): ListRow[] {
-  const shown = baseRows(rows, f, phoneHits).filter((r) => !f.area || r.areas.includes(f.area));
+  const shown = baseRows(rows, f, phoneHits).filter(
+    (r) => f.area.length === 0 || f.area.some((area) => r.areas.includes(area)),
+  );
   const time = (r: ListRow) => Date.parse(r.sentAt);
   return shown.sort((a, b) => {
     if (f.sort === "new") return time(b) - time(a);

@@ -154,6 +154,15 @@ export async function startAnonymousDraft(context: BrowserContext): Promise<void
   );
 }
 
+/** Ticks choices in one of the list's filters that takes several, then closes it. */
+export async function chooseFilter(page: Page, label: string, ...choices: string[]) {
+  await page.getByRole("button", { name: new RegExp(`^${label}:`) }).click();
+  const popup = page.getByRole("dialog", { name: label });
+  for (const name of choices) await popup.getByRole("checkbox", { name, exact: true }).check();
+  await page.keyboard.press("Escape");
+  await expect(popup).toBeHidden();
+}
+
 /** A draft from a new applicant: leads read it, reviewers never do. */
 export async function createDraftApplication(
   label: string,

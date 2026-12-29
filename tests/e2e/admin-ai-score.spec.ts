@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import {
   accessToken,
+  chooseFilter,
   createAiScore,
   createPerson,
   createReview,
@@ -71,8 +72,7 @@ test.describe("AI Score", () => {
       `Unscored ${n}`,
     ]);
 
-    const route = page.getByRole("combobox", { name: "AI Score route" });
-    await route.selectOption({ label: "Message first" });
+    await chooseFilter(page, "AI Score route", "Message first");
     await expect(entry(page, `Weak ${n}`)).toBeVisible();
     await expect(page.getByRole("link", { name: new RegExp(`Strong ${n}`) })).toHaveCount(0);
     await page.getByRole("button", { name: "Clear filters" }).click();
@@ -168,7 +168,7 @@ test.describe("AI Score", () => {
     await signInToAdmin(page, reviewer.email);
     await search(page, n);
     await expect(entry(page, `Closed ${n}`)).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "AI Score route" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^AI Score route/ })).toHaveCount(0);
     await expect(page.getByRole("main")).not.toContainText("AI Score");
 
     await page.goto(`/admin/applications/${app.id}`);

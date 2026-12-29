@@ -174,9 +174,9 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 
 - **Tabs:** All, Interview, Accepted, Waitlist, Declined, Unfinished.
 - **Search:** business, founder, place and phone number (all or part of it, however it is spaced, with or without +91). Phone numbers are matched on the server; only the matching IDs reach the browser. The top bar has the same search on every admin page: on the list the two boxes stay in step, and elsewhere Enter opens the list with the results.
-- **Filters:** stage, place, commitment, checks. **Sort:** oldest, newest, highest score.
+- **Filters:** stage, place, commitment, checks. Stage, place, AI route, assigned person and the help-area buttons take several choices, and show applications matching any of them (added 29 Dec 2026). **Sort:** oldest, newest, highest score.
 - **When a search or filter is on:** show "Showing 13 of 28" (28 is the tab's count) and "Clear filters", which keeps the tab and sort.
-- **Help-area buttons:** show a live count for the current tab and filters. Clicking one filters the list.
+- **Help-area buttons:** show a live count for the current tab and filters. Clicking one filters the list; clicking more adds to it.
 - **Places bar:** 60 places from config, showing accepted, then interview, then open.
 - **Bulk actions:** show an undo message after each one.
 - **Below 760px:** the table becomes cards, and the help-area buttons scroll sideways.

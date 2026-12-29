@@ -209,13 +209,13 @@ describe("the list, with the sample data", () => {
   });
 
   it("help-area counts follow the tab and filters, and clicking one filters the list", () => {
-    const outside: ListFilters = { ...defaultFilters, place: "outside" };
+    const outside: ListFilters = { ...defaultFilters, place: ["outside"] };
     const counts = areaCounts(rows, outside);
     const outsideRows = visibleRows(rows, outside);
     expect(counts["market-and-sales"]).toBe(
       outsideRows.filter((r) => r.areas.includes("market-and-sales")).length,
     );
-    const sales = visibleRows(rows, { ...outside, area: "market-and-sales" });
+    const sales = visibleRows(rows, { ...outside, area: ["market-and-sales"] });
     expect(sales).toHaveLength(counts["market-and-sales"]!);
   });
 
@@ -275,11 +275,27 @@ describe("the list, with the sample data", () => {
   it("filters by stage, place, commitment and checks", () => {
     const count = (f: Partial<ListFilters>) =>
       visibleRows(rows, { ...defaultFilters, ...f }).length;
-    expect(count({ stage: "idea" })).toBe(rows.filter((r) => r.stage === "idea").length);
+    expect(count({ stage: ["idea"] })).toBe(rows.filter((r) => r.stage === "idea").length);
     // "w s", "Mangan / Gangtok", "Dikchu, Sikkim", and the blank place.
-    expect(count({ place: "unclear" })).toBe(4);
+    expect(count({ place: ["unclear"] })).toBe(4);
     expect(count({ commitment: "unsure" })).toBe(5);
     expect(count({ check: "none" }) + count({ check: "some" })).toBe(22);
+  });
+
+  it("matches any of several choices in one filter, and every filter together", () => {
+    const count = (f: Partial<ListFilters>) =>
+      visibleRows(rows, { ...defaultFilters, ...f }).length;
+    const either = rows.filter((r) => r.stage === "selling" || r.stage === "growing");
+    expect(count({ stage: ["selling", "growing"] })).toBe(either.length);
+    expect(either.length).toBeGreaterThan(count({ stage: ["growing"] }));
+    expect(count({ stage: ["selling", "growing"], place: ["home", "unclear"] })).toBe(
+      either.filter((r) => r.placeStatus !== "outside").length,
+    );
+    expect(count({ place: ["home", "outside", "unclear"] })).toBe(count({}));
+    expect(count({ area: ["operations", "funding-readiness"] })).toBe(
+      rows.filter((r) => r.areas.includes("operations") || r.areas.includes("funding-readiness"))
+        .length,
+    );
   });
 
   it("filters by who is assigned", () => {
@@ -297,12 +313,14 @@ describe("the list, with the sample data", () => {
         }),
       ),
     );
-    const shown = (assignee: string) =>
+    const shown = (...assignee: string[]) =>
       visibleRows(assigned, { ...defaultFilters, assignee }).map((r) => r.id);
     expect(shown("me")).toEqual([first!.id]);
     expect(shown("bea")).toEqual([second!.id]);
     expect(shown("none")).toHaveLength(sent.length - 2);
-    expect(shown("")).toHaveLength(sent.length);
+    expect(shown("me", "bea")).toEqual([first!.id, second!.id]);
+    expect(shown("me", "none")).toHaveLength(sent.length - 1);
+    expect(shown()).toHaveLength(sent.length);
   });
 
   it("a duplicate stops the other application showing Applied twice", () => {

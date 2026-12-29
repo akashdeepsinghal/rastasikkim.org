@@ -136,9 +136,10 @@ describe("the AI Score in the list", () => {
   });
 
   it("filters by next step", () => {
-    expect(ids({ route: "call" })).toEqual(["4"]);
-    expect(ids({ route: "message" })).toEqual(["2"]);
-    expect(ids({ route: "idea" })).toEqual([]);
+    expect(ids({ route: ["call"] })).toEqual(["4"]);
+    expect(ids({ route: ["message"] })).toEqual(["2"]);
+    expect(ids({ route: ["idea"] })).toEqual([]);
+    expect(ids({ route: ["call", "message"] }).sort()).toEqual(["2", "4"]);
   });
 
   it("never gives a draft one, and never filters drafts by it", () => {
@@ -152,6 +153,8 @@ describe("the AI Score in the list", () => {
       },
     ]);
     expect(drafts[0]!.ai).toBeNull();
-    expect(visibleRows(drafts, { ...defaultFilters, tab: "draft", route: "call" })).toHaveLength(1);
+    expect(visibleRows(drafts, { ...defaultFilters, tab: "draft", route: ["call"] })).toHaveLength(
+      1,
+    );
   });
 });
