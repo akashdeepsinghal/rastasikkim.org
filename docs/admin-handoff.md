@@ -166,7 +166,7 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 | Action | Reviewer | Lead |
 |---|---|---|
 | Read submitted applications, score, add notes | Yes | Yes |
-| Decide, mark duplicates, bulk actions | No | Yes |
+| Assign, decide, mark duplicates, bulk actions | No | Yes |
 | See unfinished applications and send reminders | No | Yes |
 | Release results | No | Yes |
 
@@ -186,6 +186,8 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 ## Scoring
 
 **Open reviews (changed 28 Dec 2026):** the team dropped "My queue", assigning reviewers and the two-reviewer rule. Anyone on the team can review any sent application, and one review is enough. Anyone can also add any number of team notes. The design still shows the queue.
+
+**One assigned person (added 29 Dec 2026):** a lead can assign each application to one team member. It shows who is looking after it and can be filtered by. It does not limit who may review, and there is still no queue.
 
 Each review gives three scores from 1 to 4, a recommendation (Accept, Interview, Decline) and a note. All five are required. Save drafts automatically.
 
@@ -214,6 +216,7 @@ Application score: average the three scores in each review, then average the rev
 ```text
 team_members   user_id, email, name, role (reviewer | lead), active
 assignments    application_id, reviewer_id, stepped_aside_at (only who stepped aside)
+assignees      application_id, assignee_id, assigned_by, assigned_at (one per application)
 reviews        application_id, reviewer_id, founder, business, fit,
                recommendation, note, submitted_at
 notes          application_id, author_id, body, created_at

@@ -47,6 +47,7 @@ async function AdminHome({ searchParams }: { searchParams: PageProps<"/admin">["
         programme={programme}
         rows={list.rows}
         drafts={list.drafts}
+        team={list.team}
         isLead={access.member.isLead}
         aiFailed={list.aiFailed}
         places={Number.isFinite(places) && !isTbc(factText("localFounderCount")) ? places : 60}

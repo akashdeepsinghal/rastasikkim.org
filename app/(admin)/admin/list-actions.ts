@@ -113,6 +113,78 @@ export async function setDecisions(input: unknown): Promise<DecisionResult> {
 }
 
 // ---------------------------------------------------------------------------
+// Assigning: one team member per application, and its undo
+// ---------------------------------------------------------------------------
+
+const assigneesSchema = z
+  .array(z.object({ id: z.uuid(), assigneeId: z.uuid().nullable() }))
+  .min(1)
+  .max(500);
+
+export type AssigneeChange = z.infer<typeof assigneesSchema>[number];
+/** `skipped`: applications left alone because that person stepped aside from them. */
+export type AssignResult = { ok: true; previous: AssigneeChange[]; skipped: number } | Failure;
+
+/**
+ * Sets who looks after each application (null clears it), replacing whoever was
+ * assigned. Returns what changed, as it was, so the page can offer Undo.
+ */
+export async function setAssignees(input: unknown): Promise<AssignResult> {
+  const denied = await asLead();
+  if (denied) return denied;
+  const parsed = assigneesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose at least one application." };
+
+  const failed = { ok: false, message: "We could not change who is assigned. Try again." } as const;
+  const supabase = await createClient();
+  const ids = parsed.data.map((c) => c.id);
+  const [before, aside] = await Promise.all([
+    supabase
+      .from("application_assignees")
+      .select("application_id, assignee_id")
+      .in("application_id", ids),
+    supabase
+      .from("review_assignments")
+      .select("application_id, reviewer_id")
+      .in("application_id", ids)
+      .not("stepped_aside_at", "is", null),
+  ]);
+  if (before.error || aside.error) return failed;
+
+  const current = new Map(before.data.map((b) => [b.application_id, b.assignee_id]));
+  const steppedAside = new Set(aside.data.map((a) => `${a.application_id} ${a.reviewer_id}`));
+  const allowed = parsed.data.filter((c) => !steppedAside.has(`${c.id} ${c.assigneeId}`));
+  const changes = allowed.filter((c) => (current.get(c.id) ?? null) !== c.assigneeId);
+
+  const assign = changes.flatMap((c) =>
+    c.assigneeId ? [{ application_id: c.id, assignee_id: c.assigneeId }] : [],
+  );
+  const clear = changes.filter((c) => !c.assigneeId).map((c) => c.id);
+  if (assign.length > 0) {
+    const { error } = await supabase
+      .from("application_assignees")
+      .upsert(assign, { onConflict: "application_id" });
+    if (error) {
+      return error.code === "42501"
+        ? { ok: false, message: "That person can't be assigned any more. Reload the page." }
+        : failed;
+    }
+  }
+  if (clear.length > 0) {
+    const { error } = await supabase
+      .from("application_assignees")
+      .delete()
+      .in("application_id", clear);
+    if (error) return failed;
+  }
+  return {
+    ok: true,
+    previous: changes.map((c) => ({ id: c.id, assigneeId: current.get(c.id) ?? null })),
+    skipped: parsed.data.length - allowed.length,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Reminders for drafts
 // ---------------------------------------------------------------------------
 

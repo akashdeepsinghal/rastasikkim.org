@@ -109,6 +109,50 @@ export type Database = {
           },
         ];
       };
+      application_assignees: {
+        Row: {
+          application_id: string;
+          assigned_at: string;
+          assigned_by: string | null;
+          assignee_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          assigned_at?: string;
+          assigned_by?: string | null;
+          assignee_id: string;
+        };
+        Update: {
+          application_id?: string;
+          assigned_at?: string;
+          assigned_by?: string | null;
+          assignee_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "application_assignees_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: true;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "application_assignees_assigned_by_fkey";
+            columns: ["assigned_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "application_assignees_assignee_id_fkey";
+            columns: ["assignee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       application_cofounders: {
         Row: {
           application_id: string;

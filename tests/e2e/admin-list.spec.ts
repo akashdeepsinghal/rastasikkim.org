@@ -228,6 +228,68 @@ test.describe("applications list", () => {
     await expect(entry(page, `Bulk B ${n}`)).toContainText("In review");
   });
 
+  test("a lead assigns applications to one person, who finds them, and a new choice replaces them", async ({
+    page,
+    browser,
+  }) => {
+    const n = unique();
+    const a = await createSentApplication("assign-a", {
+      business: { businessName: `Assign A ${n}` },
+    });
+    await createSentApplication("assign-b", { business: { businessName: `Assign B ${n}` } });
+    const bea = await createPerson("reviewer-bea", ["reviewer"], `Bea ${n}`);
+    await createPerson("reviewer-cem", ["reviewer"], `Cem ${n}`);
+    await openAsLead(page);
+    await search(page, n);
+
+    const assignBoth = async (person: string) => {
+      await page.getByRole("checkbox", { name: `Select Assign A ${n}` }).check();
+      await page.getByRole("checkbox", { name: `Select Assign B ${n}` }).check();
+      await page.getByRole("button", { name: "Assign", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Assign to one person" });
+      await dialog.getByRole("radio", { name: new RegExp(person) }).check();
+      await dialog.getByRole("button", { name: "Assign", exact: true }).click();
+      await expect(
+        page.getByRole("status").filter({ hasText: `Assigned 2 applications to ${person}.` }),
+      ).toBeVisible();
+    };
+    await assignBoth(`Bea ${n}`);
+    await expect(entry(page, `Assign A ${n}`)).toContainText(`Assigned to Bea ${n}`);
+    await assignBoth(`Cem ${n}`);
+    await expect(entry(page, `Assign A ${n}`)).toContainText(`Assigned to Cem ${n}`);
+    await expect(entry(page, `Assign A ${n}`)).not.toContainText(`Bea ${n}`);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(entry(page, `Assign B ${n}`)).toContainText(`Assigned to Bea ${n}`);
+
+    // On the application page, a lead clears one.
+    await entry(page, `Assign B ${n}`)
+      .getByRole("link", { name: new RegExp(`Assign B ${n}`) })
+      .click();
+    const assignedTo = page.getByRole("combobox", { name: "Assigned to" });
+    await expect(assignedTo.locator("option:checked")).toHaveText(`Bea ${n}`);
+    await assignedTo.selectOption({ label: "Nobody" });
+    await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    await page.reload();
+    await expect(assignedTo.locator("option:checked")).toHaveText("Nobody");
+
+    // Bea finds hers with the filter, and cannot assign.
+    const context = await browser.newContext();
+    const beaPage = await context.newPage();
+    await beaPage.goto("/admin");
+    await signInToAdmin(beaPage, bea.email);
+    await beaPage.getByRole("combobox", { name: "Assigned to" }).selectOption("me");
+    await expect(beaPage.getByRole("status").filter({ hasText: "Showing" })).toHaveText(
+      /^Showing 1 of \d+$/,
+    );
+    await expect(entry(beaPage, `Assign A ${n}`)).toContainText("Assigned to you");
+    await expect(beaPage.getByRole("checkbox")).toHaveCount(0);
+    await beaPage.goto(`/admin/applications/${a.id}`);
+    const review = beaPage.getByRole("complementary", { name: "Review" });
+    await expect(review.getByText("Assigned to you")).toBeVisible();
+    await expect(review.getByRole("combobox")).toHaveCount(0);
+    await context.close();
+  });
+
   test("there is no queue: a reviewer opens on All, and sees one review without its score", async ({
     page,
   }) => {

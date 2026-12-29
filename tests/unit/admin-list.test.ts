@@ -282,6 +282,29 @@ describe("the list, with the sample data", () => {
     expect(count({ check: "none" }) + count({ check: "some" })).toBe(22);
   });
 
+  it("filters by who is assigned", () => {
+    const [first, second] = sent;
+    const assigned = buildListRows(
+      "local",
+      sent.map((r) =>
+        source(r, {
+          assignee:
+            r.id === first!.id
+              ? { id: "me", name: "Me", me: true }
+              : r.id === second!.id
+                ? { id: "bea", name: "Bea", me: false }
+                : undefined,
+        }),
+      ),
+    );
+    const shown = (assignee: string) =>
+      visibleRows(assigned, { ...defaultFilters, assignee }).map((r) => r.id);
+    expect(shown("me")).toEqual([first!.id]);
+    expect(shown("bea")).toEqual([second!.id]);
+    expect(shown("none")).toHaveLength(sent.length - 2);
+    expect(shown("")).toHaveLength(sent.length);
+  });
+
   it("a duplicate stops the other application showing Applied twice", () => {
     const twin = sent.find((r) => r.id.startsWith("e3e2c940"))!;
     const marked = buildListRows(
@@ -345,6 +368,15 @@ describe("decisions, reviews and scores", () => {
     expect(nextToReview(list, "e")).toBe("a");
     expect(nextToReview(list, "c")).toBe("e");
     expect(nextToReview([at("a", 1), at("b", 2, { reviews_done: 1 })], "a")).toBeNull();
+
+    // Yours first, then ones nobody has, then a teammate's.
+    const mine = { assignee: { id: "me", name: "Me", me: true } };
+    const theirs = { assignee: { id: "bea", name: "Bea", me: false } };
+    const three = [at("a", 1), at("b", 2, theirs), at("c", 3), at("d", 4, mine)];
+    expect(nextToReview(three, "a")).toBe("d");
+    expect(nextToReview(three, "d")).toBe("a");
+    expect(nextToReview(three.slice(0, 3), "a")).toBe("c");
+    expect(nextToReview(three.slice(0, 2), "a")).toBe("b");
   });
 
   it("decision tabs", () => {

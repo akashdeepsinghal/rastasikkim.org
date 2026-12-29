@@ -187,7 +187,7 @@ function AddMember() {
               [
                 "lead",
                 "Lead",
-                "Everything a reviewer does, plus deciding, editing answers, releasing results and managing the team.",
+                "Everything a reviewer does, plus assigning applications, deciding, editing answers, releasing results and managing the team.",
               ],
             ] as const
           ).map(([value, label, hint]) => (
@@ -292,7 +292,8 @@ function MemberRow({ row, isSelf }: { row: TeamRow; isSelf: boolean }) {
             Remove {who} from the team?
           </h3>
           <p id={ids.confirmText} className="text-ink-soft">
-            They lose access to /admin at once. Their reviews and notes stay.
+            They lose access to /admin at once. Their reviews and notes stay, and applications
+            assigned to them go back to nobody.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button

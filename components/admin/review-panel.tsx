@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 
-import { setDecisions, type DecisionChange } from "@/app/(admin)/admin/list-actions";
+import { setAssignees, setDecisions, type DecisionChange } from "@/app/(admin)/admin/list-actions";
 import { saveReviewDraft, stepAside, submitReview } from "@/app/(admin)/admin/review-actions";
 import { Button } from "@/components/ui/button";
 import { decisionLabels } from "@/lib/admin/list";
@@ -34,6 +34,8 @@ export function ReviewPanel({ data }: { data: ReviewPanelData }) {
 
   return (
     <div className="flex flex-col gap-5">
+      {data.decision.status === "duplicate" ? null : <AssignedTo data={data} />}
+
       {reviewing ? (
         <ReviewForm
           data={data}
@@ -70,6 +72,75 @@ export function ReviewPanel({ data }: { data: ReviewPanelData }) {
 }
 
 // ---------------------------------------------------------------------------
+
+/** The one person looking after it. Leads choose; it saves at once. */
+function AssignedTo({ data }: { data: ReviewPanelData }) {
+  const router = useRouter();
+  const id = useId();
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, startTransition] = useTransition();
+  const { assignee, team } = data;
+  // Shows the choice while it saves, and goes back if it fails.
+  const [chosen, setChosen] = useOptimistic(assignee?.id ?? "");
+
+  if (!team) {
+    return assignee ? (
+      <p className={assignee.me ? "font-medium text-wine" : "text-ink-soft"}>
+        Assigned to {assignee.me ? "you" : assignee.name}
+      </p>
+    ) : null;
+  }
+
+  const assign = (assigneeId: string | null) =>
+    startTransition(async () => {
+      setMessage(null);
+      setChosen(assigneeId ?? "");
+      const result = await setAssignees([{ id: data.applicationId, assigneeId }]);
+      setMessage(
+        !result.ok
+          ? { ok: false, text: result.message }
+          : result.skipped > 0
+            ? { ok: false, text: "They stepped aside from this application. Choose someone else." }
+            : { ok: true, text: "Saved." },
+      );
+      router.refresh();
+    });
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-3">
+        <label htmlFor={id} className="shrink-0 font-medium">
+          Assigned to
+        </label>
+        <select
+          id={id}
+          value={chosen}
+          disabled={pending}
+          onChange={(e) => assign(e.target.value || null)}
+          // No width of its own, so a long name cannot stretch the page on a phone.
+          className="h-11 w-0 flex-1 select-chevron rounded-button border border-ink-soft bg-surface pr-9 pl-3 text-app text-ink focus-visible:border-teal"
+        >
+          <option value="">Nobody</option>
+          {team.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+              {t.me ? " (you)" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p
+        role={message && !message.ok ? "alert" : "status"}
+        className={cn(
+          "text-small empty:hidden",
+          message && !message.ok ? "font-medium text-error" : "text-ink-soft",
+        )}
+      >
+        {pending ? "Saving…" : message?.text}
+      </p>
+    </div>
+  );
+}
 
 function ReviewForm({
   data,

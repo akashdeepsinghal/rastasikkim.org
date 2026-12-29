@@ -1,11 +1,14 @@
 import "server-only";
 
 import { factText } from "@/content/facts";
+import { loadAssignees, loadTeamOptions } from "@/lib/admin/assignees";
 import {
   decisionLabels,
   nextToReview,
+  type Assignee,
   type DecisionStatus,
   type ListSource,
+  type TeamOption,
 } from "@/lib/admin/list";
 import {
   applicationScore,
@@ -33,6 +36,10 @@ export type ReviewPanelData = {
   applicationId: string;
   business: string | null;
   isLead: boolean;
+  /** The one team member looking after it, or null. It limits nobody's review. */
+  assignee: Assignee | null;
+  /** Leads only: who it can be assigned to (not people who stepped aside). */
+  team: TeamOption[] | null;
   /** You know this founder, so you neither review it nor read its reviews. */
   steppedAside: boolean;
   /** You may write or change a review: not stepped aside, not a duplicate, not released. */
@@ -46,7 +53,7 @@ export type ReviewPanelData = {
   reviews: TeamReview[];
   average: number | null;
   decision: { status: DecisionStatus; released: boolean };
-  /** The next application nobody has reviewed yet. */
+  /** The next application nobody has reviewed yet, yours first. */
   nextId: string | null;
   places: { accepted: number; total: number };
   resultsDate: string;
@@ -63,14 +70,12 @@ export async function loadReviewPanel(
   business: string | null,
 ): Promise<ReviewPanelData> {
   const supabase = await createClient();
-  const [aside, reviews, decision, list, audit] = await Promise.all([
+  const [aside, reviews, decision, list, audit, assignees, team] = await Promise.all([
     supabase
       .from("review_assignments")
-      .select("id")
+      .select("reviewer_id")
       .eq("application_id", applicationId)
-      .eq("reviewer_id", member.id)
-      .not("stepped_aside_at", "is", null)
-      .maybeSingle(),
+      .not("stepped_aside_at", "is", null),
     // Row-level security returns teammates' reviews only once you may see them.
     supabase
       .from("application_reviews")
@@ -89,6 +94,8 @@ export async function loadReviewPanel(
           .eq("application_id", applicationId)
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: null, error: null }),
+    loadAssignees(member),
+    member.isLead ? loadTeamOptions(member) : null,
   ]);
   for (const result of [aside, reviews, decision, list, audit]) {
     if (result.error) throw result.error;
@@ -99,8 +106,9 @@ export async function loadReviewPanel(
   for (const h of audit.data ?? []) {
     if (h.actor_id) ids.add(h.actor_id);
     for (const row of [h.before, h.after]) {
-      const who = (row as { reviewer_id?: string } | null)?.reviewer_id;
-      if (who) ids.add(who);
+      const who = row as { reviewer_id?: string; assignee_id?: string } | null;
+      if (who?.reviewer_id) ids.add(who.reviewer_id);
+      if (who?.assignee_id) ids.add(who.assignee_id);
     }
   }
   const { data: people } = ids.size
@@ -114,7 +122,8 @@ export async function loadReviewPanel(
     return p?.full_name?.trim() || p?.email || "A team member";
   };
 
-  const steppedAside = aside.data !== null;
+  const asideIds = new Set((aside.data ?? []).map((a) => a.reviewer_id));
+  const steppedAside = asideIds.has(member.id);
   const myRow = (reviews.data ?? []).find((r) => r.reviewer_id === member.id);
   const mine = {
     ...(myRow
@@ -149,7 +158,10 @@ export async function loadReviewPanel(
         .sort((a, b) => Number(b.mine) - Number(a.mine))
     : [];
 
-  const rows = (list.data ?? []) as ListSource[];
+  const rows = ((list.data ?? []) as ListSource[]).map((r) => ({
+    ...r,
+    assignee: assignees.get(r.id),
+  }));
   const status = (decision.data?.status ?? "in_review") as DecisionStatus;
   const released = Boolean(decision.data?.released_at);
 
@@ -157,6 +169,8 @@ export async function loadReviewPanel(
     applicationId,
     business,
     isLead: member.isLead,
+    assignee: assignees.get(applicationId) ?? null,
+    team: team?.filter((t) => !asideIds.has(t.id)) ?? null,
     steppedAside,
     canReview: !steppedAside && !released && status !== "duplicate",
     mine,
@@ -218,7 +232,11 @@ function describe(
         : before.status === "duplicate"
           ? `${actor} took off the duplicate mark`
           : `${actor} set the decision to ${decisionLabels[after.status as DecisionStatus] ?? after.status}`;
-    // Assignments are from before 28 Dec 2026. Now a row only says who stepped aside.
+    case "assignee.set":
+      return `${actor} assigned it to ${nameOf(after.assignee_id)}`;
+    case "assignee.removed":
+      return `${nameOf(before.assignee_id)} is no longer assigned`;
+    // Reviewer assignments are from before 28 Dec 2026. Now a row only says who stepped aside.
     case "assignment.insert":
       return after.stepped_aside_at
         ? steppedAsideLine(after, nameOf)

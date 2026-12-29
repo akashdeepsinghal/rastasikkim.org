@@ -2,7 +2,14 @@ import "server-only";
 
 import { phoneMatches } from "@/lib/admin/checks";
 import { loadAiSources } from "@/lib/admin/ai-scores";
-import { buildDraftRows, buildListRows, type ListRow, type ListSource } from "@/lib/admin/list";
+import { loadAssignees, loadTeamOptions } from "@/lib/admin/assignees";
+import {
+  buildDraftRows,
+  buildListRows,
+  type ListRow,
+  type ListSource,
+  type TeamOption,
+} from "@/lib/admin/list";
 import type { TeamMember } from "@/lib/auth/team";
 import { formatIndiaDateTime } from "@/lib/format";
 import type { Answers, ApplicationType } from "@/lib/forms/engine";
@@ -30,6 +37,8 @@ export type ApplicationList = {
   release: ReleaseStatus | null;
   /** Leads only; null for reviewers, who never receive drafts. */
   drafts: ListRow[] | null;
+  /** Everyone on the review team, to assign and to filter by. */
+  team: TeamOption[];
   /** Leads only: the AI Scores could not be read, so none are shown. */
   aiFailed: boolean;
 };
@@ -43,7 +52,7 @@ export async function loadApplicationList(
   type: ApplicationType,
 ): Promise<ApplicationList> {
   const supabase = await createClient();
-  const [list, drafts, team, unreleased, latest, ai] = await Promise.all([
+  const [list, drafts, team, assignees, unreleased, latest, ai] = await Promise.all([
     supabase.rpc("admin_application_list", { p_type: type }),
     member.isLead
       ? supabase
@@ -52,10 +61,8 @@ export async function loadApplicationList(
           .eq("type", type)
           .eq("status", "draft")
       : Promise.resolve({ data: null, error: null }),
-    supabase
-      .from("profiles")
-      .select("id, full_name, email")
-      .overlaps("roles", ["lead", "reviewer"]),
+    loadTeamOptions(member),
+    loadAssignees(member),
     member.isLead
       ? supabase
           .from("application_decisions")
@@ -76,11 +83,10 @@ export async function loadApplicationList(
   ]);
   if (list.error) throw list.error;
   if (drafts.error) throw drafts.error;
-  if (team.error) throw team.error;
   if (unreleased.error) throw unreleased.error;
   if (latest.error) throw latest.error;
 
-  const people = new Map((team.data ?? []).map((p) => [p.id, p.full_name?.trim() || p.email]));
+  const people = new Map(team.map((p) => [p.id, p.name]));
   const states = (latest.data?.result_emails ?? []).map((e) => e.state);
   const release: ReleaseStatus | null = member.isLead
     ? {
@@ -109,13 +115,16 @@ export async function loadApplicationList(
   return {
     rows: buildListRows(
       type,
-      ((list.data ?? []) as ListSource[]).map((s) =>
-        ai && ai !== "failed" ? { ...s, ai: ai.get(s.id) } : s,
-      ),
+      ((list.data ?? []) as ListSource[]).map((s) => ({
+        ...s,
+        assignee: assignees.get(s.id),
+        ...(ai && ai !== "failed" ? { ai: ai.get(s.id) } : {}),
+      })),
     ),
     aiFailed: ai === "failed",
     release,
     drafts: member.isLead ? buildDraftRows(type, drafts.data ?? []) : null,
+    team,
   };
 }
 

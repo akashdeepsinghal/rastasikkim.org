@@ -44,6 +44,12 @@ export type AiSource = { ratings: AiRatings; confidence: AiConfidence };
 /** What the list shows of an AI Score. */
 export type ListAi = { score: number; route: AiRoute; confidence: AiConfidence };
 
+/** Someone on the review team, as a choice for assigning and filtering. */
+export type TeamOption = { id: string; name: string; isLead: boolean; me: boolean };
+
+/** The one team member looking after an application. */
+export type Assignee = { id: string; name: string; me: boolean };
+
 /** One row of `admin_application_list` (the database function). */
 export type ListSource = {
   id: string;
@@ -58,6 +64,8 @@ export type ListSource = {
   score: number | string | null;
   /** Leads only (loadAiSources). */
   ai?: AiSource;
+  /** From application_assignees; missing when nobody is assigned. */
+  assignee?: Assignee;
 };
 
 export type ListRow = {
@@ -87,6 +95,8 @@ export type ListRow = {
   score: number | null;
   /** Leads only. Null when it has no AI Score, or is a duplicate. */
   ai: ListAi | null;
+  /** Null when nobody is assigned. */
+  assignee: Assignee | null;
   sentAt: string;
   /** "13 Dec", India time */
   sentLabel: string;
@@ -210,6 +220,7 @@ export function buildListRows(type: ApplicationType, sources: readonly ListSourc
       reviewsDone: s.reviews_done,
       score: score !== null && Number.isFinite(score) ? score : null,
       ai: listAi(s, answers),
+      assignee: s.assignee ?? null,
       sentAt,
       sentLabel: sentDay.format(new Date(sentAt)),
       draft: null,
@@ -336,6 +347,8 @@ export type ListFilters = {
   area: string;
   /** Leads only: what the AI Score suggests doing next. */
   route: "" | AiRoute;
+  /** "me", "none" (nobody is assigned) or a team member's id. */
+  assignee: string;
   /** "ai" is the highest AI Score first, "ai-low" the lowest. */
   sort: "old" | "new" | "score" | "ai" | "ai-low";
 };
@@ -349,6 +362,7 @@ export const defaultFilters: ListFilters = {
   check: "",
   area: "",
   route: "",
+  assignee: "",
   sort: "old",
 };
 
@@ -366,15 +380,17 @@ export function inTab(row: ListRow, tab: Tab): boolean {
 
 /**
  * The next application to review after this one: In review, with no review yet, and
- * not one you stepped aside from. In the order they were sent, then from the start.
+ * not one you stepped aside from. Yours first, then ones nobody is assigned to, then
+ * teammates'. In the order they were sent, then from the start.
  */
 export function nextToReview(rows: readonly ListSource[], currentId: string): string | null {
   const sent = (r: ListSource) => Date.parse(r.submitted_at ?? r.created_at);
   const ordered = [...rows].sort((a, b) => sent(a) - sent(b));
   const at = ordered.findIndex((r) => r.id === currentId);
-  const next = [...ordered.slice(at + 1), ...ordered.slice(0, Math.max(at, 0))].find(
+  const open = [...ordered.slice(at + 1), ...ordered.slice(0, Math.max(at, 0))].filter(
     (r) => r.decision === "in_review" && r.reviews_done === 0 && !r.stepped_aside,
   );
+  const next = open.find((r) => r.assignee?.me) ?? open.find((r) => !r.assignee) ?? open[0];
   return next?.id ?? null;
 }
 
@@ -400,6 +416,11 @@ function matches(row: ListRow, f: ListFilters, phoneHits: PhoneHits): boolean {
   if (f.check === "none" && row.checks.length > 0) return false;
   // Drafts have no AI Score, so this filter does not apply to them.
   if (f.route && !row.draft && row.ai?.route !== f.route) return false;
+  // Nor are they assigned to anyone.
+  if (f.assignee && !row.draft) {
+    if (f.assignee === "me" ? !row.assignee?.me : (row.assignee?.id ?? "none") !== f.assignee)
+      return false;
+  }
   return true;
 }
 

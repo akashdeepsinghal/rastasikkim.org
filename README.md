@@ -28,7 +28,7 @@ If `pnpm db:start` fails to pull `postgrest:v17.1`, delete `supabase/.temp/rest-
 
 ### The review team
 
-Team roles live in `profiles.roles`: `lead` (reads drafts and sent applications; decides and releases results) and `reviewer` (reads sent applications, reviews them and adds notes). A person may hold several roles; permissions add up. Leads read drafts but cannot change them; reviewers never see them. Add and remove people with the secret key, from your machine:
+Team roles live in `profiles.roles`: `lead` (reads drafts and sent applications; assigns, decides and releases results) and `reviewer` (reads sent applications, reviews them and adds notes). A person may hold several roles; permissions add up. Leads read drafts but cannot change them; reviewers never see them. Add and remove people with the secret key, from your machine:
 
 | Command | What it does |
 | --- | --- |
@@ -45,7 +45,8 @@ The local seed creates `lead@rasta.test` (a lead), `reviewer@rasta.test` (a revi
 ### The applications list (/admin)
 
 - Checks (what a reviewer should look at) live in one module, `lib/admin/checks.ts`. The towns and districts behind "Outside Gangtok" and "Place not clear" are in `content/places.ts`, for the team to correct.
-- Anyone on the team can review any sent application, and one review is enough. Nobody is assigned. "I know this founder" on the review form steps someone aside: they cannot review it, and leads see why.
+- Anyone on the team can review any sent application, and one review is enough. "I know this founder" on the review form steps someone aside: they cannot review it, and leads see why.
+- A lead can assign an application to one person: tick applications and choose "Assign", or use "Assigned to" on the application page. Assigning someone else replaces them. It shows who is looking after it, the list filters by it, and it does not stop anyone else reviewing. Nobody is emailed. Someone who steps aside or leaves the team stops being assigned. (`application_assignees`; `review_assignments` only records who stepped aside.)
 - Leads read every review and score. For reviewers, the database (`admin_application_list` and row-level security) hides both until they submit their own review of that application.
 - Team notes (`application_notes`) are separate from reviews: anyone on the team adds as many as they like to an application they can open, and reads everyone's. People delete only their own.
 - The AI Score (0 to 100) suggests whom to call first, for leads only. The database holds five ratings from 0 to 4 with the reasons; `lib/admin/ai-score.ts` adds the points for stage and time commitment and picks the next step, so a corrected answer moves the score. Leads see it on every sent application, before or after their own review.

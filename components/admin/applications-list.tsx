@@ -3,9 +3,14 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import { searchByPhone, setDecisions, type DecisionChange } from "@/app/(admin)/admin/list-actions";
+import {
+  searchByPhone,
+  setAssignees,
+  setDecisions,
+  type DecisionChange,
+} from "@/app/(admin)/admin/list-actions";
 import { AiCell, aiLine, routeOptions } from "@/components/admin/ai-score";
 import { DraftProgressView, ReminderButton } from "@/components/admin/draft-panel";
 import { Journey } from "@/components/admin/journey";
@@ -17,6 +22,14 @@ import {
 } from "@/components/admin/search-text";
 import { StatusChip } from "@/components/admin/status-chip";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { phoneQuery } from "@/lib/admin/checks";
 import {
   areaCounts,
@@ -29,6 +42,7 @@ import {
   visibleRows,
   type ListFilters,
   type ListRow,
+  type TeamOption,
 } from "@/lib/admin/list";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +51,8 @@ type Props = {
   rows: ListRow[];
   /** Leads only: applications not sent yet. */
   drafts: ListRow[] | null;
+  /** Everyone on the review team. */
+  team: TeamOption[];
   isLead: boolean;
   /** Leads only: AI Scores could not be read. */
   aiFailed: boolean;
@@ -55,7 +71,17 @@ const field =
 // never reaches the server or its logs.
 // ---------------------------------------------------------------------------
 
-const keys = ["tab", "stage", "place", "commitment", "check", "area", "route", "sort"] as const;
+const keys = [
+  "tab",
+  "stage",
+  "place",
+  "commitment",
+  "check",
+  "area",
+  "route",
+  "assignee",
+  "sort",
+] as const;
 
 function readFilters(search: URLSearchParams): ListFilters {
   const f: ListFilters = { ...defaultFilters };
@@ -126,6 +152,7 @@ export function ApplicationsList({
   programme,
   rows,
   drafts,
+  team,
   isLead,
   aiFailed,
   places,
@@ -140,6 +167,9 @@ export function ApplicationsList({
   const [chosen, setChosen] = useState<ListFilters>(() => {
     const f = readFilters(searchParams);
     if (f.tab === "draft" && !isLead) f.tab = "all";
+    // An old link to someone who has left the team.
+    if (f.assignee && !["me", "none", ...team.map((t) => t.id)].includes(f.assignee))
+      f.assignee = "";
     if (!hasAi) {
       // A link from a lead: without AI Scores these would hide everything, with no way to see why.
       f.route = "";
@@ -162,6 +192,7 @@ export function ApplicationsList({
   }, []);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [assigning, setAssigning] = useState(false);
   const [pending, startTransition] = useTransition();
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -200,6 +231,7 @@ export function ApplicationsList({
     filters.commitment ||
     filters.check ||
     (filters.route && !onDrafts) ||
+    (filters.assignee && !onDrafts) ||
     filters.area,
   );
   const tabs = TABS.filter((t) => t.key !== "draft" || isLead);
@@ -232,6 +264,40 @@ export function ApplicationsList({
           if (!undone.ok) setFailure(undone.message);
           router.refresh();
         },
+      };
+    });
+
+  const assign = (person: TeamOption | null) =>
+    run(async () => {
+      const result = await setAssignees(
+        selectedRows.map((r) => ({ id: r.id, assigneeId: person?.id ?? null })),
+      );
+      setAssigning(false);
+      if (!result.ok) return result.message;
+      const { previous, skipped } = result;
+      const n = previous.length;
+      const count = n === 1 ? "1 application" : `${n} applications`;
+      const who = person?.me ? "you" : person?.name;
+      const done =
+        n === 0
+          ? "Nothing to change."
+          : person
+            ? `Assigned ${count} to ${who}.`
+            : `Nobody is assigned to ${count} now.`;
+      return {
+        message:
+          skipped === 0
+            ? done
+            : `${done} Skipped ${skipped}: ${person?.me ? "you" : "they"} stepped aside.`,
+        undo:
+          n === 0
+            ? undefined
+            : async () => {
+                const undone = await setAssignees(previous);
+                setNotice(undone.ok ? { message: "Undone." } : null);
+                if (!undone.ok) setFailure(undone.message);
+                router.refresh();
+              },
       };
     });
 
@@ -287,6 +353,7 @@ export function ApplicationsList({
             update={update}
             stageOptions={stageOptions}
             ai={hasAi && !onDrafts}
+            team={onDrafts ? null : team}
             searchHint={
               programme === "local"
                 ? "Search business, founder, place or phone"
@@ -344,6 +411,9 @@ export function ApplicationsList({
               </BulkButton>
               <BulkButton disabled={pending} onClick={() => decide("waitlisted", "Waitlist")}>
                 Waitlist
+              </BulkButton>
+              <BulkButton disabled={pending} onClick={() => setAssigning(true)}>
+                Assign
               </BulkButton>
               <button
                 type="button"
@@ -443,6 +513,16 @@ export function ApplicationsList({
           )}
         </div>
       )}
+
+      {isLead ? (
+        <AssignDialog
+          open={assigning}
+          onOpenChange={setAssigning}
+          team={team}
+          pending={pending}
+          onAssign={assign}
+        />
+      ) : null}
     </div>
   );
 }
@@ -502,6 +582,7 @@ function Filters({
   update,
   stageOptions,
   ai,
+  team,
   searchHint,
 }: {
   filters: ListFilters;
@@ -509,6 +590,8 @@ function Filters({
   stageOptions: { value: string; label: string }[];
   /** AI Scores are on show: offer their filter and sort. */
   ai: boolean;
+  /** Who to filter by; null on drafts, which are not assigned. */
+  team: TeamOption[] | null;
   searchHint: string;
 }) {
   const select = (label: string, key: keyof ListFilters, options: [string, string][]) => (
@@ -556,6 +639,14 @@ function Filters({
         ["none", "Nothing to check"],
       ])}
       {ai ? select("AI Score route", "route", [["", "Any AI route"], ...routeOptions]) : null}
+      {team
+        ? select("Assigned to", "assignee", [
+            ["", "Assigned to anyone"],
+            ["me", "Assigned to me"],
+            ["none", "Not assigned"],
+            ...team.filter((t) => !t.me).map((t) => [t.id, t.name] as [string, string]),
+          ])
+        : null}
       {select("Sort", "sort", [
         ["old", "Oldest first"],
         ["new", "Newest first"],
@@ -618,6 +709,15 @@ function Reviews({ row }: { row: ListRow }) {
         <strong className="text-[16px] font-semibold">{row.score.toFixed(1)}</strong>
       ) : null}
       <span className="text-ink-soft">{reviewCount(row.reviewsDone)}</span>
+    </span>
+  );
+}
+
+function AssignedTo({ row }: { row: ListRow }) {
+  if (!row.assignee) return null;
+  return (
+    <span className={cn("block break-words", row.assignee.me && "font-medium text-wine")}>
+      Assigned to {row.assignee.me ? "you" : row.assignee.name}
     </span>
   );
 }
@@ -708,7 +808,7 @@ function Rows({
               <th scope="col" className={cn(th, "w-[23%]", !selectable && "pl-4")}>
                 Business
               </th>
-              <th scope="col" className={cn(th, drafts ? "w-[17%]" : ai ? "w-[19%]" : "w-[25%]")}>
+              <th scope="col" className={cn(th, drafts ? "w-[17%]" : ai ? "w-[16%]" : "w-[21%]")}>
                 What they are building
               </th>
               <th scope="col" className={cn(th, drafts ? "w-[14%]" : ai ? "w-[14%]" : "w-[17%]")}>
@@ -720,7 +820,7 @@ function Rows({
               {ai ? (
                 <AiHeading className={cn(th, "w-[11%] p-0")} sort={sort} onSort={onSort} />
               ) : null}
-              <th scope="col" className={cn(th, drafts ? "w-[20%]" : "w-[9%]")}>
+              <th scope="col" className={cn(th, drafts ? "w-[20%]" : "w-[13%]")}>
                 {drafts ? "Progress" : "Reviews"}
               </th>
               <th scope="col" className={cn(th, drafts ? "w-[14%]" : "w-[11%]")}>
@@ -787,7 +887,10 @@ function Rows({
                         <ReminderButton id={row.id} draft={row.draft} off={remindersOff} />
                       </div>
                     ) : (
-                      <Reviews row={row} />
+                      <>
+                        <Reviews row={row} />
+                        <AssignedTo row={row} />
+                      </>
                     )}
                   </td>
                   <td className={cn(td, bg)}>
@@ -844,6 +947,7 @@ function Rows({
                       {reviewCount(row.reviewsDone)}
                     </span>
                   )}
+                  <AssignedTo row={row} />
                 </span>
                 {row.checkSummary ? <CheckLine text={row.checkSummary} /> : null}
               </Link>
@@ -880,5 +984,72 @@ function Empty({
         </Button>
       ) : null}
     </div>
+  );
+}
+
+/** One person per application: choosing someone replaces whoever was assigned. */
+function AssignDialog({
+  open,
+  onOpenChange,
+  team,
+  pending,
+  onAssign,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  team: TeamOption[];
+  pending: boolean;
+  onAssign: (person: TeamOption | null) => void;
+}) {
+  /** A team member's id, "none", or "" before choosing. */
+  const [chosen, setChosen] = useState("");
+  const name = useId();
+  const option = (value: string, label: React.ReactNode) => (
+    <label key={value} className="flex min-h-11 items-center gap-3">
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={chosen === value}
+        onChange={() => setChosen(value)}
+        className="size-5 shrink-0 accent-teal"
+      />
+      <span className="min-w-0 break-words">{label}</span>
+    </label>
+  );
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent onCloseAutoFocus={() => setChosen("")}>
+        <DialogHeader>
+          <DialogTitle>Assign to one person</DialogTitle>
+          <DialogDescription>
+            Whoever you choose replaces anyone assigned before. Everyone on the team can still
+            review.
+          </DialogDescription>
+        </DialogHeader>
+        <fieldset className="-mx-1 flex max-h-[50vh] flex-col gap-1 overflow-y-auto px-1">
+          <legend className="sr-only">Assign to</legend>
+          {team.map((person) =>
+            option(
+              person.id,
+              <>
+                {person.name}
+                {person.me ? " (you)" : ""}
+                <span className="text-ink-soft"> · {person.isLead ? "Lead" : "Reviewer"}</span>
+              </>,
+            ),
+          )}
+          {option("none", "Nobody")}
+        </fieldset>
+        <DialogFooter>
+          <Button
+            disabled={!chosen || pending}
+            onClick={() => onAssign(team.find((t) => t.id === chosen) ?? null)}
+          >
+            {chosen === "none" ? "Clear" : "Assign"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
