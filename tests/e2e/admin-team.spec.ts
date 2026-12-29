@@ -50,8 +50,10 @@ test.describe("managing the team", () => {
     await expect(row).toContainText(name);
     await expect(row).toContainText("Never signed in");
 
-    // The form closes after adding. Adding them again says they are already on the team.
+    // The form closes after adding, and its button gets the focus back. Adding them again
+    // says they are already on the team.
     await expect(main.getByRole("textbox", { name: "Email" })).toHaveCount(0);
+    await expect(main.getByRole("button", { name: "Add someone" })).toBeFocused();
     await main.getByRole("button", { name: "Add someone" }).click();
     await main.getByRole("textbox", { name: "Email" }).fill(email);
     await main.getByRole("button", { name: "Add to the team" }).click();

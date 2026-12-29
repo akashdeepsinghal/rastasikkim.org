@@ -27,19 +27,42 @@ const roleNames: Record<TeamRole, string> = { lead: "Lead", reviewer: "Reviewer"
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
+/**
+ * `working` lasts until the server answers; `pending` until the refreshed list is on the
+ * page too. A panel that closes after saving uses `working`, so it can be opened and
+ * closed again at once. A row uses `pending`, so its role never shows the old value.
+ */
 function useTeamAction() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [working, setWorking] = useState(false);
   const [result, setResult] = useState<TeamResult | null>(null);
-  const run = (work: () => Promise<TeamResult>, after?: (r: TeamResult) => void) =>
+  const run = (work: () => Promise<TeamResult>, after?: (r: TeamResult) => void) => {
+    setWorking(true);
     startTransition(async () => {
       setResult(null);
-      const r = await work();
+      const r = await work().finally(() => setWorking(false));
       setResult(r);
       after?.(r);
       if (r.ok) router.refresh();
     });
-  return { pending, result, run, clear: () => setResult(null) };
+  };
+  return { pending, working, result, run, clear: () => setResult(null) };
+}
+
+/**
+ * For the button that opens a panel in its own place: it gets the focus back when the
+ * panel closes. In an effect, because after a save React can take longer than a frame
+ * to put the button back.
+ */
+function useReturnFocus(open: boolean) {
+  const toggle = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current && !open) toggle.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+  return toggle;
 }
 
 function Outcome({ result }: { result: TeamResult | null }) {
@@ -87,8 +110,8 @@ function AddMember() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState<TeamRole>("reviewer");
-  const { pending, result, run, clear } = useTeamAction();
-  const toggle = useRef<HTMLButtonElement>(null);
+  const { working, result, run, clear } = useTeamAction();
+  const toggle = useReturnFocus(open);
   const emailInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -100,7 +123,6 @@ function AddMember() {
     setEmail("");
     setName("");
     setRole("reviewer");
-    requestAnimationFrame(() => toggle.current?.focus());
   };
   const cancel = () => {
     clear();
@@ -134,7 +156,7 @@ function AddMember() {
       id={ids.panel}
       aria-labelledby={ids.heading}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && !pending) cancel();
+        if (e.key === "Escape" && !working) cancel();
       }}
       className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:p-6"
     >
@@ -166,7 +188,7 @@ function AddMember() {
               autoComplete="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              disabled={pending}
+              disabled={working}
               className={field}
             />
           </div>
@@ -181,7 +203,7 @@ function AddMember() {
               maxLength={200}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              disabled={pending}
+              disabled={working}
               className={field}
             />
           </div>
@@ -205,7 +227,7 @@ function AddMember() {
                 value={value}
                 checked={role === value}
                 onChange={() => setRole(value)}
-                disabled={pending}
+                disabled={working}
                 className="mt-0.5 size-5 shrink-0 accent-wine"
               />
               <span>
@@ -220,13 +242,13 @@ function AddMember() {
           sent to this email.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={pending} className="max-sm:w-full">
-            {pending ? "Adding…" : "Add to the team"}
+          <Button type="submit" disabled={working} className="max-sm:w-full">
+            {working ? "Adding…" : "Add to the team"}
           </Button>
           <Button
             type="button"
             variant="outline"
-            disabled={pending}
+            disabled={working}
             onClick={cancel}
             className="max-sm:w-full"
           >
@@ -247,8 +269,8 @@ function RemindMembers({ people }: { people: TeamRow[] }) {
   const ids = { heading: useId(), text: useId() };
   const [open, setOpen] = useState(false);
   const [leftOut, setLeftOut] = useState<string[]>([]);
-  const { pending, result, run, clear } = useTeamAction();
-  const toggle = useRef<HTMLButtonElement>(null);
+  const { working, result, run, clear } = useTeamAction();
+  const toggle = useReturnFocus(open);
   const panel = useRef<HTMLElement>(null);
   const chosen = people.filter((p) => !leftOut.includes(p.id));
 
@@ -259,7 +281,6 @@ function RemindMembers({ people }: { people: TeamRow[] }) {
   const close = () => {
     setOpen(false);
     setLeftOut([]);
-    requestAnimationFrame(() => toggle.current?.focus());
   };
   const cancel = () => {
     clear();
@@ -300,7 +321,7 @@ function RemindMembers({ people }: { people: TeamRow[] }) {
       aria-labelledby={ids.heading}
       aria-describedby={ids.text}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && !pending) cancel();
+        if (e.key === "Escape" && !working) cancel();
       }}
       className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 sm:p-6"
     >
@@ -317,7 +338,7 @@ function RemindMembers({ people }: { people: TeamRow[] }) {
               <input
                 type="checkbox"
                 checked={!leftOut.includes(p.id)}
-                disabled={pending}
+                disabled={working}
                 onChange={() =>
                   setLeftOut((out) =>
                     out.includes(p.id) ? out.filter((id) => id !== p.id) : [...out, p.id],
@@ -340,7 +361,7 @@ function RemindMembers({ people }: { people: TeamRow[] }) {
       </ul>
       <div className="flex flex-wrap gap-2">
         <Button
-          disabled={pending || chosen.length === 0}
+          disabled={working || chosen.length === 0}
           onClick={() =>
             run(
               () => remindTeamMembers(chosen.map((p) => p.id)),
@@ -351,13 +372,13 @@ function RemindMembers({ people }: { people: TeamRow[] }) {
           }
           className="max-sm:w-full"
         >
-          {pending
+          {working
             ? "Sending…"
             : chosen.length === 0
               ? "Send reminder"
               : `Send to ${plural(chosen.length, "person", "people")}`}
         </Button>
-        <Button variant="outline" disabled={pending} onClick={cancel} className="max-sm:w-full">
+        <Button variant="outline" disabled={working} onClick={cancel} className="max-sm:w-full">
           Cancel
         </Button>
       </div>
