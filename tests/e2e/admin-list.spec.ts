@@ -295,13 +295,14 @@ test.describe("applications list", () => {
         page.getByRole("status").filter({ hasText: `Assigned 2 applications to ${person}.` }),
       ).toBeVisible();
     };
+    await expect(entry(page, `Assign A ${n}`)).toContainText("Not assigned");
     await assignBoth(`Bea ${n}`);
-    await expect(entry(page, `Assign A ${n}`)).toContainText(`Assigned to Bea ${n}`);
+    await expect(entry(page, `Assign A ${n}`)).toContainText(`Bea ${n}`);
     await assignBoth(`Cem ${n}`);
-    await expect(entry(page, `Assign A ${n}`)).toContainText(`Assigned to Cem ${n}`);
+    await expect(entry(page, `Assign A ${n}`)).toContainText(`Cem ${n}`);
     await expect(entry(page, `Assign A ${n}`)).not.toContainText(`Bea ${n}`);
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(entry(page, `Assign B ${n}`)).toContainText(`Assigned to Bea ${n}`);
+    await expect(entry(page, `Assign B ${n}`)).toContainText(`Bea ${n}`);
 
     // On the application page, a lead clears one.
     await entry(page, `Assign B ${n}`)
@@ -323,7 +324,10 @@ test.describe("applications list", () => {
     await expect(beaPage.getByRole("status").filter({ hasText: "Showing" })).toHaveText(
       /^Showing 1 of \d+$/,
     );
-    await expect(entry(beaPage, `Assign A ${n}`)).toContainText("Assigned to you");
+    // Its own column on wide screens; a line on each card on phones.
+    await expect(
+      entry(beaPage, `Assign A ${n}`).getByText(/^(You|Assigned to you)$/),
+    ).toBeVisible();
     await expect(beaPage.getByRole("checkbox")).toHaveCount(0);
     await beaPage.goto(`/admin/applications/${a.id}`);
     const review = beaPage.getByRole("complementary", { name: "Review" });

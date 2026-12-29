@@ -744,11 +744,13 @@ function Reviews({ row }: { row: ListRow }) {
   );
 }
 
-function AssignedTo({ row }: { row: ListRow }) {
-  if (!row.assignee) return null;
+/** Who is looking after it. `inline` says so in full, where no column heading does. */
+function AssignedTo({ row, inline = false }: { row: ListRow; inline?: boolean }) {
+  if (!row.assignee) return <span className="text-ink-soft">Not assigned</span>;
+  const { me, name } = row.assignee;
   return (
-    <span className={cn("block break-words", row.assignee.me && "font-medium text-wine")}>
-      Assigned to {row.assignee.me ? "you" : row.assignee.name}
+    <span className={cn("break-words text-ink", me && "font-medium text-wine")}>
+      {inline ? `Assigned to ${me ? "you" : name}` : me ? "You" : name}
     </span>
   );
 }
@@ -821,7 +823,7 @@ function Rows({
     <>
       {/* Wide screens: a table. */}
       <div className="overflow-x-auto max-[760px]:hidden">
-        <table className="w-full min-w-[1000px] table-fixed border-separate border-spacing-0 overflow-clip rounded-xl border border-line bg-surface [&_tbody_tr:last-child>*]:border-b-0">
+        <table className="w-full min-w-[1080px] table-fixed border-separate border-spacing-0 overflow-clip rounded-xl border border-line bg-surface [&_tbody_tr:last-child>*]:border-b-0">
           <caption className="sr-only">Applications</caption>
           <thead>
             <tr>
@@ -836,25 +838,37 @@ function Rows({
                   />
                 </th>
               ) : null}
-              <th scope="col" className={cn(th, "w-[23%]", !selectable && "pl-4")}>
+              <th
+                scope="col"
+                className={cn(
+                  th,
+                  drafts ? "w-[23%]" : ai ? "w-[20%]" : "w-[22%]",
+                  !selectable && "pl-4",
+                )}
+              >
                 Business
               </th>
-              <th scope="col" className={cn(th, drafts ? "w-[17%]" : ai ? "w-[16%]" : "w-[21%]")}>
+              <th scope="col" className={cn(th, drafts ? "w-[17%]" : ai ? "w-[14%]" : "w-[18%]")}>
                 What they are building
               </th>
-              <th scope="col" className={cn(th, drafts ? "w-[14%]" : ai ? "w-[14%]" : "w-[17%]")}>
+              <th scope="col" className={cn(th, drafts ? "w-[14%]" : ai ? "w-[13%]" : "w-[15%]")}>
                 Business today
               </th>
-              <th scope="col" className={cn(th, "w-[12%]")}>
+              <th scope="col" className={cn(th, ai ? "w-[11%]" : "w-[12%]")}>
                 Needs help with
               </th>
               {ai ? (
                 <AiHeading className={cn(th, "w-[11%] p-0")} sort={sort} onSort={onSort} />
               ) : null}
-              <th scope="col" className={cn(th, drafts ? "w-[20%]" : "w-[13%]")}>
+              <th scope="col" className={cn(th, drafts ? "w-[20%]" : "w-[10%]")}>
                 {drafts ? "Progress" : "Reviews"}
               </th>
-              <th scope="col" className={cn(th, drafts ? "w-[14%]" : "w-[11%]")}>
+              {drafts ? null : (
+                <th scope="col" className={cn(th, ai ? "w-[11%]" : "w-[12%]")}>
+                  Assigned to
+                </th>
+              )}
+              <th scope="col" className={cn(th, drafts ? "w-[14%]" : ai ? "w-[10%]" : "w-[11%]")}>
                 Status
               </th>
             </tr>
@@ -918,12 +932,14 @@ function Rows({
                         <ReminderButton id={row.id} draft={row.draft} off={remindersOff} />
                       </div>
                     ) : (
-                      <>
-                        <Reviews row={row} />
-                        <AssignedTo row={row} />
-                      </>
+                      <Reviews row={row} />
                     )}
                   </td>
+                  {drafts ? null : (
+                    <td className={cn(td, bg)}>
+                      <AssignedTo row={row} />
+                    </td>
+                  )}
                   <td className={cn(td, bg)}>
                     <Status row={row} />
                     <span className="mt-1 block text-small text-ink-soft">
@@ -978,7 +994,7 @@ function Rows({
                       {reviewCount(row.reviewsDone)}
                     </span>
                   )}
-                  <AssignedTo row={row} />
+                  {row.draft ? null : <AssignedTo row={row} inline />}
                 </span>
                 {row.checkSummary ? <CheckLine text={row.checkSummary} /> : null}
               </Link>
