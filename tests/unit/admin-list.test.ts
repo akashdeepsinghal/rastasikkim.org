@@ -18,6 +18,7 @@ import {
   HELP_AREA_BUTTONS,
   nextToReview,
   tabCounts,
+  TABS,
   visibleRows,
   type ListFilters,
   type ListRow,
@@ -292,6 +293,22 @@ describe("the list, with the sample data", () => {
     expect(marked.find((r) => r.id.startsWith("bab5945f"))!.checks.map((c) => c.key)).not.toContain(
       "twice",
     );
+  });
+
+  it("leaves duplicates out of every tab, count and search", () => {
+    const twin = sent.find((r) => r.id.startsWith("e3e2c940"))!;
+    const marked = buildListRows(
+      "local",
+      sent.map((r) =>
+        source(r, r.id === twin.id ? { decision: "duplicate", duplicate_of: "x" } : {}),
+      ),
+    );
+    const shown = (f: Partial<ListFilters>, hits?: Set<string>) =>
+      visibleRows(marked, { ...defaultFilters, ...f }, hits).map((r) => r.id);
+    for (const { key } of TABS) expect(shown({ tab: key })).not.toContain(twin.id);
+    expect(shown({})).toHaveLength(sent.length - 1);
+    expect(tabCounts(marked, 0).all).toBe(sent.length - 1);
+    expect(shown({ q: "0000" }, new Set([twin.id]))).toEqual([]);
   });
 
   it("never sends emails or phone numbers to the browser", () => {

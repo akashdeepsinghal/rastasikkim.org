@@ -352,10 +352,11 @@ export const defaultFilters: ListFilters = {
   sort: "old",
 };
 
+/** Duplicates are in no tab: the application that was kept stands for the founder. */
 export function inTab(row: ListRow, tab: Tab): boolean {
   switch (tab) {
     case "all":
-      return row.draft === null;
+      return row.draft === null && row.decision !== "duplicate";
     case "draft":
       return row.draft !== null;
     default:

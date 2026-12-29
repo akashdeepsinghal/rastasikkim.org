@@ -128,11 +128,11 @@ describe("the AI Score in the list", () => {
   });
 
   it("sorts the highest first, with missing scores last in sent order", () => {
-    expect(ids({ sort: "ai" })).toEqual(["4", "2", "1", "3", "5"]);
+    expect(ids({ sort: "ai" })).toEqual(["4", "2", "1", "3"]);
   });
 
   it("sorts the lowest first, still with missing scores last", () => {
-    expect(ids({ sort: "ai-low" })).toEqual(["2", "4", "1", "3", "5"]);
+    expect(ids({ sort: "ai-low" })).toEqual(["2", "4", "1", "3"]);
   });
 
   it("filters by next step", () => {
