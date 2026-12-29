@@ -46,6 +46,9 @@ export function AdminSignIn({ blocked }: { blocked: BlockedAs | null }) {
   const emailRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const moved = useRef(false);
+  // Waiting for the server. `pending` stays true a moment longer, while the page catches
+  // up, and a code filled in then must still sign in by itself.
+  const waiting = useRef(false);
   const ids = { email: useId(), emailError: useId(), code: useId(), codeError: useId() };
 
   // After moving between steps, put the cursor where the next answer goes.
@@ -70,7 +73,10 @@ export function AdminSignIn({ blocked }: { blocked: BlockedAs | null }) {
   const sendCode = (address: string, again = false) =>
     startTransition(async () => {
       setEmailError(null);
-      const result = await requestAdminCode(address, window.location.pathname);
+      waiting.current = true;
+      const result = await requestAdminCode(address, window.location.pathname).finally(() => {
+        waiting.current = false;
+      });
       if (!result.ok) {
         setEmailError("Enter an email address like name@example.com.");
         emailRef.current?.focus();
@@ -92,7 +98,10 @@ export function AdminSignIn({ blocked }: { blocked: BlockedAs | null }) {
     }
     startTransition(async () => {
       setCodeError(null);
-      const result = await verifyAdminCode({ email, code });
+      waiting.current = true;
+      const result = await verifyAdminCode({ email, code }).finally(() => {
+        waiting.current = false;
+      });
       if (!result.ok) {
         setCodeError(verifyMessages[result.reason]);
         codeRef.current?.focus();
@@ -180,7 +189,7 @@ export function AdminSignIn({ blocked }: { blocked: BlockedAs | null }) {
                 if (codeError) setCodeError(null);
               }}
               onComplete={(value) => {
-                if (!pending && !signingIn) signIn(value);
+                if (!waiting.current && !signingIn) signIn(value);
               }}
               invalid={Boolean(codeError)}
               describedBy={codeError ? ids.codeError : undefined}

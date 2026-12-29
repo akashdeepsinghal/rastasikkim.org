@@ -83,6 +83,26 @@ test.describe("admin sign-in with an emailed code", () => {
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   });
 
+  test("a code filled in the moment the screen appears is still checked", async ({ page }) => {
+    const lead = await createPerson("lead-fast-code", ["lead"]);
+    await page.goto("/admin");
+    await emailField(page).fill(lead.email);
+    // Fills the field as soon as React adds it, as autofill can, before the page settles.
+    await page.evaluate(() => {
+      new MutationObserver((_, observer) => {
+        const input = document.querySelector<HTMLInputElement>('input[name="code"]');
+        if (!input) return;
+        observer.disconnect();
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        set.call(input, "000000");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    // The wrong code comes back as an error, so it was sent without a click.
+    await expect(codeField(page)).toHaveAttribute("aria-invalid", "true");
+  });
+
   test("an email that is not on the team gets the same screen, and no email", async ({ page }) => {
     const stranger = uniqueEmail("stranger");
     await page.goto("/admin");
