@@ -1,8 +1,10 @@
 import Link from "next/link";
 
+import { applicationsClosed } from "@/lib/admin/deadline";
 import { getUser } from "@/lib/auth/session";
 import type { ApplicationType } from "@/lib/forms/engine";
 import { formPath, isOpenForm } from "@/lib/forms/registry";
+import { applicationsClosedPage } from "@/content/apply";
 import { APPLY_HREF } from "@/content/site";
 import { applicationTitles, isEditable, publicStatus } from "@/lib/forms/status";
 import { createClient } from "@/lib/supabase/server";
@@ -43,9 +45,13 @@ export async function MyApplications({
       {applications.length === 0 ? (
         <p className="text-ink-soft">
           You have not started an application yet.{" "}
-          <Link href={APPLY_HREF} className="text-teal underline underline-offset-4">
-            Start your application
-          </Link>
+          {applicationsClosed() ? (
+            applicationsClosedPage.heading
+          ) : (
+            <Link href={APPLY_HREF} className="text-teal underline underline-offset-4">
+              Start your application
+            </Link>
+          )}
           .
         </p>
       ) : (

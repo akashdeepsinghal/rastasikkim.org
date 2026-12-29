@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
 import { localEnv, signInCodeFor, uniqueEmail } from "./auth";
@@ -134,6 +135,25 @@ export async function recordAnswerEdit(
   if (insertError) throw insertError;
 }
 
+/**
+ * Gives this browser an anonymous session with an empty draft, as the first autosave
+ * did while applications were open. It works after the deadline too, so tests of the
+ * form itself never depend on the date.
+ */
+export async function startAnonymousDraft(context: BrowserContext): Promise<void> {
+  const cookies: { name: string; value: string }[] = [];
+  const db = createServerClient(supabaseUrl, publishableKey, {
+    cookies: { getAll: () => [], setAll: (all) => void cookies.push(...all) },
+  });
+  const { error } = await db.auth.signInAnonymously();
+  if (error) throw error;
+  const { error: insertError } = await db.from("applications").insert({ type: "local" });
+  if (insertError) throw insertError;
+  await context.addCookies(
+    cookies.map(({ name, value }) => ({ name, value, domain: "localhost", path: "/" })),
+  );
+}
+
 /** A draft from a new applicant: leads read it, reviewers never do. */
 export async function createDraftApplication(
   label: string,
@@ -151,7 +171,7 @@ export async function createDraftApplication(
     .select("id")
     .single();
   if (error) throw error;
-  return { id: data.id };
+  return { id: data.id, applicant };
 }
 
 export { signInCodeFor };
@@ -162,7 +182,8 @@ export { signInCodeFor };
  */
 export const teamInbox = "rastasikkim@gmail.com";
 /** Applications close at the end of 28 December 2026, India time. */
-export const remindersOpen = () => Date.now() <= Date.parse("2026-12-28T23:59:59.999+05:30");
+export const applicationsOpen = () => Date.now() <= Date.parse("2026-12-28T23:59:59.999+05:30");
+export const remindersOpen = applicationsOpen;
 /** WhatsApp messages to founders with drafts stop at 10 PM that day. */
 export const whatsappReminderOpen = () => Date.now() < Date.parse("2026-12-28T22:00:00+05:30");
 /** Release opens at the start of 2 January 2027, India time (or earlier in tests). */

@@ -53,8 +53,17 @@ const badge: Partial<Record<State, string>> = { now: "Now", next: "Next" };
 export function TimelineList({ items }: { items: readonly TimelineItem[] }) {
   const today = useToday();
   const marks = states(items, today);
+  // Seven steps still fit one row on wide screens, a little closer together.
+  const seven = items.length > 6;
   return (
-    <Reveal as="ol" stagger={staggerSlow} className="relative grid gap-0 lg:grid-cols-6 lg:gap-6">
+    <Reveal
+      as="ol"
+      stagger={staggerSlow}
+      className={cn(
+        "relative grid gap-0",
+        seven ? "lg:grid-cols-7 lg:gap-4" : "lg:grid-cols-6 lg:gap-6",
+      )}
+    >
       {items.map((item, i) => {
         const state = marks[i]!;
         return (
@@ -70,7 +79,8 @@ export function TimelineList({ items }: { items: readonly TimelineItem[] }) {
               effect="grow"
               aria-hidden
               className={cn(
-                "absolute top-3 left-[9px] h-full w-px origin-top-left bg-line lg:top-[9px] lg:left-0 lg:h-px lg:w-[calc(100%+1.5rem)]",
+                "absolute top-3 left-[9px] h-full w-px origin-top-left bg-line lg:top-[9px] lg:left-0 lg:h-px",
+                seven ? "lg:w-[calc(100%+1rem)]" : "lg:w-[calc(100%+1.5rem)]",
                 i === items.length - 1 && "hidden lg:block lg:w-full",
               )}
             />

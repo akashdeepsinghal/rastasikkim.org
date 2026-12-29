@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { factText, isTbc } from "@/content/facts";
+import { applicationsClosed } from "@/lib/admin/deadline";
 import { requestOrigin } from "@/lib/auth/origin";
 import { getUser } from "@/lib/auth/session";
 import { sendEmail, type Email } from "@/lib/email/send";
@@ -24,7 +25,8 @@ import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
 
 export type StartResult =
-  { ok: true; applicationId: string } | { ok: false; reason: "locked" | "invalid" | "error" };
+  | { ok: true; applicationId: string }
+  | { ok: false; reason: "closed" | "locked" | "invalid" | "error" };
 
 export type SaveResult =
   | { ok: true; savedAt: string }
@@ -66,7 +68,8 @@ function answerEmail(form: FormDefinition, answers: Answers): string | null {
  * Starts an application without a sign-in wall. A signed-out visitor gets an
  * anonymous Supabase session (kept in this browser), so row-level security and
  * autosave work exactly as for signed-in applicants. Called on the first save,
- * not on page load, so visitors who only look create nothing.
+ * not on page load, so visitors who only look create nothing. Refused once
+ * applications have closed, unless this person already has a draft.
  */
 export async function startApplication(type: unknown): Promise<StartResult> {
   const parsed = z.enum(["local", "residency", "host"]).safeParse(type);
@@ -75,6 +78,7 @@ export async function startApplication(type: unknown): Promise<StartResult> {
   const supabase = await createClient();
   let user = await getUser();
   if (!user) {
+    if (applicationsClosed()) return { ok: false, reason: "closed" };
     const { data, error } = await supabase.auth.signInAnonymously();
     if (error || !data.user) return { ok: false, reason: "error" };
     user = { id: data.user.id, email: null, isAnonymous: true };
@@ -82,6 +86,7 @@ export async function startApplication(type: unknown): Promise<StartResult> {
 
   try {
     const app = await getOrCreateApplication(user, parsed.data, supabase);
+    if (!app) return { ok: false, reason: "closed" };
     // Sent already: a form opened before sending (another tab, a page restored by
     // Back) must not attach to the sent application and write over its answers.
     if (app.status !== "draft") return { ok: false, reason: "locked" };

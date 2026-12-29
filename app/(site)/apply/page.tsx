@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { ApplicationLoader } from "@/components/forms/application-loader";
+import { ApplicationsClosed } from "@/components/forms/applications-closed";
 import { Container } from "@/components/site/container";
 import { Fact } from "@/components/site/fact";
 import { PageHeader } from "@/components/site/section";
@@ -34,19 +35,22 @@ function TalkToUs() {
   );
 }
 
+/** The heading waits for the session too: it differs for new visitors once applications close. */
 export default function ApplyPage() {
   return (
-    <>
-      <PageHeader path={page.path} title={page.heading} intro={page.intro} />
-      <Suspense
-        fallback={
-          <Container className="py-12">
-            <p className="text-ink-soft">Loading your application…</p>
-          </Container>
-        }
-      >
-        <ApplicationLoader type="local" aside={<TalkToUs />} />
-      </Suspense>
-    </>
+    <Suspense
+      fallback={
+        <Container className="py-16 md:py-24">
+          <p className="text-ink-soft">Loading…</p>
+        </Container>
+      }
+    >
+      <ApplicationLoader
+        type="local"
+        header={<PageHeader path={page.path} title={page.heading} intro={page.intro} />}
+        closed={<ApplicationsClosed />}
+        aside={<TalkToUs />}
+      />
+    </Suspense>
   );
 }

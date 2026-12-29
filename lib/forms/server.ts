@@ -1,5 +1,6 @@
 import "server-only";
 
+import { applicationsClosed } from "@/lib/admin/deadline";
 import type { SessionUser } from "@/lib/auth/session";
 import type { Answers, ApplicationType, Cofounder, Option } from "@/lib/forms/engine";
 import { cohortProgramme } from "@/lib/forms/registry";
@@ -41,6 +42,8 @@ function toRecord(row: {
 
 /**
  * The person's latest application of this type, starting a draft if they have none.
+ * Once applications close (applicationDeadline in content/facts.ts) nobody can start
+ * one: this returns null, while drafts started in time still open and can be sent.
  * Pass `client` when the session was created in this request (an anonymous sign-in),
  * so the insert runs with that session.
  */
@@ -48,7 +51,7 @@ export async function getOrCreateApplication(
   user: SessionUser,
   type: ApplicationType,
   client?: Supabase,
-): Promise<ApplicationRecord> {
+): Promise<ApplicationRecord | null> {
   const supabase = client ?? (await createClient());
   const mine = () =>
     supabase.from("applications").select(columns).eq("applicant_id", user.id).eq("type", type);
@@ -56,6 +59,7 @@ export async function getOrCreateApplication(
   const found = await mine().order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (found.error) throw found.error;
   if (found.data) return toRecord(found.data);
+  if (applicationsClosed()) return null;
 
   const created = await supabase.from("applications").insert({ type }).select(columns).single();
   if (created.data) return toRecord(created.data);

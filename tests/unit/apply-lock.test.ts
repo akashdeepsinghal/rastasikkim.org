@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
  * Answers lock once sent (the blank "About you" bug). The database refuses too
@@ -29,6 +29,8 @@ function query(result: Result, calls: unknown[][]) {
 let fromResults: Result[] = [];
 let fromCalls: unknown[][] = [];
 const rpc = vi.fn();
+const signInAnonymously = vi.fn();
+let sessionUser: { id: string; email: null; isAnonymous: boolean } | null = null;
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -37,11 +39,11 @@ vi.mock("@/lib/supabase/server", () => ({
       return query(fromResults.shift() ?? { data: null, error: null }, fromCalls);
     },
     rpc,
-    auth: { signInAnonymously: vi.fn() },
+    auth: { signInAnonymously },
   }),
 }));
 vi.mock("@/lib/auth/session", () => ({
-  getUser: async () => ({ id: "user-1", email: null, isAnonymous: true }),
+  getUser: async () => sessionUser,
 }));
 vi.mock("@/lib/auth/origin", () => ({ requestOrigin: async () => "https://www.rastasikkim.org" }));
 vi.mock("@/lib/email/send", () => ({ sendEmail: vi.fn(async () => ({ sent: true })) }));
@@ -73,6 +75,8 @@ beforeEach(() => {
   fromResults = [];
   fromCalls = [];
   rpc.mockReset();
+  signInAnonymously.mockReset();
+  sessionUser = { id: "user-1", email: null, isAnonymous: true };
 });
 
 describe("autosave on a sent application", () => {
@@ -130,6 +134,54 @@ describe("a form that starts saving after the application was sent", () => {
   it("is given the person's draft", async () => {
     fromResults = [{ data: row("draft"), error: null }];
     await expect(startApplication("local")).resolves.toEqual({ ok: true, applicationId: appId });
+  });
+});
+
+describe("once applications have closed", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-29T00:00:00+05:30"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("starts nothing for a new visitor, not even a session", async () => {
+    sessionUser = null;
+    await expect(startApplication("local")).resolves.toEqual({ ok: false, reason: "closed" });
+    expect(signInAnonymously).not.toHaveBeenCalled();
+    expect(fromCalls).toEqual([]);
+  });
+
+  it("starts nothing for someone signed in who has no application", async () => {
+    fromResults = [{ data: null, error: null }];
+    await expect(startApplication("local")).resolves.toEqual({ ok: false, reason: "closed" });
+    expect(fromCalls.some(([method]) => method === "insert")).toBe(false);
+  });
+
+  it("still opens and saves a draft started in time", async () => {
+    fromResults = [{ data: row("draft"), error: null }];
+    await expect(startApplication("local")).resolves.toEqual({ ok: true, applicationId: appId });
+
+    fromResults = [
+      { data: row("draft"), error: null },
+      { data: null, error: null },
+    ];
+    rpc.mockResolvedValueOnce({ data: { you: { fullName: "Pema" } }, error: null });
+    const saved = await saveStep({
+      applicationId: appId,
+      stepId: "you",
+      values: { fullName: "Pema" },
+    });
+    expect(saved.ok).toBe(true);
+  });
+
+  it("still starts one until the last moment of the deadline day in India", async () => {
+    vi.setSystemTime(new Date("2026-12-28T23:59:59+05:30"));
+    fromResults = [
+      { data: null, error: null },
+      { data: row("draft"), error: null },
+    ];
+    await expect(startApplication("local")).resolves.toEqual({ ok: true, applicationId: appId });
+    expect(fromCalls).toContainEqual(["insert", { type: "local" }]);
   });
 });
 

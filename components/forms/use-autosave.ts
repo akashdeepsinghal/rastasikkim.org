@@ -16,7 +16,7 @@ export type SaveState =
   | { status: "idle" }
   | { status: "saving" }
   | { status: "saved"; at: string }
-  | { status: "error"; reason: Exclude<SaveResult, { ok: true }>["reason"] };
+  | { status: "error"; reason: Exclude<SaveResult | StartResult, { ok: true }>["reason"] };
 
 const DELAY_MS = 700;
 

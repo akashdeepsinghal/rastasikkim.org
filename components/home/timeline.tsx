@@ -7,22 +7,25 @@ import { sectionIds } from "@/content/site";
 import { copyText } from "@/lib/copy";
 import { parseDateSpan, parseMonthSpan } from "@/lib/format";
 
+/** A milestone with its dates read from content/facts.ts. */
+export function toTimelineItem(m: Milestone): TimelineItem {
+  const when = factText(m.date);
+  const span = isTbc(when) ? null : (parseDateSpan(when) ?? parseMonthSpan(when));
+  const from = m.from ? parseDateSpan(factText(m.from))?.start : undefined;
+  const until = m.until ? factText(m.until) : null;
+  const end = until && !isTbc(until) ? parseDateSpan(until)?.end : span?.end;
+  return {
+    label: m.label,
+    when,
+    detail: m.detail ? copyText(m.detail) : undefined,
+    start: span ? (from ?? (m.dayToBeNamed ? span.end : span.start)) : null,
+    end: span ? (end ?? null) : null,
+  };
+}
+
 /** Section 7: the canonical programme dates, all from content/facts.ts. */
 export function Timeline() {
-  const items: TimelineItem[] = timeline.milestones.map((m: Milestone) => {
-    const when = factText(m.date);
-    const span = isTbc(when) ? null : (parseDateSpan(when) ?? parseMonthSpan(when));
-    const from = m.from ? parseDateSpan(factText(m.from))?.start : undefined;
-    const until = m.until ? factText(m.until) : null;
-    const end = until && !isTbc(until) ? parseDateSpan(until)?.end : span?.end;
-    return {
-      label: m.label,
-      when,
-      detail: m.detail ? copyText(m.detail) : undefined,
-      start: span ? (from ?? (m.dayToBeNamed ? span.end : span.start)) : null,
-      end: span ? (end ?? null) : null,
-    };
-  });
+  const items = timeline.milestones.map(toTimelineItem);
 
   return (
     <Section

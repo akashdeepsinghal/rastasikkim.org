@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { findStep } from "../../lib/forms/engine";
 import { localForm } from "../../lib/forms/local";
 import { signIn, supabaseReady, supabaseSkipReason, uniqueEmail } from "./helpers/auth";
+import { applicationsOpen, createDraftApplication, startAnonymousDraft } from "./helpers/admin";
 import {
   expectSaved,
   expectStep,
@@ -37,7 +38,47 @@ const answers: Record<string, StepAnswers> = {
 test.describe("application for founders in Sikkim", () => {
   test.skip(!supabaseReady, supabaseSkipReason);
 
+  test("once closed, new visitors see that applications have closed and what happens next", async ({
+    page,
+  }) => {
+    test.skip(applicationsOpen(), "applications are open");
+    const onlyClosed = async () => {
+      const main = page.getByRole("main");
+      await expect(main.getByRole("heading", { level: 1 })).toHaveText("Applications closed");
+      const opened = main.getByRole("listitem").filter({ hasText: "Applications opened" });
+      await expect(opened).toContainText("14 December 2026");
+      const review = main.getByRole("listitem").filter({ hasText: "Reviewing applications" });
+      await expect(review).toContainText("Until 2 January 2027");
+      if (Date.now() < Date.parse("2027-01-02T00:00:00+05:30")) {
+        await expect(review.getByText("Now", { exact: true })).toBeVisible();
+      }
+      await expect(main.getByText("Selection results announced")).toBeVisible();
+      await expect(main.getByRole("heading", { name: "Missed the deadline?" })).toBeVisible();
+      await expect(main.getByRole("link", { name: "rastasikkim@gmail.com" })).toHaveAttribute(
+        "href",
+        "mailto:rastasikkim@gmail.com",
+      );
+      await expect(main.getByRole("textbox")).toHaveCount(0);
+      await expect(main).not.toContainText(/draft|sign in/i);
+    };
+    await page.goto("/apply");
+    await onlyClosed();
+    const cookies = await page.context().cookies();
+    expect(cookies.some((c) => c.name.includes("auth-token"))).toBe(false);
+
+    // Signing in does not start one either.
+    await signIn(page, uniqueEmail("local-late"), "/apply");
+    await page.reload(); // the sign-in page stays in the document, hidden, until then
+    await onlyClosed();
+    await page.goto("/apply/status");
+    await expect(page.getByRole("region", { name: "Your applications" })).toContainText(
+      "You have not started an application yet. Applications closed.",
+    );
+    await expect(page.getByRole("link", { name: "Start your application" })).toHaveCount(0);
+  });
+
   test("signed-out visitors start straight away, and looking creates nothing", async ({ page }) => {
+    test.skip(!applicationsOpen(), "applications have closed");
     await page.goto("/apply");
     await expectStep(page, "About you");
     await expect(page.getByText("No sign-in needed.")).toBeVisible();
@@ -53,13 +94,15 @@ test.describe("application for founders in Sikkim", () => {
   });
 
   test("old /apply/local links land on the form at /apply, keeping the step", async ({ page }) => {
+    await startAnonymousDraft(page.context());
     await page.goto("/apply/local?step=help");
     await expect(page).toHaveURL(/\/apply\?step=help$/);
     await expectStep(page, "What do you need help with?");
   });
 
   test("signed-in applicants get their sign-in email filled in", async ({ page }) => {
-    const email = uniqueEmail("local-signed-in");
+    const { applicant } = await createDraftApplication("signed-in");
+    const email = applicant.email;
     await signIn(page, email, "/apply");
     await expectStep(page, "About you");
     await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
@@ -69,6 +112,7 @@ test.describe("application for founders in Sikkim", () => {
   test("a new applicant's page opens even when several loads race to start it", async ({
     page,
   }) => {
+    test.skip(!applicationsOpen(), "applications have closed");
     // Signing in loads the page twice at once, and so do two tabs. Only one can create
     // the draft; the others must find it rather than fail.
     await signIn(page, uniqueEmail("local-race"), "/rey");
@@ -78,14 +122,15 @@ test.describe("application for founders in Sikkim", () => {
     for (const html of loads) expect(html).toContain("Your full name");
   });
 
-  test("without signing in: start, autosave, resume, submit and see the status", async ({
+  test("without signing in: open a draft, autosave, resume, submit and see the status", async ({
     page,
   }) => {
     const email = uniqueEmail("local");
+    await startAnonymousDraft(page.context());
     await page.goto("/apply");
     await expectStep(page, "About you");
 
-    // Autosave (the first save starts the application), then a reload keeps every answer.
+    // Autosave, then a reload keeps every answer.
     await fillStep(page, findStep(localForm, "you")!, { ...answers.you!, email });
     await expectSaved(page);
     await page.reload();
@@ -150,6 +195,7 @@ test.describe("application for founders in Sikkim", () => {
     context,
   }) => {
     const email = uniqueEmail("local-locked");
+    await startAnonymousDraft(context);
 
     // A second tab, opened before the first answer was saved, so it holds no answers.
     const stale = await context.newPage();
@@ -187,6 +233,7 @@ test.describe("application for founders in Sikkim", () => {
   });
 
   test("the server refuses to send an incomplete application", async ({ page }) => {
+    await startAnonymousDraft(page.context());
     await page.goto("/apply?step=review");
     await expectStep(page, "Review and send");
     await page.getByRole("button", { name: "Send application" }).click();

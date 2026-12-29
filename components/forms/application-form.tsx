@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, m } from "motion/react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { FormProvider, useForm, useWatch, type Resolver } from "react-hook-form";
 
@@ -99,6 +99,13 @@ export function ApplicationForm({
   // This form belongs to an application that has been sent (from another tab, or
   // before going Back): nothing more is saved, and it says so.
   const locked = autosave.state.status === "error" && autosave.state.reason === "locked";
+  // A blank form left open past the deadline: nothing can be started now, so reload
+  // the page's content, which says that applications have closed.
+  const closed = autosave.state.status === "error" && autosave.state.reason === "closed";
+  const router = useRouter();
+  useEffect(() => {
+    if (closed) router.refresh();
+  }, [closed, router]);
   // Read once: signing in later in another tab should not change this page.
   const [signedOut] = useState(applicationId === null);
   const stepValues = useWatch({ control, name: step?.id ?? REVIEW }) as StepValues | undefined;
@@ -159,6 +166,7 @@ export function ApplicationForm({
       const started = await autosave.ensureApplication();
       if (!started.ok) {
         if (started.reason === "locked") autosave.markLocked();
+        else if (started.reason === "closed") router.refresh();
         else setSubmitError("We could not send your application. Try again in a moment.");
         return;
       }

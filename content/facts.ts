@@ -381,11 +381,12 @@ export const facts = {
     note: "Was 4 January to 15 March 2027. The cohort still begins on 4 January (cohortStartDate).",
   }),
   applicationsOpenDate: text({
-    value: "1 December 2026",
+    value: "14 December 2026",
     label: "the date applications opened",
-    source: REFOCUS,
-    asOf: BRIEF_DATE,
+    source: TEAM,
+    asOf: "2026-12-29",
     confirmed: true,
+    note: "Was 1 December 2026 (refocus brief). The team corrected it on 29 December 2026.",
   }),
   resultsDate: text({
     value: "2 January 2027",

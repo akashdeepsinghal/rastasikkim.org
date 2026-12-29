@@ -157,7 +157,7 @@ test("home timeline shows the canonical dates and what is next", async ({ page }
   await page.goto("/");
   const timeline = page.locator("#timeline");
   for (const date of [
-    "1 December 2026",
+    "14 December 2026",
     "28 December 2026",
     "2 January 2027",
     "4 January 2027",

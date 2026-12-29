@@ -16,6 +16,7 @@ import {
   setRoles,
   signInCodeFor,
   signInToAdmin,
+  startAnonymousDraft,
 } from "./helpers/admin";
 import {
   signIn,
@@ -36,6 +37,7 @@ async function expectBlocked(page: Page): Promise<void> {
 
 /** Starts an application without signing in: the first autosave gives this browser an anonymous session. */
 async function startAsAnonymousApplicant(page: Page): Promise<void> {
+  await startAnonymousDraft(page.context());
   await page.goto("/apply");
   await fillStep(page, findStep(localForm, "you")!, { fullName: "Anon Applicant" });
   await expectSaved(page);

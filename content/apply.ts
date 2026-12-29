@@ -1,3 +1,4 @@
+import { c, fact } from "@/content/copy";
 import type { PageCopy } from "@/content/pages";
 import type { Door } from "@/content/site";
 
@@ -22,6 +23,20 @@ export const applyForms = {
     intro: "Applications for the founders' residency in Rey are opening soon.",
   },
 } satisfies Record<Door, PageCopy>;
+
+/** What /apply shows someone new once applications close (team request, 29 Dec 2026). */
+export const applicationsClosedPage = {
+  heading: "Applications closed",
+  intro: c`Applications for the ${fact("sikkimCohortDates")} programme closed on ${fact("applicationDeadline")}.`,
+  timelineHeading: "Timeline",
+  opened: "Applications opened",
+  closed: "Applications closed",
+  reviewing: "Reviewing applications",
+  missed: {
+    heading: "Missed the deadline?",
+    text: "If you think your startup is special, email us at",
+  },
+};
 
 export const applyStatusPage = {
   path: "/apply/status",

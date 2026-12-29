@@ -70,6 +70,13 @@ export function parseMonthSpan(text: string): { start: string; end: string } | n
   return start && end && start <= end ? { start, end } : null;
 }
 
+/** "2026-12-28", 1 -> "2026-12-29" */
+export function addDays(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 const indiaDateTime = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",

@@ -66,6 +66,8 @@ export function SaveStatus({
         <span className="text-wine">
           This application has been sent, so it can no longer change.
         </span>
+      ) : state.reason === "closed" ? (
+        <span className="text-wine">Applications closed</span>
       ) : (
         <span className="inline-flex flex-wrap items-center gap-2 text-wine">
           <CloudOffIcon aria-hidden className="size-4" /> Not saved. Check your connection.
