@@ -27,7 +27,14 @@ jobs:
       - run: pnpm test
       # The pages and browser tests need Supabase: a throwaway one, before the build,
       # because the build reads its address from .env.local.
-      - run: pnpm db:start
+      # Starting it downloads several images and now and then fails, so it gets a
+      # second try.
+      - name: pnpm db:start
+        run: |
+          pnpm db:start && exit 0
+          echo "::warning::Supabase did not start. Trying once more; the reason is in this step's log."
+          pnpm exec supabase stop --no-backup || true
+          pnpm db:start
       - run: pnpm db:env
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium

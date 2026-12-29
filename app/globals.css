@@ -121,10 +121,54 @@
   }
 }
 
+/*
+ * Placeholder fonts, shown until Inter and Fraunces load. next/font already matches
+ * Arial and Times New Roman to them; Android and Linux have neither, and an unmatched
+ * font there makes the text reflow. The sizes use next/font's own formula and metrics.
+ */
+@font-face {
+  font-family: "Inter Fallback Android";
+  src: local("Roboto");
+  size-adjust: 107.35%;
+  ascent-override: 90.24%;
+  descent-override: 22.47%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback Linux";
+  src: local("Liberation Sans"), local("Arimo");
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Fraunces Fallback Android";
+  src: local("Noto Serif");
+  size-adjust: 97.51%;
+  ascent-override: 100.3%;
+  descent-override: 26.15%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Fraunces Fallback Linux";
+  src: local("Liberation Serif"), local("Tinos");
+  size-adjust: 115.45%;
+  ascent-override: 84.71%;
+  descent-override: 22.09%;
+  line-gap-override: 0%;
+}
+
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-heading: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans:
+    var(--font-inter), "Inter Fallback Android", "Inter Fallback Linux", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-serif:
+    var(--font-fraunces), "Fraunces Fallback Android", "Fraunces Fallback Linux", ui-serif, Georgia,
+    serif;
+  --font-heading:
+    var(--font-fraunces), "Fraunces Fallback Android", "Fraunces Fallback Linux", ui-serif, Georgia,
+    serif;
 
   --text-h1: var(--step-h1);
   --text-h1--line-height: 1.08;
