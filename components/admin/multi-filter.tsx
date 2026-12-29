@@ -15,6 +15,7 @@ export function MultiFilter({
   chosen,
   onChange,
   max = Infinity,
+  counts,
   className,
 }: {
   label: string;
@@ -25,6 +26,8 @@ export function MultiFilter({
   onChange: (chosen: string[]) => void;
   /** The most choices at once. The rest cannot be ticked until one is taken off. */
   max?: number;
+  /** How many applications each choice has, shown after it. Missing ones say 0. */
+  counts?: Readonly<Record<string, number>>;
   className?: string;
 }) {
   // In the order of the options, whatever order they were ticked in.
@@ -71,6 +74,11 @@ export function MultiFilter({
                 className="size-5 shrink-0 accent-teal"
               />
               <span className="min-w-0 break-words">{name}</span>
+              {counts ? (
+                <span className="ml-auto shrink-0 pl-3 text-ink-soft tabular-nums">
+                  {counts[value] ?? 0}
+                </span>
+              ) : null}
             </label>
           ))}
           {names.length > 0 ? (

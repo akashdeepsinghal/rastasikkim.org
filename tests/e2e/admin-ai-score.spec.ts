@@ -65,7 +65,8 @@ test.describe("AI Score", () => {
     await expect(entry(page, `Weak ${n}`)).toContainText("31.0");
     await expect(entry(page, `Weak ${n}`)).toContainText(/message first/i);
 
-    await page.getByRole("combobox", { name: "Sort" }).selectOption({ label: "Highest AI Score" });
+    // The list opens with the highest AI Score first.
+    await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("ai");
     await expect(page.getByRole("link", { name: new RegExp(n) })).toContainText([
       `Strong ${n}`,
       `Weak ${n}`,
@@ -107,7 +108,11 @@ test.describe("AI Score", () => {
     const heading = page.getByRole("columnheader", { name: "AI Score" });
     const button = heading.getByRole("button", { name: "AI Score" });
     const links = page.getByRole("link", { name: new RegExp(n) });
+    const sort = page.getByRole("combobox", { name: "Sort" });
+    await sort.selectOption("old");
     await expect(heading).not.toHaveAttribute("aria-sort");
+    // Not the default for leads, so the link keeps it.
+    await expect(page).toHaveURL(/sort=old/);
     await button.click();
     await expect(heading).toHaveAttribute("aria-sort", "descending");
     await expect(links).toContainText([`Strong ${n}`, `Weak ${n}`, `Unscored ${n}`]);
@@ -115,7 +120,7 @@ test.describe("AI Score", () => {
     await button.press("Enter");
     await expect(heading).toHaveAttribute("aria-sort", "ascending");
     await expect(links).toContainText([`Weak ${n}`, `Strong ${n}`, `Unscored ${n}`]);
-    await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("ai-low");
+    await expect(sort).toHaveValue("ai-low");
     await page.reload();
     await expect(links).toContainText([`Weak ${n}`, `Strong ${n}`, `Unscored ${n}`]);
     const { violations } = await new AxeBuilder({ page }).include("main").analyze();
@@ -169,6 +174,7 @@ test.describe("AI Score", () => {
     await search(page, n);
     await expect(entry(page, `Closed ${n}`)).toBeVisible();
     await expect(page.getByRole("button", { name: /^AI Score route/ })).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("old");
     await expect(page.getByRole("main")).not.toContainText("AI Score");
 
     await page.goto(`/admin/applications/${app.id}`);

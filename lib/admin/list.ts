@@ -350,6 +350,8 @@ export type Tab = (typeof TABS)[number]["key"];
 export type ListFilters = {
   tab: Tab;
   q: string;
+  /** In review, Interview and so on. Only the All tab offers it: the others are one status each. */
+  status: readonly string[];
   stage: readonly string[];
   place: readonly ("home" | "outside" | "unclear")[];
   commitment: "" | "yes" | "unsure";
@@ -369,6 +371,7 @@ export type ListFilters = {
 export const defaultFilters: ListFilters = {
   tab: "all",
   q: "",
+  status: [],
   stage: [],
   place: [],
   commitment: "",
@@ -380,6 +383,16 @@ export const defaultFilters: ListFilters = {
   segment: [],
   sort: "old",
 };
+
+/** What the list opens with: the highest AI Score first, for those who see AI Scores. */
+export function startingFilters(hasAi: boolean): ListFilters {
+  return { ...defaultFilters, sort: hasAi ? "ai" : "old" };
+}
+
+/** Choices for the status filter. Duplicates are in no tab, so they are not offered. */
+export const STATUS_OPTIONS: readonly (readonly [DecisionStatus, string])[] = (
+  ["in_review", "interview", "accepted", "waitlisted", "declined"] as const
+).map((s) => [s, decisionLabels[s]]);
 
 /** Duplicates are in no tab: the application that was kept stands for the founder. */
 export function inTab(row: ListRow, tab: Tab): boolean {
@@ -427,6 +440,7 @@ function matches(row: ListRow, f: ListFilters, phoneHits: PhoneHits): boolean {
     ![row.business, row.founder, row.place].join(" ").toLowerCase().includes(q)
   )
     return false;
+  if (f.tab === "all" && f.status.length > 0 && !f.status.includes(row.decision)) return false;
   if (f.stage.length > 0 && !(row.stage && f.stage.includes(row.stage))) return false;
   if (f.place.length > 0) {
     const status = row.placeStatus === "blank" ? "unclear" : row.placeStatus;
@@ -503,6 +517,25 @@ export function areaCounts(
   return Object.fromEntries(
     HELP_AREA_BUTTONS.map((area) => [area, base.filter((r) => r.areas.includes(area)).length]),
   );
+}
+
+/**
+ * Counts for the choices in the sector or segment filter: how many applications each would
+ * show on its own, within the current tab and every other filter. "none" counts the ones
+ * not sorted yet. An application with two sectors counts under both.
+ */
+export function categoryCounts(
+  rows: readonly ListRow[],
+  f: ListFilters,
+  key: "sector" | "segment",
+  phoneHits?: PhoneHits,
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const { categories } of visibleRows(rows, { ...f, [key]: [] }, phoneHits)) {
+    const set = key === "sector" ? categories.sectors : categories.segments;
+    for (const value of set.length > 0 ? set : ["none"]) counts[value] = (counts[value] ?? 0) + 1;
+  }
+  return counts;
 }
 
 /** Accepted and Interview, for the places bar. */

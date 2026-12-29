@@ -247,6 +247,36 @@ test.describe("applications list", () => {
     await expect(showing).toHaveText(/^Showing 3 of \d+$/);
   });
 
+  test("the All tab filters by status, several at once, and other tabs do not", async ({
+    page,
+  }) => {
+    const n = unique();
+    for (const status of ["in_review", "interview", "waitlisted"] as const) {
+      const app = await createSentApplication(`status-${status}`, {
+        business: { businessName: `Status ${status} ${n}` },
+      });
+      if (status !== "in_review") await setDecision(app.id, status);
+    }
+    await openAsLead(page);
+    await search(page, n);
+    const showing = page.getByRole("status").filter({ hasText: "Showing" });
+    await expect(showing).toHaveText(/^Showing 3 of \d+$/);
+
+    await chooseFilter(page, "Status", "In review", "Interview");
+    await expect(showing).toHaveText(/^Showing 2 of \d+$/);
+    await expect(entry(page, `Status waitlisted ${n}`)).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Status: In review, Interview" })).toBeVisible();
+    await expect(showing).toHaveText(/^Showing 2 of \d+$/);
+
+    await page
+      .getByRole("group", { name: "Show", exact: true })
+      .getByRole("button", { name: /^Waitlist/ })
+      .click();
+    await expect(page.getByRole("button", { name: /^Status:/ })).toHaveCount(0);
+    await expect(entry(page, `Status waitlisted ${n}`)).toBeVisible();
+  });
+
   test("a lead moves applications to interview, then undoes it", async ({ page }) => {
     const n = unique();
     await createSentApplication("bulk-a", { business: { businessName: `Bulk A ${n}` } });

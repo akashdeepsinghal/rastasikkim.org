@@ -174,7 +174,7 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 
 - **Tabs:** All, Interview, Accepted, Waitlist, Declined, Unfinished.
 - **Search:** business, founder, place and phone number (all or part of it, however it is spaced, with or without +91). Phone numbers are matched on the server; only the matching IDs reach the browser. The top bar has the same search on every admin page: on the list the two boxes stay in step, and elsewhere Enter opens the list with the results.
-- **Filters:** stage, place, commitment, checks. Stage, place, AI route, assigned person and the help-area buttons take several choices, and show applications matching any of them (added 29 Dec 2026). **Sort:** oldest, newest, highest score.
+- **Filters:** stage, place, commitment, checks. Stage, place, AI route, assigned person and the help-area buttons take several choices, and show applications matching any of them (added 29 Dec 2026). The All tab also filters by status (In review, Interview, Accepted, Waitlist, Declined), several at once. **Sort:** oldest, newest, highest score. For leads the list opens with the highest AI Score first (changed 29 Dec 2026); reviewers, who never see AI Scores, get the oldest first.
 - **When a search or filter is on:** show "Showing 13 of 28" (28 is the tab's count) and "Clear filters", which keeps the tab and sort.
 - **Help-area buttons:** show a live count for the current tab and filters. Clicking one filters the list; clicking more adds to it.
 - **Places bar:** 60 places from config, showing accepted, then interview, then open.
@@ -189,7 +189,7 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 
 **One assigned person (added 29 Dec 2026):** a lead can assign each application to one team member. The list has an "Assigned to" column (a line on phone cards), showing "-" until someone is, and can be filtered by it. It does not limit who may review, and there is still no queue.
 
-**Sector and segment (added 29 Dec 2026):** anyone on the team sets what a business does (one sector is best, three at most) and who it sells to (B2C, D2C, B2B, Marketplace), on the application page. The list shows them under "What they are building" and filters by both. Local applications only; drafts are not sorted.
+**Sector and segment (added 29 Dec 2026):** anyone on the team sets what a business does (one sector is best, three at most) and who it sells to (B2C, D2C, B2B, Marketplace), on the application page. The list shows them under "What they are building" and filters by both, with a live count beside each choice for the current tab and other filters. Local applications only; drafts are not sorted.
 
 Each review gives three scores from 1 to 4, a recommendation (Accept, Interview, Decline) and a note. All five are required. Save drafts automatically.
 

@@ -13,10 +13,12 @@ import {
   areaCounts,
   buildDraftRows,
   buildListRows,
+  categoryCounts,
   defaultFilters,
   draftProgress,
   HELP_AREA_BUTTONS,
   nextToReview,
+  startingFilters,
   tabCounts,
   TABS,
   visibleRows,
@@ -406,6 +408,21 @@ describe("decisions, reviews and scores", () => {
     ]);
   });
 
+  it("filters by status in the All tab, any of several, and not in the others", () => {
+    const shown = (patch: Partial<ListFilters>) =>
+      visibleRows(decided, { ...defaultFilters, ...patch }).map((r) => r.decision);
+    expect(new Set(shown({ status: ["in_review"] }))).toEqual(new Set(["in_review"]));
+    expect(new Set(shown({ status: ["interview", "accepted"] }))).toEqual(
+      new Set(["interview", "accepted"]),
+    );
+    expect(shown({ tab: "accepted", status: ["interview"] })).toEqual(shown({ tab: "accepted" }));
+  });
+
+  it("opens on the highest AI Score, or the oldest for those who see no AI Scores", () => {
+    expect(startingFilters(true)).toEqual({ ...defaultFilters, sort: "ai" });
+    expect(startingFilters(false)).toEqual({ ...defaultFilters, sort: "old" });
+  });
+
   it("highest score first, and no score (none yet, or hidden) last", () => {
     const order = visibleRows(decided, { ...defaultFilters, sort: "score" }).map((r) => r.score);
     expect(order).toEqual([3.7, 3.2, null, null]);
@@ -501,6 +518,15 @@ describe("sectors and segments", () => {
     expect(found({ segment: ["b2b"] })).toEqual(ids(a));
     expect(found({ segment: ["none"] })).toEqual(ids(b, c));
     expect(found({ sector: ["food"], segment: ["none"] })).toEqual(ids(b));
+  });
+
+  it("counts what each choice would show, within the other filters but not its own", () => {
+    const counts = (key: "sector" | "segment", patch: Partial<ListFilters> = {}) =>
+      categoryCounts(sorted, { ...defaultFilters, ...patch }, key);
+    expect(counts("sector")).toEqual({ food: 2, tourism: 1, none: 1 });
+    expect(counts("sector", { sector: ["tourism"] })).toEqual({ food: 2, tourism: 1, none: 1 });
+    expect(counts("sector", { segment: ["b2b"] })).toEqual({ food: 1 });
+    expect(counts("segment")).toEqual({ d2c: 1, b2b: 1, none: 2 });
   });
 
   it("does not hide drafts, which are not sorted", () => {

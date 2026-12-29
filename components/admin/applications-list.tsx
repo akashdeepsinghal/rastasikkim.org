@@ -35,10 +35,13 @@ import { SECTORS, SEGMENTS } from "@/lib/admin/categories";
 import { phoneQuery } from "@/lib/admin/checks";
 import {
   areaCounts,
+  categoryCounts,
   defaultFilters,
   HELP_AREA_BUTTONS,
   helpAreaLabel,
   placesTaken,
+  startingFilters,
+  STATUS_OPTIONS,
   tabCounts,
   TABS,
   visibleRows,
@@ -75,6 +78,7 @@ const field =
 
 const keys = [
   "tab",
+  "status",
   "stage",
   "place",
   "commitment",
@@ -87,26 +91,26 @@ const keys = [
   "sort",
 ] as const;
 
-function readFilters(search: URLSearchParams): ListFilters {
-  const f: ListFilters = { ...defaultFilters };
+function readFilters(search: URLSearchParams, defaults: ListFilters): ListFilters {
+  const f: ListFilters = { ...defaults };
   for (const key of keys) {
     // A filter with several choices repeats its key: ?stage=selling&stage=growing
     const values = search.getAll(key).filter(Boolean);
     if (values.length === 0) continue;
-    (f as Record<string, unknown>)[key] = Array.isArray(defaultFilters[key]) ? values : values[0];
+    (f as Record<string, unknown>)[key] = Array.isArray(defaults[key]) ? values : values[0];
   }
   // An old link, such as one to My queue (removed 28 Dec 2026).
-  if (!TABS.some((t) => t.key === f.tab)) f.tab = defaultFilters.tab;
+  if (!TABS.some((t) => t.key === f.tab)) f.tab = defaults.tab;
   return f;
 }
 
-function writeUrl(f: ListFilters, programme: string) {
+function writeUrl(f: ListFilters, programme: string, defaults: ListFilters) {
   const params = new URLSearchParams();
   if (programme !== "local") params.set("programme", programme);
   for (const key of keys) {
     const value = f[key];
     if (typeof value !== "string") for (const v of value) params.append(key, v);
-    else if (value !== defaultFilters[key]) params.set(key, value);
+    else if (value !== defaults[key]) params.set(key, value);
   }
   const query = params.toString();
   window.history.replaceState(
@@ -174,8 +178,9 @@ export function ApplicationsList({
   const counts = tabCounts(rows, drafts?.length ?? 0);
   // Reviewers never receive AI Scores; until some are loaded, leads see no empty column.
   const hasAi = rows.some((r) => r.ai !== null);
+  const defaults = startingFilters(hasAi);
   const [chosen, setChosen] = useState<ListFilters>(() => {
-    const f = readFilters(searchParams);
+    const f = readFilters(searchParams, defaults);
     if (f.tab === "draft" && !isLead) f.tab = "all";
     // An old link to someone who has left the team.
     const people = ["me", "none", ...team.map((t) => t.id)];
@@ -183,7 +188,7 @@ export function ApplicationsList({
     if (!hasAi) {
       // A link from a lead: without AI Scores these would hide everything, with no way to see why.
       f.route = [];
-      if (f.sort === "ai" || f.sort === "ai-low") f.sort = defaultFilters.sort;
+      if (f.sort === "ai" || f.sort === "ai-low") f.sort = defaults.sort;
     }
     return f;
   });
@@ -196,10 +201,10 @@ export function ApplicationsList({
     // Next keeps this list's state while another page is open. A search sent from that
     // page covers every application, so it drops the tab and filters left here.
     return openSearchList(() => {
-      setChosen(defaultFilters);
+      setChosen(startingFilters(hasAi));
       setSelected([]);
     });
-  }, []);
+  }, [hasAi]);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [assigning, setAssigning] = useState(false);
@@ -210,7 +215,7 @@ export function ApplicationsList({
     const next = { ...filters, ...patch };
     if (patch.q !== undefined) setSearchText(patch.q);
     setChosen(next);
-    writeUrl(next, programme);
+    writeUrl(next, programme, defaults);
     if (patch.tab) setSelected([]);
   };
 
@@ -236,6 +241,7 @@ export function ApplicationsList({
   const taken = placesTaken(rows);
   const filtered = Boolean(
     filters.q ||
+    (filters.status.length && filters.tab === "all") ||
     filters.stage.length ||
     filters.place.length ||
     filters.commitment ||
@@ -366,7 +372,14 @@ export function ApplicationsList({
             stageOptions={stageOptions}
             ai={hasAi && !onDrafts}
             team={onDrafts ? null : team}
-            categories={programme === "local" && !onDrafts}
+            categories={
+              programme === "local" && !onDrafts
+                ? {
+                    sector: categoryCounts(source, filters, "sector", phone.ids),
+                    segment: categoryCounts(source, filters, "segment", phone.ids),
+                  }
+                : null
+            }
             searchHint={
               programme === "local"
                 ? "Search business, founder, place or phone"
@@ -522,7 +535,7 @@ export function ApplicationsList({
                 filtered || filters.tab !== "all"
                   ? {
                       label: "See all applications",
-                      onClick: () => update({ ...defaultFilters }),
+                      onClick: () => update(defaults),
                     }
                   : undefined
               }
@@ -610,22 +623,24 @@ function Filters({
   ai: boolean;
   /** Who to filter by; null on drafts, which are not assigned. */
   team: TeamOption[] | null;
-  /** Offer the sector and segment filters: sent local applications only. */
-  categories: boolean;
+  /** Counts for the sector and segment filters; null hides them (sent local applications only). */
+  categories: { sector: Record<string, number>; segment: Record<string, number> } | null;
   searchHint: string;
 }) {
   const box = "max-[760px]:min-w-0 max-[760px]:flex-[1_1_140px]";
   const multi = (
     label: string,
-    key: "stage" | "place" | "route" | "assignee" | "sector" | "segment",
+    key: "status" | "stage" | "place" | "route" | "assignee" | "sector" | "segment",
     any: string,
-    options: [string, string][],
+    options: readonly (readonly [string, string])[],
+    counts?: Record<string, number>,
   ) => (
     <MultiFilter
       label={label}
       any={any}
       options={options}
       chosen={filters[key]}
+      counts={counts}
       onChange={(values) => update({ [key]: values } as Partial<ListFilters>)}
       className={cn(field, box, "w-[200px]")}
     />
@@ -658,17 +673,30 @@ function Filters({
         onChange={(e) => update({ q: e.target.value })}
         className={cn(field, "min-w-0 flex-[1_1_260px]")}
       />
+      {filters.tab === "all" ? multi("Status", "status", "Any status", STATUS_OPTIONS) : null}
       {categories
-        ? multi("Sector", "sector", "Any sector", [
-            ...SECTORS.map((o) => [o.value, o.label] as [string, string]),
-            ["none", "Sector not set"],
-          ])
+        ? multi(
+            "Sector",
+            "sector",
+            "Any sector",
+            [
+              ...SECTORS.map((o) => [o.value, o.label] as const),
+              ["none", "Sector not set"] as const,
+            ],
+            categories.sector,
+          )
         : null}
       {categories
-        ? multi("Segment", "segment", "Any segment", [
-            ...SEGMENTS.map((o) => [o.value, o.label] as [string, string]),
-            ["none", "Segment not set"],
-          ])
+        ? multi(
+            "Segment",
+            "segment",
+            "Any segment",
+            [
+              ...SEGMENTS.map((o) => [o.value, o.label] as const),
+              ["none", "Segment not set"] as const,
+            ],
+            categories.segment,
+          )
         : null}
       {multi(
         "Business today",

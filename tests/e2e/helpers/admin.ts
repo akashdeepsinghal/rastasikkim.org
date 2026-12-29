@@ -158,7 +158,11 @@ export async function startAnonymousDraft(context: BrowserContext): Promise<void
 export async function chooseFilter(page: Page, label: string, ...choices: string[]) {
   await page.getByRole("button", { name: new RegExp(`^${label}:`) }).click();
   const popup = page.getByRole("dialog", { name: label });
-  for (const name of choices) await popup.getByRole("checkbox", { name, exact: true }).check();
+  for (const choice of choices) {
+    // Sector and segment choices end with their count in the list: "Food and drink 12".
+    const name = new RegExp(`^${choice.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( ?\\d+)?$`);
+    await popup.getByRole("checkbox", { name }).check();
+  }
   await page.keyboard.press("Escape");
   await expect(popup).toBeHidden();
 }
