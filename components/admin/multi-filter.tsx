@@ -4,6 +4,9 @@ import { Popover } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 
+/** How a filter looks while it narrows the list, the same as the help-area buttons. */
+export const filterInUse = "border-ink bg-ink font-medium text-paper";
+
 /**
  * A filter that takes any number of choices: an application shows if it matches one of
  * them. Looks like the selects beside it, and says the first choice and how many more.
@@ -16,6 +19,7 @@ export function MultiFilter({
   onChange,
   max = Infinity,
   counts,
+  highlight = false,
   className,
 }: {
   label: string;
@@ -28,6 +32,8 @@ export function MultiFilter({
   max?: number;
   /** How many applications each choice has, shown after it. Missing ones say 0. */
   counts?: Readonly<Record<string, number>>;
+  /** Marks it as in use while something is chosen: for filters, not for setting values. */
+  highlight?: boolean;
   className?: string;
 }) {
   // In the order of the options, whatever order they were ticked in.
@@ -41,7 +47,12 @@ export function MultiFilter({
   return (
     <Popover.Root>
       <Popover.Trigger
-        className={cn(className, "flex select-chevron items-center gap-1.5 pr-9 text-left")}
+        data-active={highlight && names.length > 0}
+        className={cn(
+          className,
+          "flex select-chevron items-center gap-1.5 pr-9 text-left",
+          highlight && names.length > 0 && filterInUse,
+        )}
       >
         <span className="sr-only">{`${label}: ${names.join(", ") || any}`}</span>
         <span aria-hidden className="min-w-0 truncate">

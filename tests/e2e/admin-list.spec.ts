@@ -43,6 +43,9 @@ async function openAsLead(page: Page) {
   return lead;
 }
 
+/** The fill of a filter in use: the ink token. */
+const ink = "rgb(31, 26, 23)";
+
 async function search(page: Page, text: string) {
   await page.getByRole("searchbox", { name: "Search applications" }).fill(text);
 }
@@ -223,6 +226,14 @@ test.describe("applications list", () => {
     await chooseFilter(page, "Business today", "Selling regularly", "Growing");
     const both = page.getByRole("button", { name: "Business today: Selling regularly, Growing" });
     await expect(both.getByText("+1", { exact: true })).toBeVisible();
+    // In use, so it stands out; one with nothing chosen does not.
+    await expect(both).toHaveCSS("background-color", ink);
+    await expect(page.getByRole("button", { name: "Based in: Any place" })).not.toHaveCSS(
+      "background-color",
+      ink,
+    );
+    const commitment = page.getByRole("combobox", { name: "Time commitment" });
+    await expect(commitment).not.toHaveCSS("background-color", ink);
     await expect(showing).toHaveText(/^Showing 2 of \d+$/);
     await expect(entry(page, `Multi selling ${n}`)).toBeVisible();
     await expect(entry(page, `Multi growing ${n}`)).toBeVisible();
@@ -245,6 +256,13 @@ test.describe("applications list", () => {
     expect(violations.map((v) => v.id)).toEqual([]);
     await popup.getByRole("button", { name: "Any stage" }).click();
     await expect(showing).toHaveText(/^Showing 3 of \d+$/);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Business today: Any stage" })).not.toHaveCSS(
+      "background-color",
+      ink,
+    );
+    await commitment.selectOption("yes");
+    await expect(commitment).toHaveCSS("background-color", ink);
   });
 
   test("the All tab filters by status, several at once, and other tabs do not", async ({

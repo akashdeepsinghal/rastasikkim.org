@@ -14,7 +14,7 @@ import {
 import { AiCell, aiLine, routeOptions } from "@/components/admin/ai-score";
 import { DraftProgressView, ReminderButton } from "@/components/admin/draft-panel";
 import { Journey } from "@/components/admin/journey";
-import { MultiFilter } from "@/components/admin/multi-filter";
+import { filterInUse, MultiFilter } from "@/components/admin/multi-filter";
 import {
   openSearchList,
   searchHash,
@@ -406,7 +406,7 @@ export function ApplicationsList({
                   }
                   className={cn(
                     "flex min-h-11 shrink-0 items-center gap-2 rounded-button border px-3.5 font-medium whitespace-nowrap",
-                    on ? "border-ink bg-ink text-paper" : "border-[#cfc4b2] hover:bg-cream",
+                    on ? filterInUse : "border-[#cfc4b2] hover:bg-cream",
                   )}
                 >
                   {helpAreaLabel(area)}
@@ -641,6 +641,7 @@ function Filters({
       options={options}
       chosen={filters[key]}
       counts={counts}
+      highlight
       onChange={(values) => update({ [key]: values } as Partial<ListFilters>)}
       className={cn(field, box, "w-[200px]")}
     />
@@ -653,8 +654,15 @@ function Filters({
     <select
       aria-label={label}
       value={filters[key]}
+      // The sort order is always set and hides nothing, so it is never marked.
+      data-active={key !== "sort" && filters[key] !== ""}
       onChange={(e) => update({ [key]: e.target.value } as Partial<ListFilters>)}
-      className={cn(field, box, "select-chevron pr-9")}
+      className={cn(
+        field,
+        box,
+        "select-chevron pr-9",
+        key !== "sort" && filters[key] !== "" && filterInUse,
+      )}
     >
       {options.map(([value, text]) => (
         <option key={value} value={value}>
