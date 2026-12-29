@@ -553,7 +553,7 @@ function FieldEditor({
           {...common}
           value={typeof value === "string" ? value : ""}
           onChange={(e) => set(e.target.value)}
-          className={cn(inputClass, "select-chevron h-11")}
+          className={cn(inputClass, "h-11 select-chevron")}
         >
           <option value="">{spec.optional ? "Not given" : "Choose one"}</option>
           {(spec.options ?? []).map((o) => (
