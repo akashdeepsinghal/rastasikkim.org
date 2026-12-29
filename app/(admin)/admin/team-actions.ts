@@ -2,9 +2,11 @@
 
 import { z } from "zod";
 
+import { loadTeam } from "@/lib/admin/team";
 import { requestOrigin } from "@/lib/auth/origin";
 import { AdminAccessError, requireLead } from "@/lib/auth/team";
 import { sendEmail } from "@/lib/email/send";
+import { teamReminderEmail, teamReminderKey } from "@/lib/email/templates/team-reminder";
 import { teamWelcomeEmail } from "@/lib/email/templates/team-welcome";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +33,8 @@ const changeSchema = z.object({
   /** null takes them off the team. */
   role: roleSchema.nullable(),
 });
+
+const remindSchema = z.array(z.uuid()).min(1).max(200);
 
 async function asLead(): Promise<{ email: string | null; name: string | null } | TeamResult> {
   try {
@@ -151,5 +155,52 @@ export async function changeTeamRole(input: unknown): Promise<TeamResult> {
   return {
     ok: true,
     message: role ? `Now ${roleLabel[role]}.` : "Removed from the team. Their access has ended.",
+  };
+}
+
+/**
+ * Emails the chosen people how to sign in, leaving out anyone who has signed in since
+ * the page loaded. Each person gets at most one reminder a day (see teamReminderKey),
+ * so trying again after a failure reaches only those who were missed.
+ */
+export async function remindTeamMembers(input: unknown): Promise<TeamResult> {
+  const lead = await asLead();
+  if ("ok" in lead) return lead;
+  const parsed = remindSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose at least one person." };
+
+  const chosen = new Set(parsed.data);
+  const people = (await loadTeam()).flatMap(({ id, name, email, lastSignIn }) =>
+    chosen.has(id) && email && !lastSignIn ? [{ id, name, email }] : [],
+  );
+  if (people.length === 0)
+    return { ok: true, message: "Nothing to send: they have signed in or left the team." };
+
+  const adminUrl = `${await requestOrigin()}/admin`;
+  const now = new Date();
+  const missed: string[] = [];
+  // A few at a time, to stay within the email provider's rate limit.
+  for (let i = 0; i < people.length; i += 5) {
+    await Promise.all(
+      people.slice(i, i + 5).map(async ({ id, name, email }) => {
+        const { sent } = await sendEmail({
+          ...teamReminderEmail({ to: email, name, adminUrl }),
+          idempotencyKey: teamReminderKey(id, now),
+        });
+        if (!sent) missed.push(email);
+      }),
+    );
+  }
+
+  const reached = people.length - missed.length;
+  if (missed.length > 0) {
+    return {
+      ok: false,
+      message: `${reached > 0 ? `Reminded ${reached} of ${people.length}. ` : ""}The email did not send to ${missed.join(", ")}. Try again in a moment.`,
+    };
+  }
+  return {
+    ok: true,
+    message: `Reminded ${people.length === 1 ? people[0]!.email : `${people.length} people`}.`,
   };
 }

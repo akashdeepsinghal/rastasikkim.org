@@ -38,6 +38,8 @@ Team roles live in `profiles.roles`: `lead` (reads drafts and sent applications;
 
 It uses `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `.env.local` (the local stack). For the hosted project, pass its URL and secret key in the environment and add `--yes`.
 
+In the app, leads do the same at `/admin/team`. "Send sign-in reminder" there emails people on the team who have never signed in, at most once a day each (the limit is an idempotency key, so the local mail catcher does not apply it).
+
 The local seed creates `lead@rasta.test` (a lead), `reviewer@rasta.test` (a reviewer) and one open test cohort. It never runs against a hosted project.
 
 `pnpm db:seed-fixtures` loads the 24 invented sample applications in `fixtures/applications.sample.json` (22 sent, 2 drafts) into the local database. Run it after `pnpm db:start` or `pnpm db:reset`; running it twice changes nothing.

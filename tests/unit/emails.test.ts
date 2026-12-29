@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { escapeHtml, oneLine } from "@/lib/email/html";
 import { newApplicationAlertEmail } from "@/lib/email/templates/new-application-alert";
+import { teamReminderEmail, teamReminderKey } from "@/lib/email/templates/team-reminder";
 import { teamWelcomeEmail } from "@/lib/email/templates/team-welcome";
 import type { Answers } from "@/lib/forms/engine";
 import { localForm } from "@/lib/forms/local";
@@ -88,6 +89,32 @@ describe("welcome email to a new teammate", () => {
     const { text } = teamWelcomeEmail({ ...input, role: "lead", name: null, addedBy: null });
     expect(text).toMatch(/^Hello,\n/);
     expect(text).toContain("You have been added to the RASTA review team as a lead.");
+  });
+});
+
+describe("reminder to a teammate who has never signed in", () => {
+  const input = {
+    to: "new@example.com",
+    name: "Pema <b>",
+    adminUrl: "https://www.rastasikkim.org/admin",
+  };
+
+  it("says how to sign in, with names escaped", () => {
+    const { to, text, html } = teamReminderEmail(input);
+    expect(to).toBe("new@example.com");
+    expect(text).toContain("have not signed in yet");
+    expect(text).toContain("enter this email address: new@example.com");
+    expect(html).toContain('href="https://www.rastasikkim.org/admin"');
+    expect(html).toContain("Pema &lt;b&gt;");
+    expect(teamReminderEmail({ ...input, name: null }).text).toMatch(/^Hello,\n/);
+  });
+
+  it("uses one key per person per day in India", () => {
+    const night = new Date("2026-12-29T18:00:00Z"); // 11:30 pm in India
+    const nextDay = new Date("2026-12-29T19:00:00Z"); // 12:30 am in India
+    expect(teamReminderKey("a", night)).toBe("rasta-team-reminder-a-2026-12-29");
+    expect(teamReminderKey("a", nextDay)).toBe("rasta-team-reminder-a-2026-12-30");
+    expect(teamReminderKey("b", night)).not.toBe(teamReminderKey("a", night));
   });
 });
 

@@ -3,15 +3,21 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
-import { addTeamMember, changeTeamRole, type TeamResult } from "@/app/(admin)/admin/team-actions";
+import {
+  addTeamMember,
+  changeTeamRole,
+  remindTeamMembers,
+  type TeamResult,
+} from "@/app/(admin)/admin/team-actions";
 import { Button } from "@/components/ui/button";
 import type { TeamRow } from "@/lib/admin/team";
 import type { TeamRole } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 
 /*
- * /admin/team, leads only: add people to the review team, change their role, or
- * take them off it. Every change is checked again in the database.
+ * /admin/team, leads only: add people to the review team, change their role, take
+ * them off it, or remind those who have never signed in. Every change is checked
+ * again in the database.
  */
 
 const field =
@@ -63,6 +69,7 @@ export function TeamManager({ rows, selfId }: { rows: TeamRow[]; selfId: string 
             {plural(rows.length - leads, "reviewer", "reviewers")})
           </span>
         </h2>
+        <RemindMembers people={rows.filter((r) => !r.lastSignIn && r.email && r.id !== selfId)} />
         <ul className="flex flex-col rounded-xl border border-line bg-surface">
           {rows.map((row) => (
             <MemberRow key={row.id} row={row} isSelf={row.id === selfId} />
@@ -228,6 +235,133 @@ function AddMember() {
         </div>
         <Outcome result={result} />
       </form>
+    </section>
+  );
+}
+
+/**
+ * "Send sign-in reminder" lists everyone who has never signed in, all ticked, and
+ * emails them once the lead confirms. Hidden when everyone has signed in.
+ */
+function RemindMembers({ people }: { people: TeamRow[] }) {
+  const ids = { heading: useId(), text: useId() };
+  const [open, setOpen] = useState(false);
+  const [leftOut, setLeftOut] = useState<string[]>([]);
+  const { pending, result, run, clear } = useTeamAction();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const chosen = people.filter((p) => !leftOut.includes(p.id));
+
+  useEffect(() => {
+    if (open) panel.current?.focus();
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    setLeftOut([]);
+    requestAnimationFrame(() => toggle.current?.focus());
+  };
+  const cancel = () => {
+    clear();
+    close();
+  };
+
+  if (people.length === 0) return <Outcome result={result} />;
+
+  if (!open) {
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-ink-soft">
+            {plural(people.length, "person has", "people have")} never signed in.
+          </p>
+          <Button
+            ref={toggle}
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              clear();
+              setOpen(true);
+            }}
+            className="max-sm:w-full"
+          >
+            Send sign-in reminder
+          </Button>
+        </div>
+        <Outcome result={result} />
+      </div>
+    );
+  }
+
+  return (
+    <section
+      ref={panel}
+      tabIndex={-1}
+      aria-labelledby={ids.heading}
+      aria-describedby={ids.text}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !pending) cancel();
+      }}
+      className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 sm:p-6"
+    >
+      <h3 id={ids.heading} className="font-sans font-semibold">
+        Remind people who have never signed in
+      </h3>
+      <p id={ids.text} className="text-ink-soft">
+        We email each person ticked below how to sign in. Nobody gets more than one reminder a day.
+      </p>
+      <ul className="flex flex-col">
+        {people.map((p) => (
+          <li key={p.id}>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1.5">
+              <input
+                type="checkbox"
+                checked={!leftOut.includes(p.id)}
+                disabled={pending}
+                onChange={() =>
+                  setLeftOut((out) =>
+                    out.includes(p.id) ? out.filter((id) => id !== p.id) : [...out, p.id],
+                  )
+                }
+                className="size-5 shrink-0 accent-teal"
+              />
+              <span className="min-w-0 break-words">
+                {p.name ? (
+                  <>
+                    {p.name} <span className="text-ink-soft">{p.email}</span>
+                  </>
+                ) : (
+                  p.email
+                )}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          disabled={pending || chosen.length === 0}
+          onClick={() =>
+            run(
+              () => remindTeamMembers(chosen.map((p) => p.id)),
+              (r) => {
+                if (r.ok) close();
+              },
+            )
+          }
+          className="max-sm:w-full"
+        >
+          {pending
+            ? "Sending…"
+            : chosen.length === 0
+              ? "Send reminder"
+              : `Send to ${plural(chosen.length, "person", "people")}`}
+        </Button>
+        <Button variant="outline" disabled={pending} onClick={cancel} className="max-sm:w-full">
+          Cancel
+        </Button>
+      </div>
+      <Outcome result={result} />
     </section>
   );
 }

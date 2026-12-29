@@ -81,6 +81,42 @@ test.describe("managing the team", () => {
     await expect(main.getByRole("listitem").filter({ hasText: email })).toHaveCount(0);
   });
 
+  test("a lead reminds only the people they choose who have never signed in", async ({ page }) => {
+    const waiting = await createPerson("remind-me", ["reviewer"], `Waiting ${unique()}`);
+    const other = await createPerson("leave-me", ["reviewer"], `Left out ${unique()}`);
+    const me = await signInAs(page, "lead");
+    const main = page.getByRole("main");
+    const mine = await emailsTo(page.request, me.email);
+
+    const open = main.getByRole("button", { name: "Send sign-in reminder" });
+    await open.click();
+    const panel = main.getByRole("region", { name: "Remind people who have never signed in" });
+    await expect(panel.getByRole("checkbox", { name: waiting.email })).toBeChecked();
+    // The lead has signed in, so they are not listed.
+    await expect(panel.getByRole("checkbox", { name: me.email })).toHaveCount(0);
+
+    // Leave out everyone else (other tests add people too).
+    for (const box of await panel.getByRole("checkbox").all()) await box.uncheck();
+    await expect(panel.getByRole("button", { name: "Send reminder" })).toBeDisabled();
+    await panel.getByRole("checkbox", { name: waiting.email }).check();
+    await panel.getByRole("button", { name: "Send to 1 person" }).click();
+    await expect(main.getByRole("status")).toHaveText(`Reminded ${waiting.email}.`);
+    await expect(open).toBeFocused();
+
+    expect(await latestEmailTo(page.request, waiting.email)).toMatchObject({
+      subject: "Reminder: sign in to RASTA Admin",
+      replyTo: [teamInbox],
+    });
+    expect(await emailsTo(page.request, other.email)).toBe(0);
+    expect(await emailsTo(page.request, me.email)).toBe(mine);
+
+    // Escape closes the panel without sending.
+    await open.click();
+    await page.keyboard.press("Escape");
+    await expect(open).toBeFocused();
+    expect(await emailsTo(page.request, waiting.email)).toBe(1);
+  });
+
   test("a lead cannot change their own role", async ({ page }) => {
     const me = await signInAs(page, "lead");
     const mine = page.getByRole("main").getByRole("listitem").filter({ hasText: me.email });
@@ -94,6 +130,7 @@ test.describe("managing the team", () => {
     const main = page.getByRole("main");
     await expect(main.getByText("Only RASTA leads manage the team.")).toBeVisible();
     await expect(main.getByRole("button", { name: "Add someone" })).toHaveCount(0);
+    await expect(main.getByRole("button", { name: "Send sign-in reminder" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Team" })).toHaveCount(0);
   });
 });
