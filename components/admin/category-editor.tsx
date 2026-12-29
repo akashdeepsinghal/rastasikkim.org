@@ -11,9 +11,14 @@ import { cn } from "@/lib/utils";
 const sectorChoices = SECTORS.map((o) => [o.value, o.label] as const);
 const segmentChoices = SEGMENTS.map((o) => [o.value, o.label] as const);
 const trigger =
-  "h-11 w-0 flex-1 rounded-button border border-ink-soft bg-surface px-3 text-app text-ink focus-visible:border-teal";
+  "h-11 w-full max-w-[440px] rounded-button border border-ink-soft bg-surface px-3 text-app text-ink focus-visible:border-teal";
 
-/** What the business does and who it sells to. Anyone on the team sets it; it saves at once. */
+const term = "text-small text-ink-soft sm:pt-3";
+
+/**
+ * What the business does and who it sells to, as rows of the "About the business" list.
+ * Anyone on the team sets it; it saves at once.
+ */
 export function CategoryEditor({ id, categories }: { id: string; categories: Categories }) {
   const router = useRouter();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -33,40 +38,42 @@ export function CategoryEditor({ id, categories }: { id: string; categories: Cat
 
   const failed = message && !message.ok;
   return (
-    <div className="mb-5 flex flex-col gap-2">
-      <div className="flex items-center gap-3">
-        <span aria-hidden className="w-20 shrink-0 font-medium">
-          Sector
-        </span>
-        <MultiFilter
-          label="Sector"
-          any="Not set"
-          options={sectorChoices}
-          chosen={chosen.sectors}
-          max={MAX_SECTORS}
-          onChange={(sectors) => save({ sectors })}
-          className={trigger}
-        />
+    <>
+      <div className="contents">
+        <dt className={term}>Sector</dt>
+        <dd className="min-w-0">
+          <MultiFilter
+            label="Sector"
+            any="Not set"
+            options={sectorChoices}
+            chosen={chosen.sectors}
+            max={MAX_SECTORS}
+            onChange={(sectors) => save({ sectors })}
+            className={trigger}
+          />
+        </dd>
       </div>
-      <div className="flex items-center gap-3">
-        <span aria-hidden className="w-20 shrink-0 font-medium">
-          Segment
-        </span>
-        <MultiFilter
-          label="Segment"
-          any="Not set"
-          options={segmentChoices}
-          chosen={chosen.segments}
-          onChange={(segments) => save({ segments })}
-          className={trigger}
-        />
+      <div className="contents">
+        <dt className={term}>Segment</dt>
+        <dd className="flex min-w-0 flex-col gap-2">
+          <MultiFilter
+            label="Segment"
+            any="Not set"
+            options={segmentChoices}
+            chosen={chosen.segments}
+            onChange={(segments) => save({ segments })}
+            className={trigger}
+          />
+          <p
+            role={failed ? "alert" : "status"}
+            className={cn("text-small", failed ? "font-medium text-error" : "text-ink-soft")}
+          >
+            {pending
+              ? "Saving…"
+              : (message?.text ?? "One sector is best. Add another only if needed.")}
+          </p>
+        </dd>
       </div>
-      <p
-        role={failed ? "alert" : "status"}
-        className={cn("text-small", failed ? "font-medium text-error" : "text-ink-soft")}
-      >
-        {pending ? "Saving…" : (message?.text ?? "One sector is best. Add another only if needed.")}
-      </p>
-    </div>
+    </>
   );
 }

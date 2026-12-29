@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 
 import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-shell";
@@ -97,14 +97,6 @@ async function ApplicationContent({
               aria-label={panel ? "Review" : "Draft"}
               className="min-[1080px]:sticky min-[1080px]:top-4 min-[1080px]:max-h-[calc(100dvh-2rem)] min-[1080px]:overflow-y-auto"
             >
-              {application.categories ? (
-                <CategoryEditor
-                  // Its own state for each application.
-                  key={application.id}
-                  id={application.id}
-                  categories={application.categories}
-                />
-              ) : null}
               {panel ? <ReviewPanel data={panel} /> : null}
               {application.draft ? (
                 <DraftPanel id={application.id} draft={application.draft} off={remindersOff()} />
@@ -214,7 +206,12 @@ function Application({
         <TeamNotes applicationId={a.id} notes={notes} draft={a.draft !== null} />
 
         {a.sections.map((section) => (
-          <Section key={section.id} section={section} whatsappText={whatsappText} />
+          <Section key={section.id} section={section} whatsappText={whatsappText}>
+            {section.id === "business" && a.categories ? (
+              // Its own state for each application.
+              <CategoryEditor key={a.id} id={a.id} categories={a.categories} />
+            ) : null}
+          </Section>
         ))}
 
         <section aria-labelledby="record" className="flex flex-col gap-4 border-t border-line pt-8">
@@ -257,7 +254,16 @@ function Application({
   );
 }
 
-function Section({ section, whatsappText }: { section: SectionView; whatsappText: string | null }) {
+function Section({
+  section,
+  whatsappText,
+  children,
+}: {
+  section: SectionView;
+  whatsappText: string | null;
+  /** More rows after the short answers, such as what the team sets. */
+  children?: ReactNode;
+}) {
   const short = section.fields.filter((f) => f.kind !== "long");
   const long = section.fields.filter((f) => f.kind === "long");
   return (
@@ -268,7 +274,7 @@ function Section({ section, whatsappText }: { section: SectionView; whatsappText
       <h2 id={`section-${section.id}`} className="font-sans text-[22px] font-semibold">
         {section.title}
       </h2>
-      {short.length > 0 ? (
+      {short.length > 0 || children ? (
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,220px)_1fr]">
           {short.map((field) => (
             <FieldRow
@@ -283,6 +289,7 @@ function Section({ section, whatsappText }: { section: SectionView; whatsappText
               <Value field={field} whatsappText={whatsappText} />
             </FieldRow>
           ))}
+          {children}
         </dl>
       ) : null}
       {long.map((field) =>
