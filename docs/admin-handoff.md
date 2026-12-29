@@ -172,12 +172,12 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 
 ## Applications list
 
-- **Tabs:** All, Interview, Accepted, Waitlist, Declined, Unfinished.
+- **Tabs:** All, Interview, Shortlisted (added 29 Dec 2026), Accepted, Waitlist, Declined, Unfinished.
 - **Search:** business, founder, place and phone number (all or part of it, however it is spaced, with or without +91). Phone numbers are matched on the server; only the matching IDs reach the browser. The top bar has the same search on every admin page: on the list the two boxes stay in step, and elsewhere Enter opens the list with the results.
-- **Filters:** stage, place, commitment, checks. Stage, place, AI route, assigned person and the help-area buttons take several choices, and show applications matching any of them (added 29 Dec 2026). The All tab also filters by status (In review, Interview, Accepted, Waitlist, Declined), several at once. A filter in use turns dark, like the help-area buttons. **Sort:** oldest, newest, highest score. For leads the list opens with the highest AI Score first (changed 29 Dec 2026); reviewers, who never see AI Scores, get the oldest first.
+- **Filters:** stage, place, commitment, checks. Stage, place, AI route, assigned person and the help-area buttons take several choices, and show applications matching any of them (added 29 Dec 2026). The All tab also filters by status (In review, Interview, Shortlisted, Accepted, Waitlist, Declined), several at once. A filter in use turns dark, like the help-area buttons. **Sort:** oldest, newest, highest score. For leads the list opens with the highest AI Score first (changed 29 Dec 2026); reviewers, who never see AI Scores, get the oldest first.
 - **When a search or filter is on:** show "Showing 13 of 28" (28 is the tab's count) and "Clear filters", which keeps the tab and sort.
 - **Help-area buttons:** show a live count for the current tab and filters. Clicking one filters the list; clicking more adds to it.
-- **Places bar:** 60 places from config, showing accepted, then interview, then open.
+- **Places bar:** 60 places from config, showing accepted, then shortlisted, then interview, then open.
 - **Bulk actions:** show an undo message after each one.
 - **Below 760px:** the table becomes cards, and the help-area buttons scroll sideways.
 
@@ -206,10 +206,11 @@ Application score: average the three scores in each review, then average the rev
 
 ## Decisions and results
 
-- Decision statuses: `in_review`, `interview`, `accepted`, `waitlisted`, `declined`, `duplicate`.
+- Decision statuses: `in_review`, `interview`, `shortlisted`, `accepted`, `waitlisted`, `declined`, `duplicate`.
+- **Shortlisted (added 29 Dec 2026)** sits between Interview and Accepted. It is a step, not a result: founders never see it, and it takes no place in the cohort. From Interview or Shortlisted, a lead can move on without undoing first.
 - The existing `applications.status` holds `draft` and `submitted`. **Don't store decisions there.** The public `/apply/status` page may show it.
 - A lead confirms each decision and can undo it until release. Log who changed what, and when.
-- Release is planned for 2 January 2027. It stays disabled while anything is In review or Interview.
+- Release is planned for 2 January 2027. It stays disabled while anything is In review, Interview or Shortlisted.
 - On release: confirm the counts, send one email per founder, update the public status, lock decisions. Make sending safe to retry.
 - The result emails are not written yet.
 

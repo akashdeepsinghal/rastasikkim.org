@@ -369,7 +369,14 @@ export async function createAiScore(
 /** Sets a decision directly, as a lead would. */
 export async function setDecision(
   applicationId: string,
-  status: "in_review" | "interview" | "accepted" | "waitlisted" | "declined" | "duplicate",
+  status:
+    | "in_review"
+    | "interview"
+    | "shortlisted"
+    | "accepted"
+    | "waitlisted"
+    | "declined"
+    | "duplicate",
   duplicateOf?: string,
 ) {
   const { error } = await service()
@@ -397,7 +404,7 @@ export async function decideTheRest(type: "local" | "residency") {
     const list = a.application_decisions as unknown as
       { status: string }[] | { status: string } | null;
     const d = Array.isArray(list) ? list[0] : list;
-    return !d || d.status === "in_review" || d.status === "interview";
+    return !d || ["in_review", "interview", "shortlisted"].includes(d.status);
   });
   for (const a of open) await setDecision(a.id, "declined");
 }

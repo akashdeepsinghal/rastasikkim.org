@@ -7,7 +7,7 @@ import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from
 import { setAssignees, setDecisions, type DecisionChange } from "@/app/(admin)/admin/list-actions";
 import { saveReviewDraft, stepAside, submitReview } from "@/app/(admin)/admin/review-actions";
 import { Button } from "@/components/ui/button";
-import { decisionLabels } from "@/lib/admin/list";
+import { decisionLabels, isUndecided } from "@/lib/admin/list";
 import {
   CRITERIA,
   missingAnswers,
@@ -468,10 +468,35 @@ function TeamReviews({ data, onReview }: { data: ReviewPanelData; onReview: (() 
 
 const MOVES: { status: DecisionChange["status"]; label: string }[] = [
   { status: "accepted", label: "Accept" },
+  { status: "shortlisted", label: "Shortlist" },
   { status: "interview", label: "Interview" },
   { status: "waitlisted", label: "Waitlist" },
   { status: "declined", label: "Decline" },
 ];
+
+/** Two to a row; the first takes a whole row when the number is odd. */
+function Moves({
+  moves,
+  onChoose,
+}: {
+  moves: typeof MOVES;
+  onChoose: (status: DecisionChange["status"]) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {moves.map((m, i) => (
+        <button
+          key={m.status}
+          type="button"
+          onClick={() => onChoose(m.status)}
+          className={cn(choice(false), i === 0 && moves.length % 2 === 1 && "col-span-2")}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function Decision({ data }: { data: ReviewPanelData }) {
   const router = useRouter();
@@ -483,13 +508,17 @@ function Decision({ data }: { data: ReviewPanelData }) {
   const status = data.decision.status;
   const business = data.business ?? "this application";
 
-  const decide = (next: DecisionChange["status"]) =>
+  // Interview and Shortlisted are steps on the way, so the next one is offered beside Undo.
+  const moves = MOVES.filter((m) => m.status !== status);
+
+  const decide = (next: DecisionChange["status"], undo = false) =>
     startTransition(async () => {
       setFailure(null);
       const result = await setDecisions([{ id: data.applicationId, status: next }]);
       if (!result.ok) setFailure(result.message);
       else {
-        setPrevious(result.previous[0]?.status ?? "in_review");
+        // After an undo, a second one goes back to In review, not to what was just undone.
+        setPrevious(undo ? null : (result.previous[0]?.status ?? "in_review"));
         setAsking(null);
       }
       router.refresh();
@@ -555,10 +584,11 @@ function Decision({ data }: { data: ReviewPanelData }) {
           <p className="text-ink-soft">
             Only the team can see this until results go out on {results}.
           </p>
+          {isUndecided(status) ? <Moves moves={moves} onChoose={setAsking} /> : null}
           <Button
             variant="outline"
             disabled={pending}
-            onClick={() => decide(previous && previous !== status ? previous : "in_review")}
+            onClick={() => decide(previous && previous !== status ? previous : "in_review", true)}
           >
             Undo decision
           </Button>
@@ -573,18 +603,7 @@ function Decision({ data }: { data: ReviewPanelData }) {
               Founders hear nothing until you release results on {results}.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            {MOVES.map((m) => (
-              <button
-                key={m.status}
-                type="button"
-                onClick={() => setAsking(m.status)}
-                className={choice(false)}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
+          <Moves moves={moves} onChoose={setAsking} />
         </>
       )}
       {failure ? (

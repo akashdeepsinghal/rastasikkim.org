@@ -58,10 +58,17 @@ export async function searchByPhone(input: unknown): Promise<PhoneSearchResult> 
 }
 
 // ---------------------------------------------------------------------------
-// Decisions (Move to interview, Waitlist, and their undo)
+// Decisions (Move to interview, Shortlist, Waitlist, and their undo)
 // ---------------------------------------------------------------------------
 
-const decisionSchema = z.enum(["in_review", "interview", "accepted", "waitlisted", "declined"]);
+const decisionSchema = z.enum([
+  "in_review",
+  "interview",
+  "shortlisted",
+  "accepted",
+  "waitlisted",
+  "declined",
+]);
 const changesSchema = z
   .array(z.object({ id: z.uuid(), status: decisionSchema }))
   .min(1)

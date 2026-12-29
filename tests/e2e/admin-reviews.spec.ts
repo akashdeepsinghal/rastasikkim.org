@@ -189,6 +189,26 @@ test.describe("reviews and decisions", () => {
       page.getByRole("region", { name: "Decision" }).getByRole("button", { name: "Interview" }),
     ).toBeVisible();
     await expect(history).toContainText(`Lead ${n} set the decision to In review`);
+
+    // Shortlisted comes just before Accepted, so accepting is one step from it.
+    const move = async (button: string) => {
+      await page.getByRole("button", { name: button, exact: true }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: button, exact: true })
+        .click();
+    };
+    const main = page.getByRole("main");
+    await move("Shortlist");
+    await expect(main.getByRole("heading", { name: "Shortlisted" })).toBeVisible();
+    await expect(history).toContainText(`Lead ${n} set the decision to Shortlisted`);
+    await move("Accept");
+    await expect(main.getByRole("heading", { name: "Accepted" })).toBeVisible();
+    await page.getByRole("button", { name: "Undo decision" }).click();
+    await expect(main.getByRole("heading", { name: "Shortlisted" })).toBeVisible();
+    await page.getByRole("button", { name: "Undo decision" }).click();
+    await expect(main.getByRole("heading", { name: "Decision", exact: true })).toBeVisible();
+    expect(await applicantStatus(app.id)).toBe("submitted");
   });
 
   test("a reviewer steps aside without being assigned, and leads see why", async ({

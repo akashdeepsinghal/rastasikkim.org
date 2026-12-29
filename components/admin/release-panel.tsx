@@ -10,13 +10,13 @@ import {
 } from "@/app/(admin)/admin/release-actions";
 import { Button } from "@/components/ui/button";
 import type { ReleaseStatus } from "@/lib/admin/applications";
-import type { ListRow } from "@/lib/admin/list";
+import { isUndecided, type ListRow } from "@/lib/admin/list";
 
 /*
  * "Release results" (docs/admin-handoff.md, "Decisions and results"; design: "List
- * release results"). Leads only. Disabled while anything is In review or
- * Interview; on release it confirms the counts, emails each founder once, updates
- * their status page and locks every decision.
+ * release results"). Leads only. Disabled while anything is In review, Interview
+ * or Shortlisted; on release it confirms the counts, emails each founder once,
+ * updates their status page and locks every decision.
  */
 
 type Props = {
@@ -33,7 +33,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` :
 
 function outcomes(rows: ListRow[], release: ReleaseStatus) {
   return {
-    undecided: rows.filter((r) => r.decision === "in_review" || r.decision === "interview").length,
+    undecided: rows.filter((r) => isUndecided(r.decision)).length,
     ...release.toRelease,
   };
 }

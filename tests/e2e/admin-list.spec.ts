@@ -543,6 +543,7 @@ test.describe("applications list", () => {
       /^\d+ Applications? \d+ still in review$/,
       /^\d+ Drafts? Started, not sent yet$/,
       /^\d+ Interview In this round now$/,
+      /^\d+ Shortlisted (One step from accepted|No one yet)$/,
       /^\d+ Accepted \d+ of \d+ places open$/,
     ]);
 

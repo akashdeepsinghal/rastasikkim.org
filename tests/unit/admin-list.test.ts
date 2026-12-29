@@ -17,8 +17,11 @@ import {
   defaultFilters,
   draftProgress,
   HELP_AREA_BUTTONS,
+  isUndecided,
   nextToReview,
+  placesTaken,
   startingFilters,
+  STATUS_OPTIONS,
   tabCounts,
   TABS,
   visibleRows,
@@ -367,6 +370,7 @@ describe("decisions, reviews and scores", () => {
     source(sent[1]!, { reviews_done: 1, score: "3.2" }),
     source(sent[2]!, { decision: "interview" }),
     source(sent[3]!, { decision: "accepted", reviews_done: 2, score: 3.7 }),
+    source(sent[4]!, { decision: "shortlisted" }),
   ]);
 
   it("the next application to review is in review, unreviewed, and not one you stepped aside from", () => {
@@ -406,6 +410,18 @@ describe("decisions, reviews and scores", () => {
     expect(visibleRows(decided, { ...defaultFilters, tab: "accepted" }).map((r) => r.id)).toEqual([
       sent[3]!.id,
     ]);
+    expect(
+      visibleRows(decided, { ...defaultFilters, tab: "shortlisted" }).map((r) => r.id),
+    ).toEqual([sent[4]!.id]);
+  });
+
+  it("shortlisted is a step before accepted: counted on its own, and not decided yet", () => {
+    expect(placesTaken(decided)).toEqual({ accepted: 1, shortlisted: 1, interview: 1 });
+    expect(STATUS_OPTIONS.map(([status]) => status).filter(isUndecided)).toEqual([
+      "in_review",
+      "interview",
+      "shortlisted",
+    ]);
   });
 
   it("filters by status in the All tab, any of several, and not in the others", () => {
@@ -425,7 +441,7 @@ describe("decisions, reviews and scores", () => {
 
   it("highest score first, and no score (none yet, or hidden) last", () => {
     const order = visibleRows(decided, { ...defaultFilters, sort: "score" }).map((r) => r.score);
-    expect(order).toEqual([3.7, 3.2, null, null]);
+    expect(order).toEqual([3.7, 3.2, null, null, null]);
   });
 });
 

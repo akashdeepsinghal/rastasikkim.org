@@ -23,16 +23,22 @@ import { getForm } from "@/lib/forms/registry";
 import { indiaDay } from "@/lib/format";
 
 export type DecisionStatus =
-  "in_review" | "interview" | "accepted" | "waitlisted" | "declined" | "duplicate";
+  "in_review" | "interview" | "shortlisted" | "accepted" | "waitlisted" | "declined" | "duplicate";
 
 export const decisionLabels: Record<DecisionStatus, string> = {
   in_review: "In review",
   interview: "Interview",
+  shortlisted: "Shortlisted",
   accepted: "Accepted",
   waitlisted: "Waitlist",
   declined: "Declined",
   duplicate: "Duplicate",
 };
+
+/** Still on the way to a result: any of these blocks releasing results. */
+export function isUndecided(status: DecisionStatus): boolean {
+  return status === "in_review" || status === "interview" || status === "shortlisted";
+}
 
 /** What the status chip can say: the team's decision, or that it is not sent yet. */
 export type RowStatus = DecisionStatus | "draft";
@@ -338,6 +344,7 @@ export function buildDraftRows(
 export const TABS = [
   { key: "all", label: "All" },
   { key: "interview", label: "Interview" },
+  { key: "shortlisted", label: "Shortlisted" },
   { key: "accepted", label: "Accepted" },
   { key: "waitlisted", label: "Waitlist" },
   { key: "declined", label: "Declined" },
@@ -391,7 +398,7 @@ export function startingFilters(hasAi: boolean): ListFilters {
 
 /** Choices for the status filter. Duplicates are in no tab, so they are not offered. */
 export const STATUS_OPTIONS: readonly (readonly [DecisionStatus, string])[] = (
-  ["in_review", "interview", "accepted", "waitlisted", "declined"] as const
+  ["in_review", "interview", "shortlisted", "accepted", "waitlisted", "declined"] as const
 ).map((s) => [s, decisionLabels[s]]);
 
 /** Duplicates are in no tab: the application that was kept stands for the founder. */
@@ -538,10 +545,16 @@ export function categoryCounts(
   return counts;
 }
 
-/** Accepted and Interview, for the places bar. */
-export function placesTaken(rows: readonly ListRow[]): { accepted: number; interview: number } {
+/** Accepted, Shortlisted and Interview, for the journey and the places bar. */
+export function placesTaken(rows: readonly ListRow[]): {
+  accepted: number;
+  shortlisted: number;
+  interview: number;
+} {
+  const count = (status: DecisionStatus) => rows.filter((r) => r.decision === status).length;
   return {
-    accepted: rows.filter((r) => r.decision === "accepted").length,
-    interview: rows.filter((r) => r.decision === "interview").length,
+    accepted: count("accepted"),
+    shortlisted: count("shortlisted"),
+    interview: count("interview"),
   };
 }

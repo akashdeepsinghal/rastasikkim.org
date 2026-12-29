@@ -934,7 +934,13 @@ export type Database = {
       contact_sender:
         "local_founder" | "founder" | "homestay_owner" | "mentor" | "partner" | "press" | "other";
       decision_status:
-        "in_review" | "interview" | "accepted" | "waitlisted" | "declined" | "duplicate";
+        | "in_review"
+        | "interview"
+        | "shortlisted"
+        | "accepted"
+        | "waitlisted"
+        | "declined"
+        | "duplicate";
       result_email_state: "pending" | "sending" | "sent" | "failed" | "no_email";
       review_recommendation: "accept" | "interview" | "decline";
     };
@@ -1076,6 +1082,7 @@ export const Constants = {
       decision_status: [
         "in_review",
         "interview",
+        "shortlisted",
         "accepted",
         "waitlisted",
         "declined",

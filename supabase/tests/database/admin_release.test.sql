@@ -1,13 +1,13 @@
 -- Releasing results (migration 20261218135741_admin_release.sql). Run with `pnpm db:test`.
 --
--- Release is blocked while anything is In review or Interview; it locks decisions,
+-- Release is blocked while anything is In review, Interview or Shortlisted; it locks decisions,
 -- updates what applicants see and queues one email per founder, never two, however
 -- often it runs. Uses the `host` type so the local sample data does not block it.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(35);
+select plan(36);
 
 -- Start from no homestay applications (rolled back at the end).
 delete from public.applications where type = 'host';
@@ -98,6 +98,11 @@ insert into public.application_decisions (application_id, status)
 values ('eb000000-0000-4000-8000-000000000002', 'interview');
 select throws_ok($$ select public.admin_release_results('host') $$, 'P0001',
   '1 application still needs a decision.', 'release is blocked while an application is at Interview');
+
+update public.application_decisions set status = 'shortlisted'
+where application_id = 'eb000000-0000-4000-8000-000000000002';
+select throws_ok($$ select public.admin_release_results('host') $$, 'P0001',
+  '1 application still needs a decision.', 'release is blocked while an application is Shortlisted');
 
 update public.application_decisions set status = 'in_review'
 where application_id = 'eb000000-0000-4000-8000-000000000002';

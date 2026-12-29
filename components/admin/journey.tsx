@@ -8,6 +8,7 @@ type Props = {
   /** Leads only; null for reviewers, who never see drafts. */
   drafts: number | null;
   interview: number;
+  shortlisted: number;
   accepted: number;
   /** Places in the cohort; null for a programme without a set number. */
   places: number | null;
@@ -17,7 +18,7 @@ type Props = {
 
 /**
  * Where everyone is, in the order founders move: applications (plus drafts not sent
- * yet), then interview, then accepted. A later stage takes its status colour (the
+ * yet), then interview, then shortlisted, then accepted. A later stage takes its status colour (the
  * same as its chip and the places bar) once someone reaches it.
  */
 export function Journey({
@@ -25,6 +26,7 @@ export function Journey({
   inReview,
   drafts,
   interview,
+  shortlisted,
   accepted,
   places,
   onOpen,
@@ -35,11 +37,11 @@ export function Journey({
       className={cn(
         "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2 min-[761px]:gap-3",
         drafts === null
-          ? "min-[761px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]"
-          : "min-[761px]:grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]",
+          ? "min-[961px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]"
+          : "min-[961px]:grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]",
       )}
     >
-      <div className="relative col-span-3 flex min-[761px]:col-span-1">
+      <div className="relative col-span-3 flex min-[961px]:col-span-1">
         <Tile
           count={applications}
           label={applications === 1 ? "Application" : "Applications"}
@@ -68,7 +70,7 @@ export function Journey({
           </>
         ) : null}
       </div>
-      <Arrow className="col-span-3 rotate-90 min-[761px]:col-span-1 min-[761px]:rotate-0" />
+      <Arrow className="col-span-3 rotate-90 min-[961px]:col-span-1 min-[961px]:rotate-0" />
       <Tile
         count={interview}
         label="Interview"
@@ -80,6 +82,16 @@ export function Journey({
       />
       <Arrow />
       <Tile
+        count={shortlisted}
+        label="Shortlisted"
+        note={shortlisted > 0 ? "One step from accepted" : "No one yet"}
+        onClick={() => onOpen("shortlisted")}
+        className={
+          shortlisted > 0 ? "border-[#ecd0cb] bg-[#ecd0cb] text-wine" : "border-line bg-surface"
+        }
+      />
+      <Arrow className="col-span-3 rotate-90 min-[961px]:col-span-1 min-[961px]:rotate-0" />
+      <Tile
         count={accepted}
         label="Accepted"
         note={
@@ -90,7 +102,10 @@ export function Journey({
               : "No one yet"
         }
         onClick={() => onOpen("accepted")}
-        className={accepted > 0 ? "border-wine bg-wine text-paper" : "border-line bg-surface"}
+        className={cn(
+          "col-span-3 min-[961px]:col-span-1",
+          accepted > 0 ? "border-wine bg-wine text-paper" : "border-line bg-surface",
+        )}
       />
     </section>
   );

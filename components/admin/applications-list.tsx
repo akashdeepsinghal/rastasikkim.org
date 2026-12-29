@@ -439,6 +439,9 @@ export function ApplicationsList({
               <BulkButton disabled={pending} onClick={() => decide("interview", "Interview")}>
                 Move to interview
               </BulkButton>
+              <BulkButton disabled={pending} onClick={() => decide("shortlisted", "Shortlisted")}>
+                Shortlist
+              </BulkButton>
               <BulkButton disabled={pending} onClick={() => decide("waitlisted", "Waitlist")}>
                 Waitlist
               </BulkButton>
@@ -562,10 +565,12 @@ export function ApplicationsList({
 function PlacesBar({
   places,
   accepted,
+  shortlisted,
   interview,
 }: {
   places: number;
   accepted: number;
+  shortlisted: number;
   interview: number;
 }) {
   return (
@@ -580,7 +585,13 @@ function PlacesBar({
             key={i}
             className={cn(
               "h-7 rounded-[3px]",
-              i < accepted ? "bg-wine" : i < accepted + interview ? "bg-saffron" : "bg-line",
+              i < accepted
+                ? "bg-wine"
+                : i < accepted + shortlisted
+                  ? "bg-[#b8706a]"
+                  : i < accepted + shortlisted + interview
+                    ? "bg-saffron"
+                    : "bg-line",
             )}
           />
         ))}
@@ -588,9 +599,11 @@ function PlacesBar({
       <p className="flex flex-wrap gap-x-6 gap-y-1.5">
         <strong className="font-semibold">
           {accepted} of {places} places filled
+          {shortlisted > 0 ? `, ${shortlisted} shortlisted` : ""}
           {interview > 0 ? `, ${interview} at interview` : ""}
         </strong>
         <Legend className="bg-wine">Accepted</Legend>
+        <Legend className="bg-[#b8706a]">Shortlisted</Legend>
         <Legend className="bg-saffron">Interview</Legend>
         <Legend className="bg-line">Open</Legend>
       </p>

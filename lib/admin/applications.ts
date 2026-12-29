@@ -18,7 +18,7 @@ import { createClient } from "@/lib/supabase/server";
 
 /** Leads only: whether results can go out, and how the last release went. */
 export type ReleaseStatus = {
-  /** Decisions not yet released, by outcome (In review and Interview block release). */
+  /** Decisions not yet released, by outcome (In review, Interview and Shortlisted block release). */
   unreleased: number;
   toRelease: { accepted: number; waitlisted: number; declined: number; duplicates: number };
   latest: null | {

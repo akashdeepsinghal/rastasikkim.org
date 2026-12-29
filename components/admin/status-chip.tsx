@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 const chip: Record<RowStatus, string> = {
   in_review: "bg-cream text-ink",
   interview: "bg-[#f6dfae] text-[#4d2f00]",
+  shortlisted: "bg-[#ecd0cb] text-wine",
   accepted: "bg-wine text-paper",
   waitlisted: "bg-[#d5e5e5] text-[#1b4a4d]",
   declined: "bg-line text-[#4a423d]",
