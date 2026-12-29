@@ -336,6 +336,69 @@ test.describe("applications list", () => {
     await context.close();
   });
 
+  test("a reviewer sets a sector and segments, and the list shows and filters by them", async ({
+    page,
+    browser,
+  }) => {
+    const n = unique();
+    const app = await createSentApplication("sorted", {
+      business: { businessName: `Sorted Biz ${n}`, building: "Honey" },
+    });
+    await createSentApplication("unsorted", { business: { businessName: `Unsorted Biz ${n}` } });
+    const reviewer = await createPerson("reviewer-sorts", ["reviewer"], `Dee ${n}`);
+    await page.goto(`/admin/applications/${app.id}`);
+    await signInToAdmin(page, reviewer.email);
+
+    const saved = page.getByRole("status").filter({ hasText: "Saved." });
+    await chooseFilter(page, "Sector", "Food and drink");
+    await expect(saved).toBeVisible();
+    // Ticked one after the other, without waiting for the first to save.
+    await chooseFilter(
+      page,
+      "Segment",
+      "D2C: its own product, straight to customers",
+      "B2B: to businesses, shops, hotels or farmers",
+    );
+    await expect(saved).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Sector: Food and drink" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Segment: D2C.*B2B/ })).toBeVisible();
+
+    // Three sectors at most.
+    await chooseFilter(page, "Sector", "Tourism and hospitality", "Fashion, beauty and jewellery");
+    await page.getByRole("button", { name: /^Sector:/ }).click();
+    const sectors = page.getByRole("dialog", { name: "Sector" });
+    await expect(sectors.getByRole("checkbox", { name: "Health and wellness" })).toBeDisabled();
+    await sectors.getByRole("checkbox", { name: "Tourism and hospitality" }).uncheck();
+    await sectors.getByRole("checkbox", { name: "Fashion, beauty and jewellery" }).uncheck();
+    await page.keyboard.press("Escape");
+    await expect(saved).toBeVisible();
+
+    await page.goto("/admin");
+    await search(page, n);
+    await expect(entry(page, `Sorted Biz ${n}`)).toContainText("Food and drink · D2C, B2B");
+    await chooseFilter(page, "Sector", "Food and drink", "Health and wellness");
+    await expect(entry(page, `Sorted Biz ${n}`)).toBeVisible();
+    await expect(page.getByText(`Unsorted Biz ${n}`)).toHaveCount(0);
+    await expect(page).toHaveURL(/sector=food&sector=health/);
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await search(page, n);
+    await chooseFilter(page, "Segment", "Segment not set");
+    await expect(entry(page, `Unsorted Biz ${n}`)).toBeVisible();
+    await expect(page.getByText(`Sorted Biz ${n}`, { exact: true })).toHaveCount(0);
+
+    // Leads see who did it.
+    const context = await browser.newContext();
+    const leadPage = await context.newPage();
+    const lead = await createPerson("lead-sorted", ["lead"]);
+    await leadPage.goto(`/admin/applications/${app.id}`);
+    await signInToAdmin(leadPage, lead.email);
+    await expect(
+      leadPage.getByText(`Dee ${n} set the category: Food and drink · D2C, B2B`).first(),
+    ).toBeVisible();
+    await context.close();
+  });
+
   test("there is no queue: a reviewer opens on All, and sees one review without its score", async ({
     page,
   }) => {

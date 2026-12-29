@@ -6,6 +6,8 @@ import {
   type AnswerEditRow,
   type SectionView,
 } from "@/lib/admin/application-view";
+import { noCategories, type Categories } from "@/lib/admin/categories";
+import { loadCategories } from "@/lib/admin/category-data";
 import { checksFor, normaliseEmail, phoneKey, type Check } from "@/lib/admin/checks";
 import { longAnswer } from "@/lib/admin/display";
 import { draftProgress, type DecisionStatus, type DraftProgress } from "@/lib/admin/list";
@@ -46,6 +48,8 @@ export type ApplicationDetail = {
   twin: TwinView | null;
   /** Leads only, for sent local applications that are not duplicates. */
   ai: AiDetail | null;
+  /** For sent local applications that are not duplicates; the residency form asks for a sector. */
+  categories: Categories | null;
 };
 
 function str(answers: Answers, step: string, field: string): string | null {
@@ -189,6 +193,11 @@ export async function loadApplication(
         })
       : null;
 
+  const categories =
+    local && !draft && decision !== "duplicate"
+      ? ((await loadCategories(app.id)).get(app.id) ?? noCategories)
+      : null;
+
   const editedAfter =
     app.submitted_at !== null && Date.parse(app.answers_updated_at) > Date.parse(app.submitted_at);
   // Since 18 Dec 2026 only leads change sent answers; their last change sets answers_updated_at.
@@ -248,5 +257,6 @@ export async function loadApplication(
     ],
     twin,
     ai,
+    categories,
   };
 }

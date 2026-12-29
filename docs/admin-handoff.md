@@ -165,7 +165,7 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 
 | Action | Reviewer | Lead |
 |---|---|---|
-| Read submitted applications, score, add notes | Yes | Yes |
+| Read submitted applications, score, add notes, set sector and segment | Yes | Yes |
 | Assign, decide, mark duplicates, bulk actions | No | Yes |
 | See unfinished applications and send reminders | No | Yes |
 | Release results | No | Yes |
@@ -188,6 +188,8 @@ Checks tell reviewers what to look at. They never change a score, a status or th
 **Open reviews (changed 28 Dec 2026):** the team dropped "My queue", assigning reviewers and the two-reviewer rule. Anyone on the team can review any sent application, and one review is enough. Anyone can also add any number of team notes. The design still shows the queue.
 
 **One assigned person (added 29 Dec 2026):** a lead can assign each application to one team member. The list has an "Assigned to" column (a line on phone cards), showing "-" until someone is, and can be filtered by it. It does not limit who may review, and there is still no queue.
+
+**Sector and segment (added 29 Dec 2026):** anyone on the team sets what a business does (one sector is best, three at most) and who it sells to (B2C, D2C, B2B, Marketplace), on the application page. The list shows them under "What they are building" and filters by both. Local applications only; drafts are not sorted.
 
 Each review gives three scores from 1 to 4, a recommendation (Accept, Interview, Decline) and a note. All five are required. Save drafts automatically.
 
@@ -217,6 +219,7 @@ Application score: average the three scores in each review, then average the rev
 team_members   user_id, email, name, role (reviewer | lead), active
 assignments    application_id, reviewer_id, stepped_aside_at (only who stepped aside)
 assignees      application_id, assignee_id, assigned_by, assigned_at (one per application)
+categories     application_id, sectors, segments, set_by, set_at (one per application)
 reviews        application_id, reviewer_id, founder, business, fit,
                recommendation, note, submitted_at
 notes          application_id, author_id, body, created_at

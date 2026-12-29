@@ -31,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SECTORS, SEGMENTS } from "@/lib/admin/categories";
 import { phoneQuery } from "@/lib/admin/checks";
 import {
   areaCounts,
@@ -81,6 +82,8 @@ const keys = [
   "area",
   "route",
   "assignee",
+  "sector",
+  "segment",
   "sort",
 ] as const;
 
@@ -239,6 +242,8 @@ export function ApplicationsList({
     filters.check ||
     (filters.route.length && !onDrafts) ||
     (filters.assignee.length && !onDrafts) ||
+    (filters.sector.length && !onDrafts) ||
+    (filters.segment.length && !onDrafts) ||
     filters.area.length,
   );
   const tabs = TABS.filter((t) => t.key !== "draft" || isLead);
@@ -361,6 +366,7 @@ export function ApplicationsList({
             stageOptions={stageOptions}
             ai={hasAi && !onDrafts}
             team={onDrafts ? null : team}
+            categories={programme === "local" && !onDrafts}
             searchHint={
               programme === "local"
                 ? "Search business, founder, place or phone"
@@ -594,6 +600,7 @@ function Filters({
   stageOptions,
   ai,
   team,
+  categories,
   searchHint,
 }: {
   filters: ListFilters;
@@ -603,12 +610,14 @@ function Filters({
   ai: boolean;
   /** Who to filter by; null on drafts, which are not assigned. */
   team: TeamOption[] | null;
+  /** Offer the sector and segment filters: sent local applications only. */
+  categories: boolean;
   searchHint: string;
 }) {
   const box = "max-[760px]:min-w-0 max-[760px]:flex-[1_1_140px]";
   const multi = (
     label: string,
-    key: "stage" | "place" | "route" | "assignee",
+    key: "stage" | "place" | "route" | "assignee" | "sector" | "segment",
     any: string,
     options: [string, string][],
   ) => (
@@ -649,6 +658,18 @@ function Filters({
         onChange={(e) => update({ q: e.target.value })}
         className={cn(field, "min-w-0 flex-[1_1_260px]")}
       />
+      {categories
+        ? multi("Sector", "sector", "Any sector", [
+            ...SECTORS.map((o) => [o.value, o.label] as [string, string]),
+            ["none", "Sector not set"],
+          ])
+        : null}
+      {categories
+        ? multi("Segment", "segment", "Any segment", [
+            ...SEGMENTS.map((o) => [o.value, o.label] as [string, string]),
+            ["none", "Segment not set"],
+          ])
+        : null}
       {multi(
         "Business today",
         "stage",
@@ -919,6 +940,9 @@ function Rows({
                   </th>
                   <td className={cn(td, bg)}>
                     <span className="line-clamp-3">{row.building ?? "Not given"}</span>
+                    {row.categoryLine ? (
+                      <span className="mt-1 block text-ink-soft">{row.categoryLine}</span>
+                    ) : null}
                   </td>
                   <td className={cn(td, bg)}>
                     <span className="block">{row.stageLabel ?? "Not given"}</span>
@@ -988,6 +1012,9 @@ function Rows({
                   {[row.founder ?? "Name not given", row.place].filter(Boolean).join(", ")}
                 </span>
                 {row.building ? <span className="line-clamp-3">{row.building}</span> : null}
+                {row.categoryLine ? (
+                  <span className="text-ink-soft">{row.categoryLine}</span>
+                ) : null}
                 <span className="flex flex-wrap gap-x-3.5 gap-y-0.5 text-ink-soft">
                   {row.stageLabel ? <span>{row.stageLabel}</span> : null}
                   {row.sizeAndAge ? <span>{row.sizeAndAge}</span> : null}

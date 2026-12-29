@@ -3,6 +3,7 @@ import "server-only";
 import { phoneMatches } from "@/lib/admin/checks";
 import { loadAiSources } from "@/lib/admin/ai-scores";
 import { loadAssignees, loadTeamOptions } from "@/lib/admin/assignees";
+import { loadCategories } from "@/lib/admin/category-data";
 import {
   buildDraftRows,
   buildListRows,
@@ -52,7 +53,7 @@ export async function loadApplicationList(
   type: ApplicationType,
 ): Promise<ApplicationList> {
   const supabase = await createClient();
-  const [list, drafts, team, assignees, unreleased, latest, ai] = await Promise.all([
+  const [list, drafts, team, assignees, categories, unreleased, latest, ai] = await Promise.all([
     supabase.rpc("admin_application_list", { p_type: type }),
     member.isLead
       ? supabase
@@ -63,6 +64,7 @@ export async function loadApplicationList(
       : Promise.resolve({ data: null, error: null }),
     loadTeamOptions(member),
     loadAssignees(member),
+    loadCategories(),
     member.isLead
       ? supabase
           .from("application_decisions")
@@ -118,6 +120,7 @@ export async function loadApplicationList(
       ((list.data ?? []) as ListSource[]).map((s) => ({
         ...s,
         assignee: assignees.get(s.id),
+        categories: categories.get(s.id),
         ...(ai && ai !== "failed" ? { ai: ai.get(s.id) } : {}),
       })),
     ),

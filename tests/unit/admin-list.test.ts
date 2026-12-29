@@ -472,3 +472,49 @@ describe("reminders stop when applications close", () => {
     expect(applicationsCloseAt("[TBC: application deadline]")).toBeNull();
   });
 });
+
+describe("sectors and segments", () => {
+  const [a, b, c] = sent;
+  const sorted = buildListRows("local", [
+    source(a!, { categories: { sectors: ["food"], segments: ["d2c", "b2b"] } }),
+    source(b!, { categories: { sectors: ["food", "tourism"], segments: [] } }),
+    source(c!),
+  ]);
+  const found = (patch: Partial<ListFilters>) =>
+    visibleRows(sorted, { ...defaultFilters, ...patch })
+      .map((r) => r.id)
+      .sort();
+  const ids = (...list: (FixtureRow | undefined)[]) => list.map((r) => r!.id).sort();
+
+  it("says them in one line, and nothing until they are set", () => {
+    expect(sorted.map((r) => r.categoryLine)).toEqual([
+      "Food and drink · D2C, B2B",
+      "Food and drink, Tourism and hospitality",
+      null,
+    ]);
+  });
+
+  it("filters by any of the chosen ones, and by not set", () => {
+    expect(found({ sector: ["food"] })).toEqual(ids(a, b));
+    expect(found({ sector: ["tourism", "health"] })).toEqual(ids(b));
+    expect(found({ sector: ["none"] })).toEqual(ids(c));
+    expect(found({ segment: ["b2b"] })).toEqual(ids(a));
+    expect(found({ segment: ["none"] })).toEqual(ids(b, c));
+    expect(found({ sector: ["food"], segment: ["none"] })).toEqual(ids(b));
+  });
+
+  it("does not hide drafts, which are not sorted", () => {
+    const rowsOf = buildDraftRows(
+      "local",
+      drafts.map((d) => ({
+        id: d.id,
+        created_at: d.created_at,
+        answers: answersOf(d),
+        answers_updated_at: d.created_at,
+        application_reminders: [],
+      })),
+    );
+    const shown = visibleRows(rowsOf, { ...defaultFilters, tab: "draft", sector: ["food"] });
+    expect(shown).toHaveLength(drafts.length);
+  });
+});

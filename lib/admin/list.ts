@@ -16,6 +16,7 @@ import {
   type CheckKey,
   type PlaceStatus,
 } from "@/lib/admin/checks";
+import { categoryLine, noCategories, type Categories } from "@/lib/admin/categories";
 import { aiScore, type AiConfidence, type AiRatings, type AiRoute } from "@/lib/admin/ai-score";
 import type { Answers, ApplicationType, Option } from "@/lib/forms/engine";
 import { getForm } from "@/lib/forms/registry";
@@ -66,6 +67,8 @@ export type ListSource = {
   ai?: AiSource;
   /** From application_assignees; missing when nobody is assigned. */
   assignee?: Assignee;
+  /** From application_categories; missing when the team has not sorted it. */
+  categories?: Categories;
 };
 
 export type ListRow = {
@@ -97,6 +100,10 @@ export type ListRow = {
   ai: ListAi | null;
   /** Null when nobody is assigned. */
   assignee: Assignee | null;
+  /** What it does and who it sells to; both empty until the team sorts it. */
+  categories: Categories;
+  /** "Food and drink · D2C, B2B" */
+  categoryLine: string | null;
   sentAt: string;
   /** "13 Dec", India time */
   sentLabel: string;
@@ -221,6 +228,8 @@ export function buildListRows(type: ApplicationType, sources: readonly ListSourc
       score: score !== null && Number.isFinite(score) ? score : null,
       ai: listAi(s, answers),
       assignee: s.assignee ?? null,
+      categories: s.categories ?? noCategories,
+      categoryLine: s.categories ? categoryLine(s.categories) : null,
       sentAt,
       sentLabel: sentDay.format(new Date(sentAt)),
       draft: null,
@@ -350,6 +359,9 @@ export type ListFilters = {
   route: readonly AiRoute[];
   /** "me", "none" (nobody is assigned) or a team member's id. */
   assignee: readonly string[];
+  /** Values from lib/admin/categories.ts, or "none" (not sorted yet). */
+  sector: readonly string[];
+  segment: readonly string[];
   /** "ai" is the highest AI Score first, "ai-low" the lowest. */
   sort: "old" | "new" | "score" | "ai" | "ai-low";
 };
@@ -364,6 +376,8 @@ export const defaultFilters: ListFilters = {
   area: [],
   route: [],
   assignee: [],
+  sector: [],
+  segment: [],
   sort: "old",
 };
 
@@ -399,6 +413,12 @@ export function nextToReview(rows: readonly ListSource[], currentId: string): st
 export type PhoneHits = ReadonlySet<string>;
 const noHits: PhoneHits = new Set();
 
+/** True when nothing is chosen, one of the choices is set, or "none" is chosen and nothing is set. */
+function matchesAny(choices: readonly string[], set: readonly string[]): boolean {
+  if (choices.length === 0) return true;
+  return set.length === 0 ? choices.includes("none") : set.some((v) => choices.includes(v));
+}
+
 function matches(row: ListRow, f: ListFilters, phoneHits: PhoneHits): boolean {
   const q = f.q.trim().toLowerCase();
   if (
@@ -421,6 +441,11 @@ function matches(row: ListRow, f: ListFilters, phoneHits: PhoneHits): boolean {
   if (f.assignee.length > 0 && !row.draft) {
     const id = row.assignee?.id ?? "none";
     if (!f.assignee.some((who) => (who === "me" ? row.assignee?.me : who === id))) return false;
+  }
+  // Nor sorted.
+  if (!row.draft) {
+    const { sectors, segments } = row.categories;
+    if (!matchesAny(f.sector, sectors) || !matchesAny(f.segment, segments)) return false;
   }
   return true;
 }

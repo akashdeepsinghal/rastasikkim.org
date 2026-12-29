@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { factText } from "@/content/facts";
 import { findByPhone } from "@/lib/admin/applications";
+import { MAX_SECTORS, SECTORS, SEGMENTS, tidy } from "@/lib/admin/categories";
 import { phoneQuery } from "@/lib/admin/checks";
 import { remindersOff } from "@/lib/admin/deadline";
 import { requestOrigin } from "@/lib/auth/origin";
@@ -15,7 +16,8 @@ import { formPath } from "@/lib/forms/registry";
 import { createClient } from "@/lib/supabase/server";
 
 /*
- * Actions on the applications list: lead-only, except searching by phone number. Each
+ * Actions on the applications list: lead-only, except searching by phone number and
+ * setting categories, which are for the whole team. Each
  * checks the caller on the server, and row-level security checks again in the database.
  */
 
@@ -182,6 +184,44 @@ export async function setAssignees(input: unknown): Promise<AssignResult> {
     previous: changes.map((c) => ({ id: c.id, assigneeId: current.get(c.id) ?? null })),
     skipped: parsed.data.length - allowed.length,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Categories: what the business does, and who it sells to
+// ---------------------------------------------------------------------------
+
+const known = (options: readonly { value: string }[]) =>
+  z.array(z.string().refine((v) => options.some((o) => o.value === v))).max(options.length);
+const categoriesSchema = z.object({
+  id: z.uuid(),
+  sectors: known(SECTORS).max(MAX_SECTORS),
+  segments: known(SEGMENTS),
+});
+
+export type CategoriesResult = { ok: true } | Failure;
+
+/** Anyone on the team sorts a sent application. Empty lists mean not sorted. */
+export async function setCategories(input: unknown): Promise<CategoriesResult> {
+  try {
+    await requireTeamMember();
+  } catch (error) {
+    if (error instanceof AdminAccessError) return { ok: false, message: error.message };
+    throw error;
+  }
+  const parsed = categoriesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose from the list and try again." };
+  const { id, sectors, segments } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.from("application_categories").upsert(
+    {
+      application_id: id,
+      sectors: tidy(SECTORS, sectors),
+      segments: tidy(SEGMENTS, segments),
+    },
+    { onConflict: "application_id" },
+  );
+  if (error) return { ok: false, message: "We could not save that. Try again." };
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------

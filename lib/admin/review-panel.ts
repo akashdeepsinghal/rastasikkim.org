@@ -1,6 +1,7 @@
 import "server-only";
 
 import { factText } from "@/content/facts";
+import { categoryLine, noCategories, type Categories } from "@/lib/admin/categories";
 import { loadAssignees, loadTeamOptions } from "@/lib/admin/assignees";
 import {
   decisionLabels,
@@ -236,6 +237,10 @@ function describe(
       return `${actor} assigned it to ${nameOf(after.assignee_id)}`;
     case "assignee.removed":
       return `${nameOf(before.assignee_id)} is no longer assigned`;
+    case "categories.set": {
+      const line = categoryLine({ ...noCategories, ...(h.after as Partial<Categories>) });
+      return line ? `${actor} set the category: ${line}` : `${actor} cleared the category`;
+    }
     // Reviewer assignments are from before 28 Dec 2026. Now a row only says who stepped aside.
     case "assignment.insert":
       return after.stepped_aside_at

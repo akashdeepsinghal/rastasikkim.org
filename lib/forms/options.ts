@@ -2,7 +2,7 @@ import { DESKS, TRACKS } from "@/content/framework";
 import type { Option } from "@/lib/forms/engine";
 
 // Option lists shared by the application forms. These are form choices, not facts.
-// The sector list is a working list for the team to review before launch.
+// The team agreed the sector list on 29 Dec 2026, from what local founders wrote.
 
 const slug = (label: string) =>
   label
@@ -13,20 +13,24 @@ const slug = (label: string) =>
 export const deskOptions: readonly Option[] = DESKS.map((d) => ({ value: slug(d), label: d }));
 export const trackOptions: readonly Option[] = TRACKS.map((t) => ({ value: slug(t), label: t }));
 
-/** Same list for the residency and local founder forms, and later the startup directory. */
+/** For the residency form and the team's sorting in /admin, and later the startup directory. */
 export const sectorOptions: readonly Option[] = [
-  { value: "agri-food", label: "Agriculture and food" },
-  { value: "climate", label: "Climate, energy and environment" },
-  { value: "consumer", label: "Consumer products and retail" },
-  { value: "crafts", label: "Crafts, textiles and manufacturing" },
-  { value: "education", label: "Education" },
-  { value: "finance", label: "Finance and fintech" },
+  { value: "food", label: "Food and drink" },
+  { value: "farming", label: "Farming and farm supplies" },
+  { value: "tourism", label: "Tourism and hospitality" },
+  { value: "crafts", label: "Handicrafts and gifts" },
+  { value: "fashion", label: "Fashion, beauty and jewellery" },
+  { value: "retail", label: "Retail and distribution" },
+  { value: "software", label: "Software and tech" },
+  { value: "transport", label: "Transport and vehicles" },
+  { value: "construction", label: "Construction and materials" },
   { value: "health", label: "Health and wellness" },
-  { value: "hospitality", label: "Hospitality and travel" },
-  { value: "media", label: "Media, content and creators" },
-  { value: "software", label: "Software and AI" },
-  { value: "services", label: "Professional services" },
-  { value: "social", label: "Social impact" },
+  { value: "education", label: "Education and community" },
+  {
+    value: "services",
+    label: "Services (cleaning, events, marketing, finance)",
+    short: "Services",
+  },
   { value: "other", label: "Other" },
 ];
 

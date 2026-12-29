@@ -14,6 +14,7 @@ export function MultiFilter({
   options,
   chosen,
   onChange,
+  max = Infinity,
   className,
 }: {
   label: string;
@@ -22,6 +23,8 @@ export function MultiFilter({
   options: readonly (readonly [value: string, label: string])[];
   chosen: readonly string[];
   onChange: (chosen: string[]) => void;
+  /** The most choices at once. The rest cannot be ticked until one is taken off. */
+  max?: number;
   className?: string;
 }) {
   // In the order of the options, whatever order they were ticked in.
@@ -58,11 +61,12 @@ export function MultiFilter({
           {options.map(([value, name]) => (
             <label
               key={value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[6px] px-3 hover:bg-cream"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[6px] px-3 hover:bg-cream has-disabled:cursor-default has-disabled:text-ink-soft has-disabled:hover:bg-transparent"
             >
               <input
                 type="checkbox"
                 checked={chosen.includes(value)}
+                disabled={!chosen.includes(value) && chosen.length >= max}
                 onChange={() => toggle(value)}
                 className="size-5 shrink-0 accent-teal"
               />

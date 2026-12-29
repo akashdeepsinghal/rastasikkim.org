@@ -7,6 +7,7 @@ import { AdminLoading, AdminShell, NoAccess } from "@/components/admin/admin-she
 import { AiScorePanel } from "@/components/admin/ai-score";
 import { AnswerEditor, EditAllButton, EditBar, FieldRow } from "@/components/admin/answer-editor";
 import { CopyButton, LongAnswer } from "@/components/admin/answer-parts";
+import { CategoryEditor } from "@/components/admin/category-editor";
 import { DraftPanel } from "@/components/admin/draft-panel";
 import { ExportButtons } from "@/components/admin/export-buttons";
 import { ReviewPanel, ScoreButton } from "@/components/admin/review-panel";
@@ -96,6 +97,14 @@ async function ApplicationContent({
               aria-label={panel ? "Review" : "Draft"}
               className="min-[1080px]:sticky min-[1080px]:top-4 min-[1080px]:max-h-[calc(100dvh-2rem)] min-[1080px]:overflow-y-auto"
             >
+              {application.categories ? (
+                <CategoryEditor
+                  // Its own state for each application.
+                  key={application.id}
+                  id={application.id}
+                  categories={application.categories}
+                />
+              ) : null}
               {panel ? <ReviewPanel data={panel} /> : null}
               {application.draft ? (
                 <DraftPanel id={application.id} draft={application.draft} off={remindersOff()} />
