@@ -66,6 +66,18 @@ test.describe("application for founders in Sikkim", () => {
     await expect(page.getByLabel("Your email", { exact: true })).toHaveValue(email);
   });
 
+  test("a new applicant's page opens even when several loads race to start it", async ({
+    page,
+  }) => {
+    // Signing in loads the page twice at once, and so do two tabs. Only one can create
+    // the draft; the others must find it rather than fail.
+    await signIn(page, uniqueEmail("local-race"), "/rey");
+    const loads = await Promise.all(
+      Array.from({ length: 6 }, async () => (await page.request.get("/apply")).text()),
+    );
+    for (const html of loads) expect(html).toContain("Your full name");
+  });
+
   test("without signing in: start, autosave, resume, submit and see the status", async ({
     page,
   }) => {

@@ -50,25 +50,21 @@ export async function getOrCreateApplication(
   client?: Supabase,
 ): Promise<ApplicationRecord> {
   const supabase = client ?? (await createClient());
-  const latest = async () =>
-    supabase
-      .from("applications")
-      .select(columns)
-      .eq("applicant_id", user.id)
-      .eq("type", type)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+  const mine = () =>
+    supabase.from("applications").select(columns).eq("applicant_id", user.id).eq("type", type);
 
-  const found = await latest();
+  const found = await mine().order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (found.error) throw found.error;
   if (found.data) return toRecord(found.data);
 
   const created = await supabase.from("applications").insert({ type }).select(columns).single();
   if (created.data) return toRecord(created.data);
 
-  // Two tabs raced to create the draft: the unique index kept one, so read it.
-  const again = await latest();
+  // Two loads raced to create the draft (two tabs, or the page loading twice after
+  // sign-in): the unique index kept one, so read it. The status filter matters: React
+  // answers a repeat of the same request from memory while rendering a page, so asking
+  // for the latest one again would return the empty result from before.
+  const again = await mine().eq("status", "draft").maybeSingle();
   if (again.data) return toRecord(again.data);
   throw created.error ?? new Error("Could not start the application.");
 }
