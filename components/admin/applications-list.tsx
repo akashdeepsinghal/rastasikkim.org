@@ -484,6 +484,9 @@ export function ApplicationsList({
                     <BulkButton disabled={pending} onClick={() => decide("waitlisted", "Waitlist")}>
                       Waitlist
                     </BulkButton>
+                    <BulkButton disabled={pending} onClick={() => decide("declined", "Declined")}>
+                      Decline
+                    </BulkButton>
                     <BulkButton disabled={pending} onClick={() => setAssigning(true)}>
                       Assign
                     </BulkButton>

@@ -58,7 +58,7 @@ export async function searchByPhone(input: unknown): Promise<PhoneSearchResult> 
 }
 
 // ---------------------------------------------------------------------------
-// Decisions (Move to interview, Shortlist, Waitlist, and their undo)
+// Decisions (Move to interview, Shortlist, Waitlist, Decline, and their undo)
 // ---------------------------------------------------------------------------
 
 const decisionSchema = z.enum([

@@ -295,7 +295,9 @@ test.describe("applications list", () => {
     await expect(entry(page, `Status waitlisted ${n}`)).toBeVisible();
   });
 
-  test("a lead moves applications to interview, then undoes it", async ({ page }) => {
+  test("a lead moves applications to interview, or declines them, then undoes it", async ({
+    page,
+  }) => {
     const n = unique();
     await createSentApplication("bulk-a", { business: { businessName: `Bulk A ${n}` } });
     await createSentApplication("bulk-b", { business: { businessName: `Bulk B ${n}` } });
@@ -327,6 +329,17 @@ test.describe("applications list", () => {
     await expect(page.getByRole("status").filter({ hasText: "Undone." })).toBeVisible();
     await expect(entry(page, `Bulk A ${n}`)).toContainText("In review");
     await expect(entry(page, `Bulk B ${n}`)).toContainText("In review");
+
+    // Declining works the same way, and leaves the other application alone.
+    await page.getByRole("checkbox", { name: `Select Bulk A ${n}` }).check();
+    await strip.getByRole("button", { name: "Decline" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Moved 1 application to Declined." }),
+    ).toBeVisible();
+    await expect(entry(page, `Bulk A ${n}`)).toContainText("Declined");
+    await expect(entry(page, `Bulk B ${n}`)).toContainText("In review");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(entry(page, `Bulk A ${n}`)).toContainText("In review");
   });
 
   test("a lead assigns applications to one person, who finds them, and a new choice replaces them", async ({
