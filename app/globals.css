@@ -311,6 +311,16 @@
   }
 }
 
+/* Admin list: tabbing to an application never leaves it under the panel at the bottom. */
+html:has([data-bottom-panel]) {
+  scroll-padding-bottom: 104px;
+}
+@media (max-width: 760px) {
+  html:has([data-bottom-panel]) {
+    scroll-padding-bottom: 208px;
+  }
+}
+
 /* Motion: nothing moves for readers who ask for reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   *,

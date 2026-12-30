@@ -305,6 +305,17 @@ test.describe("applications list", () => {
     await page.getByRole("checkbox", { name: `Select Bulk A ${n}` }).check();
     await page.getByRole("checkbox", { name: `Select Bulk B ${n}` }).check();
     await expect(page.getByText("2 selected")).toBeVisible();
+    // Pinned to the bottom of the screen, wherever the page is scrolled to.
+    const strip = page.getByRole("group", { name: "Selected applications" });
+    for (const y of [0, 100_000]) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await expect
+        .poll(async () => {
+          const box = await strip.boundingBox();
+          return box && page.viewportSize()!.height - (box.y + box.height);
+        })
+        .toBe(16);
+    }
     await page.getByRole("button", { name: "Move to interview" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Moved 2 applications to Interview." }),

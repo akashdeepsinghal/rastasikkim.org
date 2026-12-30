@@ -255,6 +255,7 @@ export function ApplicationsList({
   const tabs = TABS.filter((t) => t.key !== "draft" || isLead);
   const canSelect = isLead && !onDrafts;
   const selectedRows = shown.filter((r) => selected.includes(r.id));
+  const selecting = canSelect && selectedRows.length > 0;
 
   const run = (work: () => Promise<Notice | string>) =>
     startTransition(async () => {
@@ -433,61 +434,98 @@ export function ApplicationsList({
             </div>
           ) : null}
 
-          {canSelect && selectedRows.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-ink py-2.5 pr-3 pl-4 text-paper">
-              <strong className="mr-auto font-medium">{selectedRows.length} selected</strong>
-              <BulkButton disabled={pending} onClick={() => decide("interview", "Interview")}>
-                Move to interview
-              </BulkButton>
-              <BulkButton disabled={pending} onClick={() => decide("shortlisted", "Shortlisted")}>
-                Shortlist
-              </BulkButton>
-              <BulkButton disabled={pending} onClick={() => decide("waitlisted", "Waitlist")}>
-                Waitlist
-              </BulkButton>
-              <BulkButton disabled={pending} onClick={() => setAssigning(true)}>
-                Assign
-              </BulkButton>
-              <button
-                type="button"
-                onClick={() => setSelected([])}
-                className="min-h-11 px-3 font-medium"
-              >
-                Clear
-              </button>
-            </div>
-          ) : null}
-
-          {notice ? (
+          {selecting || notice || failure ? (
+            // Pinned to the bottom of the screen, so it shows wherever the list is scrolled to
+            // and never moves it. Clicks beside the panel reach the list.
             <div
-              role="status"
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] border border-line bg-surface px-4 py-2"
+              data-bottom-panel
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-20 animate-fade-in pb-[max(16px,env(safe-area-inset-bottom))]"
             >
-              <span className="mr-auto">{notice.message}</span>
-              {notice.undo ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => startTransition(notice.undo!)}
-                  className="min-h-11 font-medium text-teal underline-offset-4 hover:underline"
-                >
-                  Undo
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setNotice(null)}
-                className="min-h-11 font-medium text-ink-soft"
-                aria-label="Dismiss"
-              >
-                ×
-              </button>
+              <div className="mx-auto flex max-w-[1360px] flex-col gap-2 px-[clamp(16px,3vw,40px)] *:pointer-events-auto">
+                {failure ? (
+                  <div
+                    className={cn(
+                      "flex items-center gap-x-4 rounded-[10px] border border-error bg-surface px-4 py-2",
+                      panelShadow,
+                    )}
+                  >
+                    <p role="alert" className="mr-auto font-medium text-error">
+                      {failure}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setFailure(null)}
+                      className="min-h-11 font-medium text-ink-soft"
+                      aria-label="Dismiss error"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : null}
+                {selecting ? (
+                  <div
+                    role="group"
+                    aria-label="Selected applications"
+                    className={cn(
+                      "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-ink py-2.5 pr-3 pl-4 text-paper",
+                      panelShadow,
+                    )}
+                  >
+                    <strong className="mr-auto font-medium">{selectedRows.length} selected</strong>
+                    <BulkButton disabled={pending} onClick={() => decide("interview", "Interview")}>
+                      Move to interview
+                    </BulkButton>
+                    <BulkButton
+                      disabled={pending}
+                      onClick={() => decide("shortlisted", "Shortlisted")}
+                    >
+                      Shortlist
+                    </BulkButton>
+                    <BulkButton disabled={pending} onClick={() => decide("waitlisted", "Waitlist")}>
+                      Waitlist
+                    </BulkButton>
+                    <BulkButton disabled={pending} onClick={() => setAssigning(true)}>
+                      Assign
+                    </BulkButton>
+                    <button
+                      type="button"
+                      onClick={() => setSelected([])}
+                      className="min-h-11 px-3 font-medium"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                ) : notice ? (
+                  <div
+                    role="status"
+                    className={cn(
+                      "flex items-center gap-x-4 rounded-[10px] border border-line bg-surface px-4 py-2",
+                      panelShadow,
+                    )}
+                  >
+                    <span className="mr-auto min-w-0 break-words">{notice.message}</span>
+                    {notice.undo ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => startTransition(notice.undo!)}
+                        className="min-h-11 font-medium text-teal underline-offset-4 hover:underline"
+                      >
+                        Undo
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setNotice(null)}
+                      className="min-h-11 font-medium text-ink-soft"
+                      aria-label="Dismiss"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
-          ) : null}
-          {failure ? (
-            <p role="alert" className="font-medium text-error">
-              {failure}
-            </p>
           ) : null}
 
           {phone.error ? (
@@ -544,6 +582,10 @@ export function ApplicationsList({
               }
             />
           )}
+          {/* Room to scroll the last applications clear of the panel at the bottom. */}
+          {selecting || notice || failure ? (
+            <div aria-hidden className="h-36 min-[761px]:h-10" />
+          ) : null}
         </div>
       )}
 
@@ -762,6 +804,9 @@ function Filters({
     </div>
   );
 }
+
+/** Lifts the bottom panel off the list it covers. */
+const panelShadow = "shadow-[0_8px_24px_rgba(31,26,23,0.18)]";
 
 function BulkButton(props: React.ComponentProps<"button">) {
   return (
