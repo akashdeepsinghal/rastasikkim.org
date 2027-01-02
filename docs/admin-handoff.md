@@ -210,7 +210,7 @@ Application score: average the three scores in each review, then average the rev
 - **Shortlisted (added 29 Dec 2026)** sits between Interview and Accepted. It is a step, not a result: founders never see it, and it takes no place in the cohort. From Interview or Shortlisted, a lead can move on without undoing first.
 - The existing `applications.status` holds `draft` and `submitted`. **Don't store decisions there.** The public `/apply/status` page may show it.
 - A lead confirms each decision and can undo it until release. Log who changed what, and when.
-- Release is planned for 2 January 2027. It stays disabled while anything is In review, Interview or Shortlisted.
+- Release is planned for 6 January 2027 (moved from 2 January). It stays disabled while anything is In review, Interview or Shortlisted.
 - On release: confirm the counts, send one email per founder, update the public status, lock decisions. Make sending safe to retry.
 - The result emails are not written yet.
 

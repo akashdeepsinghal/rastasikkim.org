@@ -50,6 +50,8 @@ const TEAM = "Confirmed by the RASTA team, 11 Dec 2026";
 // The written brief that refocused the site on the Sikkim founder programme.
 const BRIEF_DATE = "2026-12-12";
 const REFOCUS = "RASTA website refactor brief from the team, 12 Dec 2026";
+const MOVED_DATE = "2027-01-02";
+const MOVED = "Moved by the RASTA team, 2 Jan 2027";
 const MONTHS_ONLY = "Asked for by the RASTA team, 24 Dec 2026: no exact date for the summit";
 
 export const facts = {
@@ -378,7 +380,7 @@ export const facts = {
     source: MONTHS_ONLY,
     asOf: "2026-12-24",
     confirmed: true,
-    note: "Was 4 January to 15 March 2027. The cohort still begins on 4 January (cohortStartDate).",
+    note: "Was 4 January to 15 March 2027. The day the cohort begins is cohortStartDate.",
   }),
   applicationsOpenDate: text({
     value: "14 December 2026",
@@ -389,18 +391,27 @@ export const facts = {
     note: "Was 1 December 2026 (refocus brief). The team corrected it on 29 December 2026.",
   }),
   resultsDate: text({
-    value: "2 January 2027",
+    value: "6 January 2027",
     label: "the date selection results are announced",
-    source: REFOCUS,
-    asOf: BRIEF_DATE,
+    source: MOVED,
+    asOf: MOVED_DATE,
+    confirmed: true,
+    note: "Was 2 January 2027 (refocus brief). Also unlocks release in /admin (lib/admin/deadline.ts).",
+  }),
+  resultsMoved: text({
+    value: "Moved from 2 January: we received many more applications than we expected.",
+    label: "why the results date moved",
+    source: MOVED,
+    asOf: MOVED_DATE,
     confirmed: true,
   }),
   cohortStartDate: text({
-    value: "4 January 2027",
+    value: "9 January 2027",
     label: "the date the cohort begins",
-    source: REFOCUS,
-    asOf: BRIEF_DATE,
+    source: MOVED,
+    asOf: MOVED_DATE,
     confirmed: true,
+    note: "Was 4 January 2027 (refocus brief). Moved with the results date.",
   }),
   summitDate: text({
     value: "March 2027",

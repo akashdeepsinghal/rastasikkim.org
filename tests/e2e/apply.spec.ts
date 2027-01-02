@@ -48,8 +48,8 @@ test.describe("application for founders in Sikkim", () => {
       const opened = main.getByRole("listitem").filter({ hasText: "Applications opened" });
       await expect(opened).toContainText("14 December 2026");
       const review = main.getByRole("listitem").filter({ hasText: "Reviewing applications" });
-      await expect(review).toContainText("Until 2 January 2027");
-      if (Date.now() < Date.parse("2027-01-02T00:00:00+05:30")) {
+      await expect(review).toContainText("Until 6 January 2027");
+      if (Date.now() < Date.parse("2027-01-06T00:00:00+05:30")) {
         await expect(review.getByText("Now", { exact: true })).toBeVisible();
       }
       await expect(main.getByText("Selection results announced")).toBeVisible();
@@ -159,11 +159,11 @@ test.describe("application for founders in Sikkim", () => {
     await expect(page).toHaveURL(/\/apply\/submitted$/);
     await expect(page.getByRole("heading", { level: 1, name: "Application sent" })).toBeVisible();
     await expect(
-      page.getByText("Selection results will be announced on 2 January 2027."),
+      page.getByText("Selection results will be announced on 6 January 2027."),
     ).toBeVisible();
     const message = await latestEmailTo(page.request, email, "We have your RASTA application");
     expect(message.Text).toContain("Hello Pema Bhutia");
-    expect(message.Text).toContain("Selection results will be announced on 2 January 2027.");
+    expect(message.Text).toContain("Selection results will be announced on 6 January 2027.");
 
     // The team hears about it too, with every answer, and can reply to the applicant.
     const alert = await latestEmailTo(

@@ -86,8 +86,8 @@ describe("content/facts", () => {
   it("states the programme dates the team confirmed", () => {
     expect(factText("applicationsOpenDate")).toBe("14 December 2026");
     expect(factText("applicationDeadline")).toBe("28 December 2026");
-    expect(factText("resultsDate")).toBe("2 January 2027");
-    expect(factText("cohortStartDate")).toBe("4 January 2027");
+    expect(factText("resultsDate")).toBe("6 January 2027");
+    expect(factText("cohortStartDate")).toBe("9 January 2027");
     expect(factText("sikkimCohortDates")).toBe("January to March 2027");
     expect(factText("summitDate")).toBe("March 2027");
   });

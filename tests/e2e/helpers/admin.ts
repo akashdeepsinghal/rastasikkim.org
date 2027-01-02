@@ -199,10 +199,10 @@ export const applicationsOpen = () => Date.now() <= Date.parse("2026-12-28T23:59
 export const remindersOpen = applicationsOpen;
 /** WhatsApp messages to founders with drafts stop at 10 PM that day. */
 export const whatsappReminderOpen = () => Date.now() < Date.parse("2026-12-28T22:00:00+05:30");
-/** Release opens at the start of 2 January 2027, India time (or earlier in tests). */
+/** Release opens at the start of 6 January 2027, India time (or earlier in tests). */
 export const resultsOpen = () =>
   process.env.ALLOW_EARLY_RESULTS === "true" ||
-  Date.now() >= Date.parse("2027-01-02T00:00:00.000+05:30");
+  Date.now() >= Date.parse("2027-01-06T00:00:00.000+05:30");
 
 /** The newest email the local mail catcher holds for this address. */
 export async function latestEmailTo(

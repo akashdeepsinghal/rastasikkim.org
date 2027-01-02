@@ -123,7 +123,7 @@ export const faqGroups: readonly FaqGroup[] = [
       {
         id: "apply-hear-back",
         question: "When will I hear back?",
-        answer: c`Founders from Sikkim: results are announced on ${fact("resultsDate")}. For the residency, the application status page shows where your application stands.`,
+        answer: c`Founders from Sikkim: results are announced on ${fact("resultsDate")}. ${fact("resultsMoved")} For the residency, the application status page shows where your application stands.`,
       },
     ],
   },
@@ -212,7 +212,7 @@ export const homeFaq: readonly FaqItem[] = [
   {
     id: "results",
     question: "When will results be announced?",
-    answer: c`Selection results will be announced on ${fact("resultsDate")}.`,
+    answer: c`Selection results will be announced on ${fact("resultsDate")}. ${fact("resultsMoved")}`,
   },
   {
     id: "summit",

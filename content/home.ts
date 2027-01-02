@@ -243,7 +243,11 @@ export const timeline = {
   milestones: [
     { date: "applicationsOpenDate", label: "Applications open", until: "applicationDeadline" },
     { date: "applicationDeadline", label: "Applications close" },
-    { date: "resultsDate", label: "Selection results announced" },
+    {
+      date: "resultsDate",
+      label: "Selection results announced",
+      detail: c`${fact("resultsMoved")}`,
+    },
     { date: "cohortStartDate", label: "Cohort begins" },
     {
       date: "sikkimCohortDates",

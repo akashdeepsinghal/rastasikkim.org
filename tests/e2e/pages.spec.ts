@@ -159,13 +159,14 @@ test("home timeline shows the canonical dates and what is next", async ({ page }
   for (const date of [
     "14 December 2026",
     "28 December 2026",
-    "2 January 2027",
-    "4 January 2027",
+    "6 January 2027",
+    "9 January 2027",
     "January to March 2027",
     "March 2027",
   ]) {
     await expect(timeline.getByText(date, { exact: true })).toBeVisible();
   }
+  await expect(timeline.getByText(/^Moved from 2 January:/)).toBeVisible();
   await expect(timeline.getByText(/^(Now|Next)$/).first()).toBeVisible();
 });
 
